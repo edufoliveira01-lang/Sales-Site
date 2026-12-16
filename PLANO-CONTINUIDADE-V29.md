@@ -92,6 +92,10 @@ Migração e reversão: `atualizar-V28.2.sql` só acrescenta chave em `sa_meta` 
 
 Barra de formatação com ícones próprios e marcação estendida compatível. Implementado em código, testado localmente e em 390 px; HostGator e aprovação do escritório pendentes. Evidências em EVIDENCIAS-V28.1.md. Itens para uma próxima rodada: tabelas, imagem escolhida direto na barra do Texto, verificação com leitor de tela.
 
+### V28.4 · Editor formatado e ajustes do painel *(a pedido do responsável)*
+
+Aba Escrever com texto formatado em tempo real (marcação preservada como formato de gravação), ícone do perfil fixo, aviso de estatísticas esclarecido. Implementado em código, testado localmente; HostGator e aprovação pendentes. Evidências em EVIDENCIAS-V28.1.md.
+
 ### V29.0 · Atendimento confiável
 
 **Objetivo:** o visitante chega à orientação certa, pede retorno uma vez e a equipe recebe e acompanha.

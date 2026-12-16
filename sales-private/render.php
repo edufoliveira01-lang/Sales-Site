@@ -3,6 +3,34 @@ function areas21($c){
  $out=[];foreach(json_decode($c['layout'],true) as $b)if($b['id']==='areas')foreach($b['items'] as $t)if($t['on'])$out[$t['slug']]=$t;return $out;
 }
 function lines21($v){return array_values(array_filter(array_map('trim',explode("\n",$v)),'strlen'));}
+function emph21($h){
+ // Marcadores aninháveis: ** negrito, * itálico, __ sublinhado, ~~ riscado, == destaque.
+ // Só abre se houver fechamento adiante; caso contrário o texto fica literal.
+ $tag=['**'=>'strong','*'=>'em','__'=>'u','~~'=>'s','=='=>'mark'];
+ $out='';$stack=[];$n=strlen($h);$i=0;
+ while($i<$n){
+  $c=$h[$i];
+  if($c!=='*'&&$c!=='_'&&$c!=='~'&&$c!=='='){$out.=$c;$i++;continue;}
+  $j=$i;while($j<$n&&$h[$j]===$c)$j++;$run=$j-$i;
+  if($c==='*'){$lit=max(0,$run-3);$tokens=$run>=3?['**','*']:($run===2?['**']:['*']);}
+  else{$lit=max(0,$run-2);$tokens=$run>=2?[$c.$c]:[];$lit=$run>=2?$lit:$run;}
+  $out.=str_repeat($c,$lit);
+  foreach($tokens as $tok){
+   $k=array_search($tok,$stack,true);
+   if($k!==false){
+    $above=array_slice($stack,$k+1);
+    foreach(array_reverse($above) as $m)$out.='</'.$tag[$m].'>';
+    $out.='</'.$tag[$tok].'>';
+    foreach($above as $m)$out.='<'.$tag[$m].'>';
+    $stack=array_merge(array_slice($stack,0,$k),$above);
+   }elseif(strpos($h,$tok,$j)!==false){$out.='<'.$tag[$tok].'>';$stack[]=$tok;}
+   else $out.=$tok;
+  }
+  $i=$j;
+ }
+ foreach(array_reverse($stack) as $m)$out.='</'.$tag[$m].'>';
+ return preg_replace('~<(strong|em|u|s|mark)></\1>~','',$out);
+}
 function inline21($s){
  // Links só com https, mailto, tel ou caminho interno. O restante fica como texto.
  $keep=[];
@@ -11,7 +39,7 @@ function inline21($s){
   $keep[]='<a href="'.$m[2].'"'.($ext?' target="_blank" rel="noopener noreferrer"':'').'>';$keep[]='</a>';
   return "\x01".$n."\x02".$m[1]."\x01".($n+1)."\x02";
  },esc(str_replace(["\x01","\x02"],'',$s)));
- $h=preg_replace(['/\*\*([^*]+)\*\*/','/\*([^*]+)\*/','/__([^_]+)__/','/~~([^~]+)~~/','/==([^=]+)==/'],['<strong>$1</strong>','<em>$1</em>','<u>$1</u>','<s>$1</s>','<mark>$1</mark>'],$h);
+ $h=emph21($h);
  return preg_replace_callback('/\x01(\d+)\x02/',fn($m)=>$keep[(int)$m[1]]??'',$h);
 }
 function align28($line){

@@ -21,7 +21,7 @@ function secretOpen($stored){
  if($plain===false)throw new RuntimeException('Segredo do autenticador ilegível. Confira secret_key.');
  return $plain;
 }
-const APP_VERSION='28.3';
+const APP_VERSION='28.4';
 const EXPECTED_SCHEMA='28.1';
 function alertMail28($subject,$text){
  global $cfg;

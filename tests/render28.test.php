@@ -26,4 +26,7 @@ t('controle \x01 \x02','a'."\x01"."0"."\x02".'b',['<p>a0b</p>']);
 t('apostrofo na url','[x](https://a.com/o\'brien)',['<a href="https://a.com/o&#039;brien"']);
 t('imagem em artigo','[[imagem:arcos|Colunas]]'."\n".'{c}texto',['<figure class="photo24">','<p class="ta28-center">texto</p>'],[],true);
 t('lista com alinhamento ignora alinhamento','{c}- item',['<ul><li>item</li></ul>'],['ta28']);
+t('aninhamento negrito+itálico','**a *b* c** e ***d***',['<strong>a <em>b</em> c</strong>','<strong><em>d</em></strong>']);
+t('asterisco solto','2 * 3 e 5 ** 2',['2 * 3','5 ** 2'],['<em>','<strong>']);
+t('aviso exibido na página pública','!! Aviso com **negrito**',['<div class="call28" role="note">Aviso com <strong>negrito</strong></div>']);
 echo "ok=$ok falhas=$bad\n";
