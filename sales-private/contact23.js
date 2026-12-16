@@ -17,7 +17,7 @@
  if(a.hostname==='wa.me')emit('WhatsApp');
  else if(a.protocol==='tel:')emit('Telefone');
  else if(a.hostname==='www.google.com'&&a.pathname.startsWith('/maps/'))emit('Mapa');
- else if(a.id==='callback23')emit('Triagem');
+ else if(a.id==='callback23'){emit('Triagem');try{sessionStorage.setItem('sa_origin',location.pathname)}catch{}}
  });
  const group=document.querySelector('#guide23');
  if(group){

@@ -643,6 +643,7 @@ body:has(#pub27){background:#f5f7fb}
 .row28{display:grid;grid-template-columns:auto 1fr;gap:12px;align-items:start;padding:14px 0;border-top:1px solid #e0e6f1;overflow-wrap:anywhere}.row28:first-child{border-top:0}.row28 p{margin:4px 0 0}
 .tag28{font:700 12px/1 system-ui;padding:7px 9px;border-radius:8px;min-width:72px;text-align:center;background:#e8eef8;color:#17335f}.s-ok .tag28{background:#dff3e8;color:#145436}.s-warn .tag28{background:#fff0d4;color:#7a4300;border:1px solid #e9b861}
 #health28 button{min-height:44px}
+.mig29{border-left:4px solid #bd8841;background:#fff6e6}.mig29 label{display:block;font-weight:600;margin-top:10px}.mig29 input[type=text],.mig29 input:not([type]){max-width:200px}.ack29 input{width:auto;display:inline;margin-right:8px}
 #wys28{min-height:380px;padding:18px 22px;border:1px solid #c9d5e6;border-radius:14px;background:#fbfdff;font:18px/1.75 Georgia,serif;color:#183152;overflow-wrap:anywhere;outline:none;cursor:text}
 #wys28:focus{border-color:#6fa1ec;box-shadow:0 0 0 3px #7ab1f64d}
 #wys28[hidden],#src28[hidden]{display:none!important}
@@ -759,6 +760,7 @@ function plan23(r){
  const agent=model.agents.find(a=>a.code===r.assigned);
  return '<div class="summary23"><b>'+esc(agent?.email||(r.assigned?'Reatribuir responsável':'Sem responsável'))+'</b><span>'+esc(r.channel||'Site')+' · '+esc(r.reply||'Sem preferência')+'</span>'+
  (r.followup&&r.status!=='Concluído'?'<strong class="'+(late23(r)?'late23':'')+'">'+(late23(r)?'Retorno atrasado':'Retorno')+' · '+date(r.followup.replace(' ','T')+'-03:00')+'</strong>':'')+
+(r.origin?'<span>Origem · '+esc(r.origin)+'</span>':'')+(r.status==='Novo'&&Date.now()-Date.parse(r.stamp)>86400000?'<strong class="late23">Novo há mais de 24 h</strong>':'')+(r.alert==='falhou'?'<strong class="late23">Alerta por e-mail falhou</strong>'+btn('Reenviar alerta','resend:'+esc(r.id)):'')+
  (r.memo?'<p>'+esc(r.memo)+'</p>':'')+(r.campaign?'<span>Campanha · '+esc(r.campaign)+'</span>':'')+(r.followup&&r.status!=='Concluído'?btn('Baixar retorno para agenda','ics24:'+r.id):'')+btn('Editar acompanhamento','follow:'+r.id)+'</div>'
 }
 function follow23(id){
@@ -1801,6 +1803,10 @@ document.addEventListener('click',async e=>{
  if(a==='back27'){go('posts',true);return}
  if(a==='csv24'){csv24();return}
  if(a.startsWith('ics24:')){calendar24(a.slice(6));return}
+ if(a.startsWith('resend:')){
+  try{const id=a.slice(7),res=await api('/inbox',{id,resend:true,revision:Number(model.inbox.find(r=>r.id===id).revision)});notice(res.sent?'Alerta reenviado. Confira a caixa de entrada.':'O servidor recusou o envio. Confira notify e mail_from.');await refresh('inbox')}catch(err){notice(err.message)}
+  return
+ }
  if(a.startsWith('follow:')){if(dirty)return notice('Salve antes de abrir o atendimento.');follow23(a.slice(7));return}
  if(a==='overdue23'){queue={...resetQueue(),focus23:'late'};go('inbox');return}
  if(a==='suspects'){queue={...resetQueue(),type:types[0],phase:'open'};go('inbox');return}
@@ -2718,11 +2724,17 @@ async function health28(){
  if(!box.isConnected)return;
  const label={ok:'OK',warn:'Atenção',info:'Info'},warn=data.checks.filter(c=>c.status==='warn').length;
  box.innerHTML='<section class="sum28"><small>V'+esc(data.version.app)+(data.version.commit?' · '+esc(data.version.commit):'')+'</small><h2>'+(warn?warn+(warn===1?' ponto precisa':' pontos precisam')+' de atenção':'Tudo conferido')+'</h2><p>Atualizado em '+esc(date(data.generated))+'.</p><button type="button" data-h="reload">Atualizar</button></section>'+
+ (data.migration?'<section class="mig29"><h2>Migração do banco pendente</h2><p>De '+esc(data.migration.from||'?')+' para '+esc(data.migration.to)+'. A migração só acrescenta colunas e é repetível, mas faça antes um backup do banco (comando dbbackup).</p>'+(data.migration.recentBackup?'<p><b>Backup recente encontrado.</b></p>':'<label class="ack29"><input type="checkbox" id="ack29"> Tenho uma cópia recente do banco de dados</label>')+'<label>Código atual do autenticador<input id="otp29" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code"></label><button type="button" data-h="migrate">Aplicar migração</button><p id="migOut29" role="status" aria-live="polite"></p></section>':'')+
  '<section class="list28">'+data.checks.map(c=>'<article class="row28 s-'+esc(c.status)+'"><b class="tag28">'+label[c.status]+'</b><div><strong>'+esc(c.label)+'</strong><p>'+esc(c.detail)+'</p></div></article>').join('')+'</section>'+
  '<section><h2>Testar o alerta por e-mail</h2><p>Envia uma mensagem de teste ao endereço configurado em notify. Não cria pedido.</p><button type="button" data-h="mail">Enviar e-mail de teste</button><p id="mailOut28" role="status" aria-live="polite"></p></section>';
  box.onclick=async e=>{
   const b=e.target.closest('button');if(!b)return;
   if(b.dataset.h==='reload'){health28();return}
+  if(b.dataset.h==='migrate'){
+   const out=$('#migOut29');b.disabled=true;out.textContent='Aplicando…';
+   try{const r=await api('/migrar',{otp:$('#otp29').value.trim(),ack:!!$('#ack29')?.checked});out.textContent='Migração aplicada: '+r.from+' para '+r.to+'.';setTimeout(health28,1200)}catch(err){out.textContent=err.message;b.disabled=false}
+   return
+  }
   if(b.dataset.h==='mail'){
    const out=$('#mailOut28');b.disabled=true;out.textContent='Enviando…';
    try{const r=await api('/saude-email',{});out.textContent=r.message}catch(err){out.textContent=err.message}finally{b.disabled=false}

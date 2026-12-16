@@ -96,7 +96,9 @@ Barra de formatação com ícones próprios e marcação estendida compatível. 
 
 Aba Escrever com texto formatado em tempo real (marcação preservada como formato de gravação), ícone do perfil fixo, aviso de estatísticas esclarecido. Implementado em código, testado localmente; HostGator e aprovação pendentes. Evidências em EVIDENCIAS-V28.1.md.
 
-### V29.0 · Atendimento confiável
+### V29.0 · Atendimento confiável *(em duas partes)*
+
+**Parte 1, entregue em código e testada localmente:** migração assistida e versionada (`sa_meta`, modo compatível), pedido sem duplicidade (token), origem validada e preservada, alerta com estado e reenvio, marca "novo há mais de 24 h". **Parte 2, a fazer:** triagem ampliada (situação e data de ciência), eventos separados (triagem iniciada, concluída, pedido por origem), prazo de retorno editável e contador de filtros no celular.
 
 **Objetivo:** o visitante chega à orientação certa, pede retorno uma vez e a equipe recebe e acompanha.
 

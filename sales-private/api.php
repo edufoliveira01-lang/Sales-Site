@@ -185,16 +185,40 @@ if($path==='/api/contact'){
  $channel=$v['channel']??'Formulário';$reply=$v['reply']??'Sem preferência';
  check(in_array($channel,['Formulário','Guia de atendimento'],true)&&in_array($reply,['Sem preferência','WhatsApp','Ligação'],true));
  $campaign=empty($v['test'])?campaign24($_COOKIE['sa_origin24']??null):null;
+ $new=has29();$id=uid();$token=$v['token']??null;
+ check(!$new||$token===null||(is_string($token)&&preg_match('/^[a-f0-9]{32}$/D',$token)),'Confira os dados enviados.');
+ $origin=$new&&validRoute28($v['page']??null)?$v['page']:null;
  $db->beginTransaction();
- dbq('INSERT INTO sa_inbox(id,kind,name,phone,subject,stamp,status,channel,reply,campaign) VALUES(?,?,?,?,?,?,?,?,?,?)',uid(),$v['kind'],trim($v['name']),$phone,$subject,$now,'Novo',$channel,$reply,$campaign);
+ try{
+  if($new)dbq('INSERT INTO sa_inbox(id,kind,name,phone,subject,stamp,status,channel,reply,campaign,origin,token) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)',$id,$v['kind'],trim($v['name']),$phone,$subject,$now,'Novo',$channel,$reply,$campaign,$origin,$token);
+  else dbq('INSERT INTO sa_inbox(id,kind,name,phone,subject,stamp,status,channel,reply,campaign) VALUES(?,?,?,?,?,?,?,?,?,?)',$id,$v['kind'],trim($v['name']),$phone,$subject,$now,'Novo',$channel,$reply,$campaign);
+ }catch(PDOException $e){
+  if($e->getCode()==='23000'&&$new&&$token!==null){$db->rollBack();respond(['ok'=>true,'duplicate'=>true]);}
+  throw $e;
+ }
  if($campaign)dbq('INSERT INTO sa_campaigns(day,campaign,requests) VALUES(?,?,1) ON DUPLICATE KEY UPDATE requests=requests+1',date('Y-m-d'),$campaign);
  $db->commit();
- if(measure23()&&empty($v['test']))try{action23('/','Pedido enviado');}catch(Throwable $err){error_log('Sales: estatística indisponível');}
+ if(measure23()&&empty($v['test']))try{action23($origin??'/','Pedido enviado');}catch(Throwable $err){error_log('Sales: estatística indisponível');}
+ $alert='sem-email';
  if(filter_var($cfg['notify'],FILTER_VALIDATE_EMAIL)){
  $ok=alertMail28('Novo contato no site','Entre no painel para conferir o novo pedido.');
+ $alert=$ok?'enviado':'falhou';
  eventLog($ok?'Alerta enviado ao servidor de e-mail':'Falha ao enviar alerta');
  }
+ if($new)try{dbq('UPDATE sa_inbox SET alert=? WHERE id=?',$alert,$id);}catch(Throwable $err){error_log('Sales: estado do alerta indisponível');}
  respond(['ok'=>true]);
+}
+if($op==='/migrar'){
+ check($owner,'Acesso restrito.',403);
+ limitHits('migrar'.$user['code'],5,3600);
+ check(migrationsPending28(),'Nenhuma migração pendente.',409);
+ $bkRecent=one("SELECT stamp FROM sa_activity WHERE action='Backup do banco verificado' ORDER BY id DESC LIMIT 1");
+ check(($bkRecent&&(time()-strtotime($bkRecent['stamp']))<172800)||($v['ack']??false)===true,'Faça um backup do banco (dbbackup) ou confirme que tem uma cópia recente.',409);
+ $principal=one('SELECT * FROM sa_users WHERE code=?',$user['code']);
+ $step=otp22($principal,$v['otp']??'');check($step,'Confirme com um código novo do autenticador.',403);
+ dbq('UPDATE sa_users SET last_step=? WHERE code=?',$step,$user['code']);
+ $r=migrate28();eventLog('Migração do banco aplicada',$r['from'].' para '.$r['to']);
+ respond(['ok'=>true]+$r);
 }
 if($op==='/saude-email'){
  check($owner,'Acesso restrito.',403);
@@ -231,6 +255,14 @@ if($op==='/staff'){
 if($op==='/inbox'){
  $row=one('SELECT * FROM sa_inbox WHERE id=? FOR UPDATE',$v['id']);
  check($row&&(int)$row['revision']===($v['revision']??null),'Pedido alterado. Atualize a lista antes de salvar.',409);
+ if(($v['resend']??false)===true){
+ check(has29(),'Aplique a migração em Saúde antes de reenviar.',409);
+ limitHits('resend'.$user['code'],20,3600);
+ check(filter_var($cfg['notify']??'',FILTER_VALIDATE_EMAIL),'Defina notify em config.php.');
+ $ok=alertMail28('Alerta reenviado: pedido pendente no painel','Há um pedido que precisa de atenção. Entre no painel para conferir.');
+ dbq('UPDATE sa_inbox SET alert=?,revision=revision+1 WHERE id=?',$ok?'enviado':'falhou',$v['id']);
+ done21($ok?'Alerta reenviado':'Falha ao reenviar alerta',$v['id'],['sent'=>$ok]);
+ }
  if(isset($v['memo'])){
  $memo=$v['memo'];$who=$v['assigned']??'';$when=$v['followup']??'';
  check(is_string($memo)&&mb_strlen($memo)<=900&&is_string($who)&&is_string($when));
