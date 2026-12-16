@@ -114,7 +114,7 @@ function safe21($id,$d,$s,$v){
  }
  }else{
  check(in_array($d['category']??'',$seed['categories'],true),'Selecione a categoria.');
- if(in_array($d['status'],['Publicado','Agendado']))check(trim(preg_replace('/^\h*(?:## |\[\[imagem:).*$/m','',$d['body']??''))!=='','Inclua o texto da matéria.');
+ if(in_array($d['status'],['Publicado','Agendado']))check(trim(preg_replace('/^\h*(?:\{[crj]\})?(?:#{2,3} |---\h*$|\[\[imagem:).*$/m','',$d['body']??''))!=='','Inclua o texto da matéria.');
  }
  check(text21($out['body']??'',24000),'Confira o conteúdo.');return $out;
 }

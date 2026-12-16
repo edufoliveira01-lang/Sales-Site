@@ -88,6 +88,10 @@ Testes
 
 Migração e reversão: `atualizar-V28.2.sql` só acrescenta chave em `sa_meta` (idempotente). Reversão: restaurar arquivos da V28.1; a chave extra é inerte.
 
+### V28.3 · Editor de artigos *(entregue fora da ordem a pedido do responsável)*
+
+Barra de formatação com ícones próprios e marcação estendida compatível. Implementado em código, testado localmente e em 390 px; HostGator e aprovação do escritório pendentes. Evidências em EVIDENCIAS-V28.1.md. Itens para uma próxima rodada: tabelas, imagem escolhida direto na barra do Texto, verificação com leitor de tela.
+
 ### V29.0 · Atendimento confiável
 
 **Objetivo:** o visitante chega à orientação certa, pede retorno uma vez e a equipe recebe e acompanha.

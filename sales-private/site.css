@@ -633,3 +633,15 @@ body:has(.float17) :is(footer,.endbar){padding-bottom:92px}
  .listing .magazine .story p{font-size:16px}
 }
 .listing .magazine{margin-top:0}.listing #empty[hidden]{display:none}
+.textColumn h3{font:600 clamp(1.25rem,1.6vw,1.6rem)/1.3 var(--face17,Georgia);color:#0a2150;margin:32px 0 12px;letter-spacing:-.012em}
+.textColumn ol{margin:18px 0 30px;padding-left:1.4em}.textColumn ol li::marker{color:#986629;font-weight:700}
+.textColumn mark{background:#f6e2bb;color:inherit;padding:0 .15em;border-radius:3px}
+.textColumn u{text-decoration-color:#b28847;text-underline-offset:.18em;text-decoration-thickness:2px}
+.textColumn s{opacity:.78}
+.textColumn hr{border:0;border-top:1px solid #ccd5e4;margin:36px 0}
+.textColumn :is(p,li,blockquote,h2,h3,.call28) a{color:#17447b;font-weight:600;text-decoration:underline;text-decoration-color:#be9050;text-underline-offset:.2em;overflow-wrap:anywhere}
+.textColumn :is(p,li,blockquote,h2,h3,.call28) a:hover{color:#8a5d1f}
+.textColumn .call28{margin:28px 0;padding:20px 24px;background:#fff8ea;border-left:4px solid #c69b57;border-radius:0 14px 14px 0;color:#3b2a0e;font:400 1rem/1.7 var(--copy17,Arial)}
+.ta28-center{text-align:center}.ta28-right{text-align:right}.ta28-justify{text-align:justify;hyphens:auto}
+.textColumn blockquote.ta28-center,.textColumn blockquote.ta28-right{border-left-width:0;border-top:3px solid #be9050}
+

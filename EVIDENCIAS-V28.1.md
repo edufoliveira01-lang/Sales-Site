@@ -30,5 +30,8 @@ Subdomínio de teste `dev` com pasta própria, PHP 8.3 (ea-php83), banco MySQL n
 ## V28.2 · Saúde do sistema (local)
 Titular acessa a leitura (13 verificações); editor, atendimento e anônimo recebem 403 na leitura e no teste de e-mail. Teste de e-mail: servidor aceita (sendmail simulado `/bin/true`) e recusa (`/bin/false`), o limite de 5 por hora responde 429 e nada vai para a caixa de pedidos. Chromium a 390 e 320 px: 13 linhas, sem rolagem horizontal e sem erro de JavaScript. Não testado: a tela na HostGator e o e-mail real.
 
+## V28.3 · Editor de artigos (local)
+`node tests/editor28.test.js`: 47 verificações do núcleo de edição (alternar marcas, estilos, listas, alinhamento, links, limpar). `php tests/render28.test.php`: 19 verificações de renderização e segurança (`javascript:`, `data:`, `http:`, aspas, tags e controle em links bloqueados). Renderização dos 8 conteúdos existentes idêntica à da V28.2 (hash igual). Chromium: atalhos, botões, desfazer/refazer, link, estilo de bloco com cursor correto, prévia, editor visual a 390 px com toque; artigo publicado com todos os recursos exibido sem rolagem horizontal. Não testado: HostGator, Safari e Firefox, leitores de tela.
+
 ## Não testado
 Cron e `dbbackup` na HostGator, restauração do banco em outra conta, aparelhos físicos, desempenho, acessibilidade assistiva, TLS real, redirecionamento www, restauração do banco em outra conta, o formulário do instalador em navegador real (recebeu a mesma correção de cabeçalho, mas só foi exercitado por script HTTP), layout em celular, Firefox e Safari.
