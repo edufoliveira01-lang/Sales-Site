@@ -356,6 +356,33 @@ function links29Scan($s,$routes){
  }
  return ['broken'=>$broken,'via'=>$via,'external'=>$ext,'checked'=>$checked,'seo'=>$seo];
 }
+
+// ---- Acesso ao ambiente de teste (substitui a janela padrão do navegador)
+function gate29Hash(){global $cfg;if(($cfg['gate_off']??false)===true)return '';return (string)setting29('gate_hash','');}
+function gate29Token($hash){return hash_hmac('sha256','sa-gate-29',$hash);}
+function gate29Ok(){$h=gate29Hash();return $h===''||hash_equals(gate29Token($h),(string)($_COOKIE['sa_gate29']??''));}
+function gate29Page($error='',$next='/'){
+ header('Cache-Control: private, no-store');header('X-Robots-Tag: noindex, nofollow');http_response_code($error?401:200);
+ header('Content-Type: text/html; charset=utf-8');
+ $e=$error?'<p class="err" role="alert">'.htmlspecialchars($error,ENT_QUOTES,'UTF-8').'</p>':'';
+ $n=htmlspecialchars($next,ENT_QUOTES,'UTF-8');
+ exit('<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Acesso restrito · Sales &amp; Associados</title><style>*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;padding:24px;background:radial-gradient(ellipse at 20% 0%,#183b7d,#050e21 70%);color:#0b2349;font:17px/1.55 Arial,sans-serif}main{width:100%;max-width:430px;background:#fff;border-radius:22px;padding:34px 30px;box-shadow:0 24px 70px #0007}.mark{display:flex;align-items:center;gap:12px;margin-bottom:18px}.mark svg{width:46px;height:50px;fill:none;stroke:#bd8d45;stroke-width:2.4;stroke-linejoin:round}.mark b{font:normal 1.35rem Georgia,serif;color:#0b2349}.mark small{display:block;font:700 .7rem Arial;letter-spacing:.2em;color:#8a6a33}h1{font:normal 1.7rem Georgia,serif;margin:6px 0 8px}p{margin:0 0 16px;color:#41557a}label{display:block;font-weight:700;margin-bottom:6px}input{width:100%;min-height:52px;font:18px Arial;padding:10px 14px;border:2px solid #b9c6dd;border-radius:12px;background:#f9fbff}input:focus{outline:3px solid #bd8d45;outline-offset:1px;border-color:#bd8d45}button{margin-top:16px;width:100%;min-height:52px;border:0;border-radius:999px;background:#0b2d6b;color:#fff;font:700 1.05rem Arial;cursor:pointer}button:hover{background:#12419a}.err{background:#fdeced;border-left:4px solid #b5121b;color:#7a0d14;padding:10px 12px;border-radius:8px}.note{font-size:.88rem;margin:18px 0 0}</style><body><main><div class="mark"><svg viewBox="0 0 48 54" aria-hidden="true"><path d="M24 2 45 13v21L24 52 3 34V13Z M34 17 24 11 12 18v6l22 10-10 8-11-7M13 20l22 10"/></svg><div><b>Sales &amp; Associados</b><small>ADVOCACIA</small></div></div><h1>Ambiente de testes</h1><p>Este endereço é restrito à equipe e a quem recebeu o código de acesso.</p>'.$e.'<form method="post" action="/acesso-teste" autocomplete="off"><input type="hidden" name="next" value="'.$n.'"><label for="c">Código de acesso</label><input id="c" name="code" type="password" required autofocus autocomplete="current-password"><button type="submit">Entrar</button></form><p class="note">O site oficial é outro endereço. Esta página não aparece em buscadores.</p></main></body></html>');
+}
+function gate29Handle($path,$post){
+ if($path==='/acesso-teste'&&$post){
+  limitHits('gate'.($_SERVER['REMOTE_ADDR']??''),12,900);
+  $next=(string)($_POST['next']??'/');if(!preg_match('~^/[A-Za-z0-9._/%-]{0,150}$~D',$next)||str_starts_with($next,'//'))$next='/';
+  $h=gate29Hash();
+  if($h!==''&&password_verify((string)($_POST['code']??''),$h)){
+   setcookie('sa_gate29',gate29Token($h),['expires'=>time()+30*86400,'path'=>'/','secure'=>true,'httponly'=>true,'samesite'=>'Lax']);
+   header('Location: '.$next);exit;
+  }
+  gate29Page('Código incorreto. Confira e tente novamente.',$next);
+ }
+ if(gate29Ok())return;
+ $next=$_SERVER['REQUEST_METHOD']==='GET'&&preg_match('~^/[A-Za-z0-9._/%-]{0,150}$~D',$path)?$path:'/';
+ gate29Page('',$next);
+}
 function stamp(){return gmdate('Y-m-d\TH:i:s\Z');}
 function uid(){return bin2hex(random_bytes(16));}
 function eventLog($action,$target=''){global $user;dbq('INSERT INTO sa_activity(stamp,actor,action,target) VALUES(?,?,?,?)',stamp(),$user['email']??'Sistema',$action,$target);}
