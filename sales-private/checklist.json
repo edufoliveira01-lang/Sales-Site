@@ -39,7 +39,7 @@
     "pages": "2",
     "status": "Parcial",
     "title": "Destaque fixo e faixa antifraude",
-    "action": "O painel permite editar os dois. A configuração inicial ainda alterna os slides."
+    "action": "O painel permite editar os dois. A configuração inicial ainda alterna os slides. V29.3: comunicados programados permitem uma faixa urgente de aviso antifraude independente do carrossel; o destaque fixo no lugar dos slides ainda não foi feito."
   },
   "V18-01": {
     "version": "V18",

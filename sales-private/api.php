@@ -118,6 +118,51 @@ function safe21($id,$d,$s,$v){
  }
  check(text21($out['body']??'',24000),'Confira o conteúdo.');return $out;
 }
+function notice29Clean($d){
+ check(is_array($d),'Confira os dados do comunicado.');
+ $o=[];$s=fn($k,$min,$max,$msg)=>(function()use($d,$k,$min,$max,$msg){$v=trim((string)($d[$k]??''));check(mb_strlen($v)>=$min&&mb_strlen($v)<=$max&&!preg_match('/[\x00-\x08\x0b-\x1f\x7f]/u',$v),$msg);return $v;})();
+ $o['title']=$s('title',1,80,'Informe o nome interno (até 80 caracteres).');
+ check(in_array($d['kind']??'',['info','attention','warning','urgent'],true),'Escolha o tipo.');$o['kind']=$d['kind'];
+ check(in_array($d['format']??'',['popup','banner','card'],true),'Escolha o formato.');$o['format']=$d['format'];
+ $o['heading']=$s('heading',1,80,'Informe o título (até 80 caracteres).');
+ $o['body']=$s('body',1,600,'Informe o texto (até 600 caracteres).');
+ check(count(array_filter(explode("\n",$o['body']),'strlen'))<=6,'Use até 6 linhas no texto.');
+ $label=trim((string)($d['buttonLabel']??''));check(mb_strlen($label)<=30&&!preg_match('/[\x00-\x1f\x7f]/u',$label),'O texto do botão pode ter até 30 caracteres.');
+ $t=$d['buttonTarget']??'none';check(in_array($t,['none','whatsapp','phone','page','url'],true),'Escolha o destino do botão.');
+ $val=trim((string)($d['buttonValue']??''));
+ if($t==='page')check(preg_match('~^(?:/|/(?:buscar|noticias|privacidade)|/(?:paginas|noticias|atuacao)/[a-z0-9-]{1,95}|/#[a-z0-9-]{1,40})$~D',$val),'Escolha uma página do site para o botão.');
+ elseif($t==='url')check(strlen($val)<=300&&preg_match('~^https://[^\s"\'<>()]{4,290}$~D',$val)&&filter_var($val,FILTER_VALIDATE_URL),'Use um link https válido, sem espaços.');
+ else $val='';
+ check($label===''||$t!=='none','Escolha o destino do botão ou deixe o texto vazio.');
+ check($label!==''||$t==='none','Informe o texto do botão ou escolha "Sem botão".');
+ $o['buttonLabel']=$label;$o['buttonTarget']=$t;$o['buttonValue']=$val;
+ foreach(['start','end'] as $k){
+  $v=$d[$k]??null;
+  if($v===null||$v==='')$o[$k]=null;
+  else{check(is_string($v)&&preg_match('/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d+)?Z$/D',$v)&&strtotime($v)!==false,'Confira as datas de início e fim.');$o[$k]=gmdate('Y-m-d\TH:i:s\Z',strtotime($v));}
+ }
+ check(!$o['start']||!$o['end']||strtotime($o['end'])>strtotime($o['start']),'O fim precisa ser depois do início.');
+ check(in_array($d['delayMode']??'',['load','seconds','scroll'],true),'Escolha quando o comunicado aparece.');$o['delayMode']=$d['delayMode'];
+ $dv=(int)($d['delayValue']??0);
+ if($o['delayMode']==='seconds')check($dv>=1&&$dv<=120,'Use de 1 a 120 segundos de espera.');
+ elseif($o['delayMode']==='scroll')check($dv>=10&&$dv<=90,'Use de 10% a 90% de rolagem.');else $dv=0;
+ $o['delayValue']=$dv;
+ $du=(int)($d['duration']??0);check($du===0||($du>=5&&$du<=300),'A duração é 0 (até fechar) ou de 5 a 300 segundos.');$o['duration']=$du;
+ check(in_array($d['freq']??'',['always','session','days','once'],true),'Escolha a frequência.');$o['freq']=$d['freq'];
+ $days=(int)($d['days']??1);if($o['freq']==='days')check($days>=1&&$days<=90,'Use de 1 a 90 dias.');else $days=1;$o['days']=$days;
+ check(in_array($d['pages']??'',['all','home','areas','blog','pages','custom'],true),'Escolha onde o comunicado aparece.');$o['pages']=$d['pages'];
+ $paths=$d['paths']??[];check(is_array($paths)&&count($paths)<=10,'Use até 10 endereços.');
+ $o['paths']=[];foreach($paths as $p){$p=trim((string)$p);if($p==='')continue;check(preg_match('~^/[A-Za-z0-9/_\-]{0,120}$~D',$p),'Endereço inválido: use apenas letras, números, hífen e barras, como /noticias/meu-artigo.');$o['paths'][]=$p;}
+ check($o['pages']!=='custom'||$o['paths'],'Informe ao menos um endereço.');
+ check(in_array($d['device']??'',['all','mobile','desktop'],true),'Escolha o dispositivo.');$o['device']=$d['device'];
+ $wd=$d['weekdays']??[];check(is_array($wd),'Confira os dias da semana.');$o['weekdays']=[];foreach($wd as $w){check(is_int($w)&&$w>=0&&$w<=6,'Dia da semana inválido.');$o['weekdays'][]=$w;}
+ $o['weekdays']=array_values(array_unique($o['weekdays']));sort($o['weekdays']);
+ $hf=trim((string)($d['hourFrom']??''));$ht=trim((string)($d['hourTo']??''));
+ check(($hf===''&&$ht==='')||(preg_match('/^([01]\d|2[0-3]):[0-5]\d$/D',$hf)&&preg_match('/^([01]\d|2[0-3]):[0-5]\d$/D',$ht)&&$hf!==$ht),'Informe os dois horários, diferentes entre si, ou deixe ambos vazios.');
+ $o['hourFrom']=$hf;$o['hourTo']=$ht;
+ $pr=(int)($d['priority']??3);check($pr>=1&&$pr<=5,'A prioridade vai de 1 a 5.');$o['priority']=$pr;
+ return $o;
+}
 if($path==='/importar'){require BASE.'import.php';exit;}
 if(preg_match('~^/media/(foto-[a-f0-9]{32})\.webp$~D',$path,$m)){
  $key=$m[1];check($owner||$role==='editor'||publicFile($key),'Imagem indisponível.',404);
@@ -154,6 +199,12 @@ if(!$post){
  }
  if($op==='/saude'){check($owner,'Acesso restrito.',403);respond(health28());}
  if($op==='/atendimento'){check($owner,'Acesso restrito.',403);respond(['ready'=>has292(),'return_note'=>setting29('return_note',''),'live'=>$live,'measure'=>measureOn(),'measureByConfig'=>($cfg['measure']??false)===true]);}
+ if($op==='/notices'){
+  check($owner,'Acesso restrito.',403);
+  $rows=has293()?dbq('SELECT id,data,enabled,updated,actor,revision FROM sa_notices ORDER BY updated DESC')->fetchAll():[];
+  foreach($rows as &$r){$r['data']=json_decode($r['data'],true);$r['enabled']=(bool)$r['enabled'];$r['revision']=(int)$r['revision'];}
+  respond(['ready'=>has293(),'items'=>$rows,'now'=>stamp()]);
+ }
  if($op==='/edits')respond(dbq('SELECT seq,item,stamp FROM sa_revisions ORDER BY seq DESC LIMIT 30')->fetchAll());
  $s=state();
  if($op==='/history'){
@@ -164,7 +215,7 @@ if(!$post){
  check($op==='','Rota indisponível.',404);
  $out=$owner?$s:['home'=>['logo'=>$s['home']['logo']]];
  if($role==='editor')foreach($s as $id=>$p)if(in_array($p['status']??'',['Rascunho','Em revisão'],true))$out[$id]=$p;
- respond(['agents'=>$role==='editor'?[]:dbq("SELECT code,email FROM sa_users WHERE pass IS NOT NULL AND role IN ('owner','reserve','lawyer','service') ORDER BY email")->fetchAll(),'role'=>$owner?'owner':$role,'staging'=>!$live,'measure'=>measureOn(),'primary'=>$role==='owner','code'=>$user['code'],'state'=>$out,'categories'=>$seed['categories'],'library'=>in_array($role,['service','lawyer'])?[]:library21(),'inbox'=>$role==='editor'?[]:dbq('SELECT * FROM sa_inbox ORDER BY stamp DESC')->fetchAll()]+($owner?['info22'=>($live?'Domínio oficial':'Homologação · indexação bloqueada').' · '.(empty($cfg['privacy_email'])?'Canal de privacidade por telefone':'E-mail de privacidade configurado').' · '.(empty($cfg['retention_days'])?'Prazo de retenção pendente':((int)$cfg['retention_days']).' dias após a conclusão').' · '.(empty($cfg['purge_enabled'])?'Exclusão automática desativada':'Exclusão habilitada via tarefa agendada').' · '.(empty($cfg['backup_dir'])?'Backup automático sem configuração':'Última cópia automática registrada em '.(one("SELECT stamp FROM sa_activity WHERE action='Backup automático verificado' ORDER BY id DESC LIMIT 1")['stamp']??'nenhuma execução')),'services'=>array_keys(areas21($s['home'])),'blockNames'=>$seed['blockNames'],'defaults'=>$seed['state']['home']]:[]));
+ respond(['agents'=>$role==='editor'?[]:dbq("SELECT code,email FROM sa_users WHERE pass IS NOT NULL AND role IN ('owner','reserve','lawyer','service') ORDER BY email")->fetchAll(),'role'=>$owner?'owner':$role,'staging'=>!$live&&($cfg['staging_badge']??true)!==false,'measure'=>measureOn(),'primary'=>$role==='owner','code'=>$user['code'],'state'=>$out,'categories'=>$seed['categories'],'library'=>in_array($role,['service','lawyer'])?[]:library21(),'inbox'=>$role==='editor'?[]:dbq('SELECT * FROM sa_inbox ORDER BY stamp DESC')->fetchAll()]+($owner?['info22'=>($live?'Domínio oficial':'Homologação · indexação bloqueada').' · '.(empty($cfg['privacy_email'])?'Canal de privacidade por telefone':'E-mail de privacidade configurado').' · '.(empty($cfg['retention_days'])?'Prazo de retenção pendente':((int)$cfg['retention_days']).' dias após a conclusão').' · '.(empty($cfg['purge_enabled'])?'Exclusão automática desativada':'Exclusão habilitada via tarefa agendada').' · '.(empty($cfg['backup_dir'])?'Backup automático sem configuração':'Última cópia automática registrada em '.(one("SELECT stamp FROM sa_activity WHERE action='Backup automático verificado' ORDER BY id DESC LIMIT 1")['stamp']??'nenhuma execução')),'services'=>array_keys(areas21($s['home'])),'blockNames'=>$seed['blockNames'],'defaults'=>$seed['state']['home']]:[]));
 }
 if($op==='/media'){
  $name=trim($_GET['nome']??'');$raw=file_get_contents('php://input',false,null,0,1250001);
@@ -236,6 +287,30 @@ if($op==='/atendimento'){
  }
  eventLog('Configuração de atendimento atualizada','prazo de retorno');
  respond(['ok'=>true,'return_note'=>$note]);
+}
+if($op==='/notice-save'){
+ check($owner,'Acesso restrito.',403);check(has293(),'Aplique a migração em Saúde antes de criar comunicados.',409);
+ limitHits('notice'.$user['code'],60,3600);
+ $clean=notice29Clean($v['data']??null);$en=($v['enabled']??true)===true?1:0;$id=$v['id']??'';
+ $db->beginTransaction();
+ if($id===''||$id===null){
+  check(one('SELECT COUNT(*) AS n FROM sa_notices')['n']<50,'Limite de 50 comunicados. Exclua os encerrados.',409);
+  $id=uid();dbq('INSERT INTO sa_notices(id,data,enabled,updated,actor,revision) VALUES(?,?,?,?,?,0)',$id,encode($clean),$en,stamp(),$user['email']);
+  eventLog('Comunicado criado',$id);
+ }else{
+  check(is_string($id)&&preg_match('/^[a-f0-9]{32}$/D',$id),'Comunicado inválido.');
+  $row=one('SELECT revision FROM sa_notices WHERE id=? FOR UPDATE',$id);check($row,'Comunicado não encontrado.',404);
+  check((int)$row['revision']===(int)($v['revision']??-1),'Outra pessoa alterou este comunicado. Atualize a lista.',409);
+  dbq('UPDATE sa_notices SET data=?,enabled=?,updated=?,actor=?,revision=revision+1 WHERE id=?',encode($clean),$en,stamp(),$user['email'],$id);
+  eventLog('Comunicado atualizado',$id);
+ }
+ $db->commit();respond(['ok'=>true,'id'=>$id]);
+}
+if($op==='/notice-delete'){
+ check($owner,'Acesso restrito.',403);check(has293(),'Aplique a migração em Saúde.',409);
+ $id=$v['id']??'';check(is_string($id)&&preg_match('/^[a-f0-9]{32}$/D',$id),'Comunicado inválido.');
+ $n=dbq('DELETE FROM sa_notices WHERE id=?',$id)->rowCount();check($n,'Comunicado não encontrado.',404);
+ eventLog('Comunicado excluído',$id);respond(['ok'=>true]);
 }
 if($op==='/purge'){
  check($owner,'Acesso restrito.',403);

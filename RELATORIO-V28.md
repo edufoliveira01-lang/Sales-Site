@@ -86,7 +86,7 @@ O pacote de código é a base de trabalho. Extraia em pasta exclusiva. README.md
 | V17-01 | 9 | Identidade do site | Implementado | Teste logotipo, favicon, cores, tipografia e espaçamento. |
 | V17-02 | 9 | Navegação e rodapé | Implementado | Confira submenus, redes sociais e links ao arquivar páginas. |
 | V17-03 | 9 | Prévia em três telas | Implementado | Abra computador, tablet e celular simultaneamente. |
-| V17-04 | 2 | Destaque fixo e faixa antifraude | Parcial | O painel permite editar os dois. A configuração inicial ainda alterna os slides. |
+| V17-04 | 2 | Destaque fixo e faixa antifraude | Parcial | O painel permite editar os dois. A configuração inicial ainda alterna os slides. V29.3: comunicados programados permitem uma faixa urgente de aviso antifraude independente do carrossel; o destaque fixo no lugar dos slides ainda não foi feito. |
 
 ### V18
 
