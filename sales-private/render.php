@@ -245,6 +245,38 @@ function frame21($tpl,$c,$brand,$m,$active,$routes,$landing){
  $float=$m['float']?'<a class="float17" aria-label="Falar pelo WhatsApp" href="https://wa.me/55'.esc($c['whats']).'" target="_blank" rel="noopener"><svg class="ico"><use href="#whats"/></svg><span>WhatsApp</span></a>':'';
  return [$tpl,$extra,$float];
 }
+function notices29Render($path,$c){
+ global $user;
+ if(!has293())return '';
+ $rows=dbq('SELECT id,data,enabled,revision FROM sa_notices')->fetchAll();if(!$rows)return '';
+ $test=$user&&preg_match('/^[a-f0-9]{32}$/D',$_GET['aviso']??'')?$_GET['aviso']:null;
+ $now=time();$wd=(int)date('w',$now);$hm=date('H:i',$now);$out='';$n=0;
+ $areaPath=str_starts_with($path,'/atuacao/');$blog=$path==='/noticias'||str_starts_with($path,'/noticias/');
+ foreach($rows as $row){
+  $d=json_decode($row['data'],true);if(!is_array($d))continue;
+  $isTest=$test===$row['id'];
+  if(!$isTest){
+   if(!(int)$row['enabled'])continue;
+   if($d['start']&&strtotime($d['start'])>$now)continue;
+   if($d['end']&&strtotime($d['end'])<=$now)continue;
+   if($d['weekdays']&&!in_array($wd,$d['weekdays'],true))continue;
+   if($d['hourFrom']!==''){$f=$d['hourFrom'];$t=$d['hourTo'];$in=$f<$t?($hm>=$f&&$hm<$t):($hm>=$f||$hm<$t);if(!$in)continue;}
+   $ok=match($d['pages']){'all'=>true,'home'=>$path==='/','areas'=>$areaPath,'blog'=>$blog,'pages'=>str_starts_with($path,'/paginas/'),'custom'=>in_array($path,$d['paths'],true),default=>false};
+   if(!$ok)continue;
+  }
+  $body='';foreach(array_values(array_filter(array_map('trim',explode("\n",$d['body'])),'strlen')) as $line)$body.='<p>'.inline21($line).'</p>';
+  $btn='';
+  if($d['buttonLabel']!==''){
+   $t=$d['buttonTarget'];$v=$d['buttonValue'];
+   $href=$t==='whatsapp'?'https://wa.me/55'.$c['whats']:($t==='phone'?'tel:+55'.$c['fixed']:$v);
+   $ext=$t==='whatsapp'||$t==='url';
+   $btn='<a class="n29-btn" href="'.esc($href).'"'.($ext?' target="_blank" rel="noopener noreferrer"':'').'>'.esc($d['buttonLabel']).'</a>';
+  }
+  $out.='<template data-n29 data-id="'.esc($row['id']).'" data-version="'.(int)$row['revision'].'" data-kind="'.esc($d['kind']).'" data-format="'.esc($d['format']).'" data-delay="'.esc($d['delayMode']).'" data-delay-value="'.(int)$d['delayValue'].'" data-duration="'.(int)$d['duration'].'" data-freq="'.esc($d['freq']).'" data-days="'.(int)$d['days'].'" data-device="'.esc($d['device']).'" data-priority="'.(int)$d['priority'].'"'.($isTest?' data-test="1"':'').'><h2 class="n29-h">'.esc($d['heading']).'</h2><div class="n29-b">'.$body.'</div>'.$btn.'</template>';
+  $n++;
+ }
+ return $n?$out.script21('notices29'):'';
+}
 function renderSite($s,$path,$preview=null){
  global $origin,$live,$seed,$user,$method,$cfg;
  $c=$s['home'];$posts=publicItems($s,'post-');$pages=publicItems($s,'page-');$areas=areas21($c);
@@ -304,6 +336,7 @@ function renderSite($s,$path,$preview=null){
  $body.=$float.script21('nav17');
  if(!$preview&&$status===200){
  $body.=choice22();
+ $body.=notices29Render($path,$c);
  if($kind)$body.='<script>window.salesStats23='.encode(measure23()).';</script>'.script21('contact23');
  }
  $fonts=$seed['typefaces'];$space=['large'=>1.25,'compact'=>.74][$t['space']]??1;$size=['large'=>108,'compact'=>96][$t['size']]??100;

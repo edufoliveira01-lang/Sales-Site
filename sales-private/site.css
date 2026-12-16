@@ -655,3 +655,42 @@ body:has(.float17) :is(footer,.endbar){padding-bottom:92px}
 #guide23 #copy29{justify-self:start;background:transparent;color:var(--gold);border:1.5px solid var(--gold);border-radius:999px;padding:11px 20px;font:600 15px var(--copy17);cursor:pointer;min-height:44px}
 #guide23 #copy29:hover{background:#ffffff14}
 
+/* Comunicados programados (V29.3) */
+header{top:var(--n29h,0px)}
+.n29{font-family:var(--copy17,Arial,sans-serif);color:#0b2349}
+.n29 .n29-in{display:grid;grid-template-columns:auto 1fr;gap:14px 16px;align-items:start;padding:24px 26px 26px;position:relative}
+.n29-ico{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;background:#0b2349;color:var(--gold)}
+.n29-ico svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.n29-kind{display:block;font:700 12px/1 var(--copy17,Arial);letter-spacing:.12em;text-transform:uppercase;color:#8a5d1f;margin-bottom:7px}
+.n29-h{font:normal 1.55rem/1.2 var(--face17,Georgia,serif);color:#081c43;margin:0 0 9px;padding-right:34px}
+.n29-b p{margin:0 0 8px;font:400 1rem/1.6 var(--copy17,Arial);color:#233959}
+.n29-b a{color:#17447b;font-weight:600;text-decoration:underline;text-decoration-color:#be9050;text-underline-offset:.2em}
+.n29-btn{display:inline-flex;align-items:center;justify-content:center;min-height:46px;margin-top:8px;padding:12px 24px;border-radius:999px;background:var(--gold);color:var(--ink);font:700 .96rem var(--copy17,Arial);text-decoration:none;text-align:center}
+.n29-btn:hover{filter:brightness(1.06)}
+.n29-x{position:absolute;top:8px;right:8px;width:44px;height:44px;border:0;border-radius:50%;background:transparent;color:#35507a;cursor:pointer;display:grid;place-items:center;padding:0;margin:0}
+.n29-x:hover{background:#0b234914}.n29-x:focus-visible,.n29-btn:focus-visible{outline:3px solid #bd8d45;outline-offset:2px}
+.n29-x svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+dialog.n29-popup{border:0;padding:0;border-radius:22px;max-width:min(92vw,520px);width:100%;box-shadow:0 30px 90px #050e2166;background:#fff;border-top:5px solid var(--gold);max-height:90vh;overflow:auto}
+dialog.n29-popup::backdrop{background:#061630b8}
+.n29-attention{border-top-color:#c69b57}.n29-warning{border-top-color:#c06a1d}.n29-warning .n29-ico{background:#7a4300;color:#fff0d4}
+.n29-urgent{border-top-color:#a63a26}.n29-urgent .n29-ico{background:#8f2d1d;color:#fff}.n29-urgent .n29-kind{color:#8f2d1d}
+.n29-banner{position:fixed;top:0;left:0;right:0;z-index:7;background:#fff7e8;border-bottom:2px solid var(--gold)}
+.n29-banner.n29-urgent{background:#fff0ed;border-bottom-color:#a63a26}.n29-banner.n29-info{background:#eef3fc}
+.n29-banner .n29-in{max-width:1180px;margin:auto;padding:10px 58px 10px 18px;gap:6px 14px;align-items:center}
+.n29-banner .n29-ico{width:34px;height:34px}.n29-banner .n29-ico svg{width:19px;height:19px}.n29-banner .n29-kind{display:none}
+.n29-banner .n29-txt{display:flex;flex-wrap:wrap;align-items:center;gap:2px 18px}.n29-banner .n29-b{flex:1 1 300px}.n29-banner .n29-h{font:600 1.02rem/1.3 var(--copy17,Arial);margin:0;padding:0;flex:none}.n29-banner .n29-b p{margin:2px 0 0;font-size:.93rem;line-height:1.45}
+.n29-banner .n29-btn{min-height:38px;padding:8px 18px;margin:0;flex:none}.n29-banner .n29-x{top:50%;transform:translateY(-50%)}
+.n29-card{position:fixed;left:20px;bottom:20px;z-index:6;max-width:410px;background:#fff;border-radius:18px;box-shadow:0 18px 60px #050e2155;border-top:4px solid var(--gold)}
+.n29-card .n29-in{padding:18px 20px 20px}.n29-card .n29-h{font-size:1.25rem}
+@media(max-width:760px){
+ header{top:var(--n29h,0px)}
+ dialog.n29-popup{margin:auto auto calc(12px + env(safe-area-inset-bottom));max-height:82vh;border-radius:22px 22px 18px 18px}
+ .n29 .n29-in{padding:20px 18px 22px}.n29-h{font-size:1.35rem}
+ .n29-card{left:12px;right:12px;bottom:calc(84px + env(safe-area-inset-bottom));max-width:none}
+ .n29-banner .n29-in{padding:8px 52px 8px 12px}.n29-banner .n29-ico{display:none}.n29-banner .n29-in{grid-template-columns:1fr}
+}
+@media(prefers-reduced-motion:no-preference){
+ dialog.n29-popup[open]{animation:n29in .28s ease both}.n29-card,.n29-banner{animation:n29up .3s ease both}
+ @keyframes n29in{from{opacity:0;transform:translateY(14px) scale(.98)}to{opacity:1;transform:none}}
+ @keyframes n29up{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+}

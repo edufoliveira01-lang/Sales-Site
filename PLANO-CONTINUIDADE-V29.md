@@ -57,7 +57,7 @@ Ordem de execução. Os blocos A a F do plano original ficam mapeados na seção
 | **V29.0** | Atendimento confiável (triagem, origem, alerta) | V28.2 |
 | **V29.1** | Triagem ampliada e eventos (parte 2 do atendimento) | V29.0 |
 | **V29.2** | Painel autônomo, parte 1: prazo de retorno, lixeira, ajuda e selo de teste *(entregue em código)* | V29.1 |
-| **V29.3** | Comunicados programados (pop-up, faixa e cartão), faixa antifraude e destaque fixo | V29.2 |
+| **V29.3** | Comunicados programados (pop-up, faixa e cartão) *(entregue em código e testado localmente)*; destaque fixo do carrossel segue pendente | V29.2 |
 | **V29.4** | Controle editorial (revisor vinculado, nova revisão após aprovação) | V29.2 |
 | **V29.5** | Conteúdo, SEO, velocidade e medição | V29.0 |
 | **V30.0** | Pronto para publicar | V29.x e aprovações do escritório |
@@ -136,7 +136,9 @@ Guia com quarta pergunta opcional (situação com o INSS) e data da decisão só
 
 Entregue: **Atendimento** (titular define a frase de prazo de retorno exibida na confirmação do pedido; vazio usa a mensagem padrão; texto escapado, até 160 caracteres), **Lixeira** de artigos (mover, restaurar como rascunho e excluir definitivamente só pelo titular, com confirmação e registro; a exclusão apaga o histórico do artigo, as imagens da biblioteca não são afetadas), **Ajuda** no painel por perfil, **selo "Ambiente de teste"** quando `live` está desligado, correção do menu Páginas (V29.1.1). Migração 29.2 cria `sa_settings`. Páginas continuam só com arquivo (a lixeira vale para artigos). Pendente de teste na HostGator e de aprovação do texto da Ajuda.
 
-### V29.3 · Comunicados programados *(pedido do responsável)*
+### V29.3 · Comunicados programados *(pedido do responsável; entregue em código e testado localmente)*
+
+Entregue: tela Comunicados, três formatos, quatro tipos, período, atraso (carregar, segundos, rolagem), duração, frequência, páginas, aparelho, dias e horários, prioridade, prévia ao vivo, Testar agora, migração 29.3. A faixa antifraude pode ser feita com um comunicado urgente em faixa. **Pendente:** destaque fixo opcional no lugar do carrossel (V17-04) e a aprovação jurídica dos textos. Os itens abaixo são o escopo original, mantido como referência de aceite.
 
 **Objetivo:** o administrador cria, programa e retira avisos (alerta, advertência, comunicado) que aparecem no site do jeito, na hora e pelo tempo que ele definir, sem desenvolvedor.
 
