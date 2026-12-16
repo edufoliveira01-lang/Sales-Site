@@ -217,7 +217,7 @@ if(!$post){
  respond(['campaigns'=>dbq('SELECT * FROM sa_campaigns WHERE day>=? ORDER BY day DESC',date('Y-m-d',strtotime('-59 days')))->fetchAll(),'actions'=>dbq('SELECT day,path,kind,total FROM sa_actions WHERE day>=? ORDER BY day DESC',$since)->fetchAll(),'days'=>(object)$days,'paths'=>$pairs,'today'=>date('Y-m-d'),'since'=>$since,'mail'=>!!$cfg['notify'],'staging'=>!measureOn(),'team'=>dbq("SELECT code,email,role,stamp,last_login FROM sa_users WHERE role<>'owner' ORDER BY email")->fetchAll(),'events'=>dbq('SELECT stamp,actor,action,target FROM sa_activity ORDER BY id DESC LIMIT 100')->fetchAll()]);
  }
  if($op==='/saude'){check($owner,'Acesso restrito.',403);respond(health28());}
- if($op==='/atendimento'){check($owner,'Acesso restrito.',403);respond(['ready'=>has292(),'return_note'=>setting29('return_note',''),'live'=>$live,'measure'=>measureOn(),'measureByConfig'=>($cfg['measure']??false)===true]);}
+ if($op==='/atendimento'){check($owner,'Acesso restrito.',403);respond(['ready'=>has292(),'gate'=>gate29Hash()!==''&&!$live,'gateByConfig'=>($cfg['gate_off']??false)===true,'return_note'=>setting29('return_note',''),'live'=>$live,'measure'=>measureOn(),'measureByConfig'=>($cfg['measure']??false)===true]);}
  if($op==='/reviewers'){
   $rows=dbq("SELECT code,email,role FROM sa_users WHERE role IN ('owner','reserve','lawyer') AND pass IS NOT NULL AND pass<>'' ORDER BY email")->fetchAll();
   respond(['items'=>$rows]);
@@ -306,6 +306,16 @@ if($path==='/api/contact'){
  }
  if($new)try{dbq('UPDATE sa_inbox SET alert=? WHERE id=?',$alert,$id);}catch(Throwable $err){error_log('Sales: estado do alerta indisponível');}
  respond(['ok'=>true]);
+}
+if($op==='/gate'){
+ check($owner,'Acesso restrito.',403);check(has292(),'Aplique a migração em Saúde antes de salvar esta configuração.',409);check(!$live,'O acesso por código vale apenas para o endereço de teste.',409);
+ limitHits('gate-admin'.$user['code'],20,3600);
+ if(($v['off']??false)===true){dbq("DELETE FROM sa_settings WHERE k='gate_hash'");eventLog('Acesso por código ao ambiente de teste desativado');respond(['ok'=>true,'active'=>false]);}
+ $code=(string)($v['code']??'');check(mb_strlen($code)>=10&&mb_strlen($code)<=100&&!preg_match('/[\x00-\x1f\x7f]/u',$code),'Use um código de 10 a 100 caracteres.');
+ dbq("REPLACE INTO sa_settings VALUES('gate_hash',?,?)",password_hash($code,PASSWORD_DEFAULT),stamp());
+ eventLog('Código de acesso ao ambiente de teste definido');
+ setcookie('sa_gate29',gate29Token((string)one("SELECT v FROM sa_settings WHERE k='gate_hash'")['v']),['expires'=>time()+30*86400,'path'=>'/','secure'=>true,'httponly'=>true,'samesite'=>'Lax']);
+ respond(['ok'=>true,'active'=>true]);
 }
 if($op==='/atendimento'){
  check($owner,'Acesso restrito.',403);
