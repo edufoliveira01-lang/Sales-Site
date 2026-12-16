@@ -182,7 +182,11 @@ Entregue: **conta do revisor** escolhida em lista de contas ativas (titular, adm
 
 Revisor vinculado a uma conta ativa com perfil adequado; revisão aprovada refere-se à versão exata e alteração relevante exige nova revisão; troca de números oficiais com confirmação conferida em todos os pontos; acessibilidade do painel (movimento reduzido, teclado, contraste de 320 a 430 px). Aceite: revisor sem conta ativa não aprova; editor não publica.
 
-### V29.6 · Conteúdo, SEO, velocidade e medição
+### V29.6 · Conteúdo, SEO, velocidade e medição *(parte 1 entregue em código e testada localmente)*
+
+Entregue na parte 1: **Canais de WhatsApp por página** (pedido do responsável): número principal em Editar site (a troca vale em todo o site e em todos os links de WhatsApp), até 5 canais adicionais nomeados (por exemplo Vendas e Atendimento ao cliente) e regras que dizem em qual página ou grupo cada número aparece (a regra mais específica vence), tabela do resultado por página, números dos canais reconhecidos como oficiais no verificador, confirmação dos números no servidor e registro em Atividades. **Links e redirecionamentos:** relatório de links internos quebrados (inclusive com âncora), redirecionamentos editáveis no painel com prevenção de cadeias, ciclos e origens que ainda existem, e revisão de SEO por matéria e página (título, descrição, fonte, data de revisão). Usa a tabela `sa_config` da migração 29.4; sem a migração o painel mostra o aviso e salvar é recusado. Reversão: restaurar os arquivos da V29.5 (as linhas `channels` e `redirects` da tabela são ignoradas).
+
+Pendente: variantes menores de imagens, cache do HTML público, PDF direto das listas, qualificação do pedido e indicadores, mapa de URLs do site atual para as novas.
 
 Checklist
 - [ ] Relatório de **links quebrados** e painel de **redirecionamentos** com prevenção de ciclos.

@@ -279,12 +279,12 @@ function notices29Render($path,$c){
 }
 function renderSite($s,$path,$preview=null){
  global $origin,$live,$seed,$user,$method,$cfg;
- $c=$s['home'];$posts=publicItems($s,'post-');$pages=publicItems($s,'page-');$areas=areas21($c);
+ $c=channels29Apply($s['home'],$path);$posts=publicItems($s,'post-');$pages=publicItems($s,'page-');$areas=areas21($c);
  $routes=['/'=>'home','/noticias'=>'blog'];
  foreach($areas as $k=>$p)$routes['/atuacao/'.$k]='area';
  foreach($pages as $k=>$p)$routes['/paginas/'.$k]='page';
  foreach($posts as $k=>$p)$routes['/noticias/'.$k]='post';
- $dest=$cfg['redirects'][$path]??null;
+ $dest=redirect29Dest($path);
  if(!$preview&&!isset($routes[$path])&&is_string($dest)&&isset($routes[$dest])&&preg_match('~^/[a-zA-Z0-9._/-]+$~D',$path)&&!in_array($path,['/privacidade','/buscar','/sitemap.xml','/robots.txt'],true)){
  header('Location: '.$origin.$dest,true,$live?301:302);exit;
  }
@@ -359,4 +359,12 @@ function renderSite($s,$path,$preview=null){
  }
  }
  sendHtml($head.'</head><body'.($landing?'':' class="innerPage"').'>'.$body.'</body></html>',$status);
+}
+
+function routes29($s){
+ $c=$s['home'];$out=[['path'=>'/','label'=>'Página inicial'],['path'=>'/noticias','label'=>'Blog (lista de matérias)']];
+ foreach(areas21($c) as $k=>$a)$out[]=['path'=>'/atuacao/'.$k,'label'=>'Área: '.($a['title']??$k)];
+ foreach(publicItems($s,'page-') as $k=>$p)$out[]=['path'=>'/paginas/'.$k,'label'=>'Página: '.($p['title']??$k)];
+ foreach(publicItems($s,'post-') as $k=>$p)$out[]=['path'=>'/noticias/'.$k,'label'=>'Matéria: '.($p['title']??$k)];
+ return $out;
 }
