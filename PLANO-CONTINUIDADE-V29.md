@@ -55,8 +55,9 @@ Ordem de execução. Os blocos A a F do plano original ficam mapeados na seção
 |---|---|---|
 | **V28.2** | Consolidação e saúde do sistema | PR dos 3 commits mesclado; acesso ao cPanel |
 | **V29.0** | Atendimento confiável (triagem, origem, alerta) | V28.2 |
-| **V29.1** | Painel autônomo e controle editorial | V29.0 (migração de esquema) |
-| **V29.2** | Conteúdo, SEO, velocidade e medição | V29.0 |
+| **V29.1** | Triagem ampliada e eventos (parte 2 do atendimento) | V29.0 |
+| **V29.2** | Painel autônomo, prazo de retorno editável e controle editorial | V29.1 |
+| **V29.3** | Conteúdo, SEO, velocidade e medição | V29.0 |
 | **V30.0** | Pronto para publicar | V29.x e aprovações do escritório |
 | **V31.0** | Central de ferramentas e integrações | Site estável após a troca |
 | **V32+** | Chat e simuladores | Decisão jurídica e piloto sem IA |
@@ -98,7 +99,7 @@ Aba Escrever com texto formatado em tempo real (marcação preservada como forma
 
 ### V29.0 · Atendimento confiável *(em duas partes)*
 
-**Parte 1, entregue em código e testada localmente:** migração assistida e versionada (`sa_meta`, modo compatível), pedido sem duplicidade (token), origem validada e preservada, alerta com estado e reenvio, marca "novo há mais de 24 h". **Parte 2, a fazer:** triagem ampliada (situação e data de ciência), eventos separados (triagem iniciada, concluída, pedido por origem), prazo de retorno editável e contador de filtros no celular.
+**Parte 1, entregue em código e testada localmente:** migração assistida e versionada (`sa_meta`, modo compatível), pedido sem duplicidade (token), origem validada e preservada, alerta com estado e reenvio, marca "novo há mais de 24 h". A parte 2 virou a V29.1 (abaixo).
 
 **Objetivo:** o visitante chega à orientação certa, pede retorno uma vez e a equipe recebe e acompanha.
 
@@ -125,7 +126,11 @@ Testes
 
 Migração e reversão: `atualizar-V29.0.sql` com `ALTER TABLE ... ADD` e tabela de tokens, idempotente, sem `DELIMITER`. Reversão: restaurar arquivos e deixar as colunas novas inertes; descartar só com backup.
 
-### V29.1 · Painel autônomo e controle editorial
+### V29.1 · Triagem ampliada e eventos *(entregue em código e testada localmente)*
+
+Guia com quarta pergunta opcional (situação com o INSS) e data da decisão só para negativa ou suspensão, com "não sei a data" e recusa de data futura; resumo com botão Copiar; a data **nunca** vai para a URL do WhatsApp nem para a medição e só segue se o visitante pedir retorno pelo formulário. Formulário com situação e data opcionais; pedido grava situação e data (migração 29.1, `atualizar-V29.1.sql`). Eventos separados: Triagem iniciada (primeira resposta) e Triagem concluída (clique em Revisar no WhatsApp ou Solicitar retorno depois do guia), uma vez por visita. Painel: situação e data no pedido, no CSV, contador de filtros ativos com Limpar. Aviso de privacidade atualizado. **Adiado para a V29.2:** prazo de retorno editável (precisa de tela de configurações) e comparação das ferramentas por origem.
+
+### V29.2 · Painel autônomo, prazo de retorno editável e controle editorial
 
 **Objetivo:** a equipe edita o dia a dia sem desenvolvedor e sem acidentes.
 
@@ -148,7 +153,7 @@ Testes: perfis distintos (titular, reserva, editor, atendimento, advogado), rest
 
 Migração e reversão: acrescenta estado `Lixeira` aos itens (dados, sem esquema) e vínculo do revisor (`reviewer26Code`), com leitura compatível dos artigos antigos. Reversão: artigos na lixeira voltam como arquivados por script.
 
-### V29.2 · Conteúdo, SEO, velocidade e medição
+### V29.3 · Conteúdo, SEO, velocidade e medição
 
 Checklist
 - [ ] Relatório de **links quebrados** e painel de **redirecionamentos** com prevenção de ciclos.
@@ -200,9 +205,10 @@ Cada entrega registra: ID, commit, ambiente, passos, esperado e observado, limit
 | Versão | Itens |
 |---|---|
 | V28.2 | V23-01, V22-11, V24-01 (parte HostGator), V23-04 (e-mail) |
-| V29.0 | V21-03, V21-04, V21-05, V21-06, V21-09, V22-12, V20-02 (reaberto: origem por página) |
-| V29.1 | V17-04, V18-04, V18-06, V22-09, V22-10, V22-13, V22-15 |
-| V29.2 | V19-01 a V19-06, V20-03, Paralelo-01 |
+| V29.0 | V21-09, V22-12, V20-02 (reaberto: origem por página), V21-04 |
+| V29.1 | V21-02 (ampliado), V21-03, V21-05 |
+| V29.2 | V17-04, V18-04, V18-06, V21-06 (prazo de retorno), V22-09, V22-10, V22-13, V22-15 |
+| V29.3 | V19-01 a V19-06, V20-03, Paralelo-01 |
 | V30.0 | V23-03, V24-02, V24-01 (completo) |
 | V31.0 | V20-05, V20-06, V21-10, Pós-V24-02 |
 | V32+ | V21-11, Paralelo-03, Pós-V24-01, Pós-V24-03 |

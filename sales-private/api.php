@@ -188,11 +188,22 @@ if($path==='/api/contact'){
  $new=has29();$id=uid();$token=$v['token']??null;
  check(!$new||$token===null||(is_string($token)&&preg_match('/^[a-f0-9]{32}$/D',$token)),'Confira os dados enviados.');
  $origin=$new&&validRoute28($v['page']??null)?$v['page']:null;
+ $sit=null;$dec=null;
+ if(has291()&&$v['kind']!=='Contato suspeito'){
+  $sits=['Ainda não fiz o pedido','Fiz o pedido e aguardo','Pedido negado','Benefício suspenso ou cortado','Não sei'];
+  $s0=$v['situation']??'';check(is_string($s0)&&($s0===''||in_array($s0,$sits,true)),'Confira a situação informada.');
+  $sit=$s0===''?null:$s0;$d0=$v['decision']??'';
+  if($d0!==''){
+   check(is_string($d0)&&preg_match('/^\d{4}-\d{2}-\d{2}$/D',$d0)&&date('Y-m-d',strtotime($d0)?:0)===$d0&&$d0<=date('Y-m-d')&&$d0>=date('Y-m-d',strtotime('-15 years')),'Confira a data da decisão: use uma data válida, que não seja futura, dos últimos 15 anos.');
+   $dec=in_array($sit,['Pedido negado','Benefício suspenso ou cortado'],true)?$d0:null;
+  }
+ }
+ $cols=['id'=>$id,'kind'=>$v['kind'],'name'=>trim($v['name']),'phone'=>$phone,'subject'=>$subject,'stamp'=>$now,'status'=>'Novo','channel'=>$channel,'reply'=>$reply,'campaign'=>$campaign];
+ if($new)$cols+=['origin'=>$origin,'token'=>$token];
+ if(has291())$cols+=['situation'=>$sit,'decision_date'=>$dec];
  $db->beginTransaction();
- try{
-  if($new)dbq('INSERT INTO sa_inbox(id,kind,name,phone,subject,stamp,status,channel,reply,campaign,origin,token) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)',$id,$v['kind'],trim($v['name']),$phone,$subject,$now,'Novo',$channel,$reply,$campaign,$origin,$token);
-  else dbq('INSERT INTO sa_inbox(id,kind,name,phone,subject,stamp,status,channel,reply,campaign) VALUES(?,?,?,?,?,?,?,?,?,?)',$id,$v['kind'],trim($v['name']),$phone,$subject,$now,'Novo',$channel,$reply,$campaign);
- }catch(PDOException $e){
+ try{dbq('INSERT INTO sa_inbox('.implode(',',array_keys($cols)).') VALUES('.implode(',',array_fill(0,count($cols),'?')).')',...array_values($cols));}
+ catch(PDOException $e){
   if($e->getCode()==='23000'&&$new&&$token!==null){$db->rollBack();respond(['ok'=>true,'duplicate'=>true]);}
   throw $e;
  }

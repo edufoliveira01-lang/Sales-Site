@@ -644,4 +644,14 @@ body:has(.float17) :is(footer,.endbar){padding-bottom:92px}
 .textColumn .call28{margin:28px 0;padding:20px 24px;background:#fff8ea;border-left:4px solid #c69b57;border-radius:0 14px 14px 0;color:#3b2a0e;font:400 1rem/1.7 var(--copy17,Arial)}
 .ta28-center{text-align:center}.ta28-right{text-align:right}.ta28-justify{text-align:justify;hyphens:auto}
 .textColumn blockquote.ta28-center,.textColumn blockquote.ta28-right{border-left-width:0;border-top:3px solid #be9050}
+#guide23 label small{display:inline;font:400 14px/1.4 var(--copy17);color:#ffffffb8}
+#guide23 input[type=date]{width:100%;min-width:0;padding:12px;border-radius:10px;border:none;font:400 16px/1.5 var(--copy17);background:white;color:var(--ink)}
+#guide23 #dec29{display:grid;gap:12px;padding:14px 16px;border-left:3px solid #ffffff40;background:#ffffff0a}
+#guide23 #dec29[hidden]{display:none}
+#guide23 label.check29{display:flex;align-items:center;gap:10px;font:400 15px/1.4 var(--copy17)}
+#guide23 label.check29 input{width:22px;height:22px;flex:none;margin:0;accent-color:var(--gold)}
+#guide23 #decErr29{color:#ffd2c7;font:600 14px/1.4 var(--copy17)}#guide23 #decErr29:empty{display:none}
+#guide23 .note29{font:400 14px/1.55 var(--copy17);color:#ffffffc4}
+#guide23 #copy29{justify-self:start;background:transparent;color:var(--gold);border:1.5px solid var(--gold);border-radius:999px;padding:11px 20px;font:600 15px var(--copy17);cursor:pointer;min-height:44px}
+#guide23 #copy29:hover{background:#ffffff14}
 

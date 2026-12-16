@@ -186,14 +186,14 @@
     "pages": "3, 13",
     "status": "Implementado",
     "title": "Triagem guiada",
-    "action": "O visitante escolhe objetivo, modalidade e período e revisa a mensagem antes de abrir o WhatsApp."
+    "action": "O visitante escolhe objetivo, modalidade e período e revisa a mensagem antes de abrir o WhatsApp. V29.1: o guia ganhou a pergunta de situação com o INSS e data da decisão opcional (sem ir ao WhatsApp), com resumo copiável."
   },
   "V21-03": {
     "version": "V21",
     "pages": "3",
     "status": "Parcial",
     "title": "Agendamento",
-    "action": "O formulário recebe a modalidade e o período do guia. A equipe confirma a disponibilidade manualmente."
+    "action": "O formulário recebe a modalidade e o período do guia. A equipe confirma a disponibilidade manualmente. V29.1: pedido guarda situação, data da decisão e origem; falta a confirmação do escritório sobre o prazo de retorno (V29.2)."
   },
   "V21-04": {
     "version": "V21",

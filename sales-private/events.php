@@ -19,7 +19,7 @@ if($path==='/acao'){
  if(!measure23())respond(['ok'=>false]);
  $v=json_decode(file_get_contents('php://input',false,null,0,360),true);
  $page=$v['page']??null;$kind=$v['kind']??'';
- check(is_string($page)&&strlen($page)<=145&&in_array($kind,['WhatsApp','Telefone','Mapa','Triagem'],true));
+ check(is_string($page)&&strlen($page)<=145&&in_array($kind,['WhatsApp','Telefone','Mapa','Triagem','Triagem iniciada','Triagem concluída'],true));
  limitHits('acoes'.$_SERVER['REMOTE_ADDR'],180,600);
  check(validRoute28($page)); action23($page,$kind);respond(['ok'=>true]);
 }
