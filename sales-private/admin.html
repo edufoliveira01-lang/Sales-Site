@@ -717,15 +717,17 @@ function go(view,keep27=false){
  if(['home','slides','security','theme','navigation','seo','layout'].includes(view))edit('home');
  if(view==='roadmap')roadmap22();
  if(view==='posts'){if(!keep27){pub27.month=key27(Date.now()).slice(0,7);pub27.day='';pub27.mode='list';pub27.search=pub27.category=pub27.status=''}newsroom()}
- if(view==='posts'||view==='dash'||view==='pages')main.querySelector(view==='dash'?'.stats':'.row').insertAdjacentHTML('afterend',recoveryList());
+ const addRecovery=sel=>main.querySelector(sel)?.insertAdjacentHTML('afterend',recoveryList());
+ if(view==='posts')addRecovery('.row');
+ if(view==='dash')addRecovery('.stats');
  if(view==='media')libraryView();
- if(view==='pages')showPages();
+ if(view==='pages'){showPages();addRecovery('.row')}
  if(view==='backups')backups();
  if(['metrics','team','audit'].includes(view))manage(view);
  if(view==='health')health28();
  if(view==='dash'){
- main.querySelector('.stats').insertAdjacentHTML('afterend',pendingAlert(inbox));
- if(model.info22)main.querySelector('.banner').insertAdjacentHTML('afterend','<section><h2>Acesso e privacidade</h2><p>'+esc(model.info22)+'</p><a class="serviceEdit" href="/conta">Minha conta e sessões</a></section>')
+ main.querySelector('.stats')?.insertAdjacentHTML('afterend',pendingAlert(inbox));
+ if(model.info22)main.querySelector('.banner')?.insertAdjacentHTML('afterend','<section><h2>Acesso e privacidade</h2><p>'+esc(model.info22)+'</p><a class="serviceEdit" href="/conta">Minha conta e sessões</a></section>')
 }
  if(view==='inbox')showInbox();
 }
@@ -1800,7 +1802,7 @@ document.addEventListener('click',async e=>{
  if(a==='recover24'){$('[name=status]').value='Rascunho';$('[data-act=save]').click();return}
  if(['planner26','archive24','list27'].includes(a)){
  pub27.mode={planner26:'calendar',archive24:'archive',list27:'list'}[a];pub27.status=pub27.category=pub27.search='';
- newsroom();main.querySelector('.row').insertAdjacentHTML('afterend',recoveryList());return
+ newsroom();main.querySelector('.row')?.insertAdjacentHTML('afterend',recoveryList());return
  }
  if(a==='back27'){go('posts',true);return}
  if(a==='csv24'){csv24();return}
