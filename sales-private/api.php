@@ -150,10 +150,10 @@ if(!$post){
  $days[$r['day']]=($days[$r['day']]??0)+$r['total'];$paths[$r['path']]=($paths[$r['path']]??0)+$r['total'];
  }
  arsort($paths);$pairs=[];foreach(array_slice($paths,0,10,true) as $k=>$n)$pairs[]=[$k,$n];
- respond(['campaigns'=>dbq('SELECT * FROM sa_campaigns WHERE day>=? ORDER BY day DESC',date('Y-m-d',strtotime('-59 days')))->fetchAll(),'actions'=>dbq('SELECT day,path,kind,total FROM sa_actions WHERE day>=? ORDER BY day DESC',$since)->fetchAll(),'days'=>(object)$days,'paths'=>$pairs,'today'=>date('Y-m-d'),'since'=>$since,'mail'=>!!$cfg['notify'],'staging'=>!$live,'team'=>dbq("SELECT code,email,role,stamp,last_login FROM sa_users WHERE role<>'owner' ORDER BY email")->fetchAll(),'events'=>dbq('SELECT stamp,actor,action,target FROM sa_activity ORDER BY id DESC LIMIT 100')->fetchAll()]);
+ respond(['campaigns'=>dbq('SELECT * FROM sa_campaigns WHERE day>=? ORDER BY day DESC',date('Y-m-d',strtotime('-59 days')))->fetchAll(),'actions'=>dbq('SELECT day,path,kind,total FROM sa_actions WHERE day>=? ORDER BY day DESC',$since)->fetchAll(),'days'=>(object)$days,'paths'=>$pairs,'today'=>date('Y-m-d'),'since'=>$since,'mail'=>!!$cfg['notify'],'staging'=>!measureOn(),'team'=>dbq("SELECT code,email,role,stamp,last_login FROM sa_users WHERE role<>'owner' ORDER BY email")->fetchAll(),'events'=>dbq('SELECT stamp,actor,action,target FROM sa_activity ORDER BY id DESC LIMIT 100')->fetchAll()]);
  }
  if($op==='/saude'){check($owner,'Acesso restrito.',403);respond(health28());}
- if($op==='/atendimento'){check($owner,'Acesso restrito.',403);respond(['ready'=>has292(),'return_note'=>setting29('return_note','')]);}
+ if($op==='/atendimento'){check($owner,'Acesso restrito.',403);respond(['ready'=>has292(),'return_note'=>setting29('return_note',''),'live'=>$live,'measure'=>measureOn(),'measureByConfig'=>($cfg['measure']??false)===true]);}
  if($op==='/edits')respond(dbq('SELECT seq,item,stamp FROM sa_revisions ORDER BY seq DESC LIMIT 30')->fetchAll());
  $s=state();
  if($op==='/history'){
@@ -164,7 +164,7 @@ if(!$post){
  check($op==='','Rota indisponível.',404);
  $out=$owner?$s:['home'=>['logo'=>$s['home']['logo']]];
  if($role==='editor')foreach($s as $id=>$p)if(in_array($p['status']??'',['Rascunho','Em revisão'],true))$out[$id]=$p;
- respond(['agents'=>$role==='editor'?[]:dbq("SELECT code,email FROM sa_users WHERE pass IS NOT NULL AND role IN ('owner','reserve','lawyer','service') ORDER BY email")->fetchAll(),'role'=>$owner?'owner':$role,'staging'=>!$live,'primary'=>$role==='owner','code'=>$user['code'],'state'=>$out,'categories'=>$seed['categories'],'library'=>in_array($role,['service','lawyer'])?[]:library21(),'inbox'=>$role==='editor'?[]:dbq('SELECT * FROM sa_inbox ORDER BY stamp DESC')->fetchAll()]+($owner?['info22'=>($live?'Domínio oficial':'Homologação · indexação bloqueada').' · '.(empty($cfg['privacy_email'])?'Canal de privacidade por telefone':'E-mail de privacidade configurado').' · '.(empty($cfg['retention_days'])?'Prazo de retenção pendente':((int)$cfg['retention_days']).' dias após a conclusão').' · '.(empty($cfg['purge_enabled'])?'Exclusão automática desativada':'Exclusão habilitada via tarefa agendada').' · '.(empty($cfg['backup_dir'])?'Backup automático sem configuração':'Última cópia automática registrada em '.(one("SELECT stamp FROM sa_activity WHERE action='Backup automático verificado' ORDER BY id DESC LIMIT 1")['stamp']??'nenhuma execução')),'services'=>array_keys(areas21($s['home'])),'blockNames'=>$seed['blockNames'],'defaults'=>$seed['state']['home']]:[]));
+ respond(['agents'=>$role==='editor'?[]:dbq("SELECT code,email FROM sa_users WHERE pass IS NOT NULL AND role IN ('owner','reserve','lawyer','service') ORDER BY email")->fetchAll(),'role'=>$owner?'owner':$role,'staging'=>!$live,'measure'=>measureOn(),'primary'=>$role==='owner','code'=>$user['code'],'state'=>$out,'categories'=>$seed['categories'],'library'=>in_array($role,['service','lawyer'])?[]:library21(),'inbox'=>$role==='editor'?[]:dbq('SELECT * FROM sa_inbox ORDER BY stamp DESC')->fetchAll()]+($owner?['info22'=>($live?'Domínio oficial':'Homologação · indexação bloqueada').' · '.(empty($cfg['privacy_email'])?'Canal de privacidade por telefone':'E-mail de privacidade configurado').' · '.(empty($cfg['retention_days'])?'Prazo de retenção pendente':((int)$cfg['retention_days']).' dias após a conclusão').' · '.(empty($cfg['purge_enabled'])?'Exclusão automática desativada':'Exclusão habilitada via tarefa agendada').' · '.(empty($cfg['backup_dir'])?'Backup automático sem configuração':'Última cópia automática registrada em '.(one("SELECT stamp FROM sa_activity WHERE action='Backup automático verificado' ORDER BY id DESC LIMIT 1")['stamp']??'nenhuma execução')),'services'=>array_keys(areas21($s['home'])),'blockNames'=>$seed['blockNames'],'defaults'=>$seed['state']['home']]:[]));
 }
 if($op==='/media'){
  $name=trim($_GET['nome']??'');$raw=file_get_contents('php://input',false,null,0,1250001);
@@ -229,6 +229,11 @@ if($op==='/atendimento'){
  $note=trim($note);
  if($note==='')dbq("DELETE FROM sa_settings WHERE k='return_note'");
  else dbq("REPLACE INTO sa_settings VALUES('return_note',?,?)",$note,stamp());
+ if(array_key_exists('measure',$v)){
+  check(is_bool($v['measure']),'Confira a opção de medição.');
+  dbq("REPLACE INTO sa_settings VALUES('measure',?,?)",$v['measure']?'on':'off',stamp());
+  eventLog($v['measure']?'Medição ligada em homologação':'Medição desligada em homologação');
+ }
  eventLog('Configuração de atendimento atualizada','prazo de retorno');
  respond(['ok'=>true,'return_note'=>$note]);
 }

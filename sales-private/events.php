@@ -1,7 +1,7 @@
 <?php
 function measure23(){
- global $live,$user;
- return $live&&!$user&&($_COOKIE['sales_choice24']??'')==='yes'&&!isset($_GET['teste'])&&!preg_match('/bot|spider|crawl|preview|headless/i',$_SERVER['HTTP_USER_AGENT']??'');
+ global $user;
+ return measureOn()&&!$user&&($_COOKIE['sales_choice24']??'')==='yes'&&!isset($_GET['teste'])&&!preg_match('/bot|spider|crawl|preview|headless/i',$_SERVER['HTTP_USER_AGENT']??'');
 }
 function action23($page,$kind){
  dbq('INSERT INTO sa_actions VALUES(?,?,?,1) ON DUPLICATE KEY UPDATE total=total+1',date('Y-m-d'),$page,$kind);
