@@ -127,8 +127,8 @@ O pacote de código é a base de trabalho. Extraia em pasta exclusiva. README.md
 | Item | Pág. | Requisito | Situação | Próxima conferência ou ação |
 |---|---|---|---|---|
 | V21-01 | 3, 13 | WhatsApp por área | Implementado | O guia e o botão flutuante incluem o título da área na mensagem. Verifique o número em cada dispositivo. |
-| V21-02 | 3, 13 | Triagem guiada | Implementado | O visitante escolhe objetivo, modalidade e período e revisa a mensagem antes de abrir o WhatsApp. |
-| V21-03 | 3 | Agendamento | Parcial | O formulário recebe a modalidade e o período do guia. A equipe confirma a disponibilidade manualmente. |
+| V21-02 | 3, 13 | Triagem guiada | Implementado | O visitante escolhe objetivo, modalidade e período e revisa a mensagem antes de abrir o WhatsApp. V29.1: o guia ganhou a pergunta de situação com o INSS e data da decisão opcional (sem ir ao WhatsApp), com resumo copiável. |
+| V21-03 | 3 | Agendamento | Parcial | O formulário recebe a modalidade e o período do guia. A equipe confirma a disponibilidade manualmente. V29.1: pedido guarda situação, data da decisão e origem; falta a confirmação do escritório sobre o prazo de retorno (V29.2). |
 | V21-04 | 3 | Localização | Parcial | Há link de mapa. Completar orientações de transporte e estacionamento. |
 | V21-05 | 3 | Orientações por área | Parcial | Há perguntas, lista para PDF e aviso opcional por área. Faltam textos de prazo revisados pelo escritório. |
 | V21-06 | 2, 3 | Confirmação de retorno | Parcial | O visitante escolhe WhatsApp, ligação ou sem preferência. O escritório ainda precisa definir o prazo de retorno. |

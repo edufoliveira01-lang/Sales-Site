@@ -643,6 +643,7 @@ body:has(#pub27){background:#f5f7fb}
 .row28{display:grid;grid-template-columns:auto 1fr;gap:12px;align-items:start;padding:14px 0;border-top:1px solid #e0e6f1;overflow-wrap:anywhere}.row28:first-child{border-top:0}.row28 p{margin:4px 0 0}
 .tag28{font:700 12px/1 system-ui;padding:7px 9px;border-radius:8px;min-width:72px;text-align:center;background:#e8eef8;color:#17335f}.s-ok .tag28{background:#dff3e8;color:#145436}.s-warn .tag28{background:#fff0d4;color:#7a4300;border:1px solid #e9b861}
 #health28 button{min-height:44px}
+.fc29{background:#102c5c;color:#f2cf98;border-radius:999px;padding:3px 10px;font:600 12px system-ui;margin-left:6px}.link29{background:none;border:0;color:#476083;text-decoration:underline;text-decoration-color:#be9050;font:600 13px system-ui;padding:6px;min-height:36px;width:auto}
 .mig29{border-left:4px solid #bd8841;background:#fff6e6}.mig29 label{display:block;font-weight:600;margin-top:10px}.mig29 input[type=text],.mig29 input:not([type]){max-width:200px}.ack29 input{width:auto;display:inline;margin-right:8px}
 #wys28{min-height:380px;padding:18px 22px;border:1px solid #c9d5e6;border-radius:14px;background:#fbfdff;font:18px/1.75 Georgia,serif;color:#183152;overflow-wrap:anywhere;outline:none;cursor:text}
 #wys28:focus{border-color:#6fa1ec;box-shadow:0 0 0 3px #7ab1f64d}
@@ -760,7 +761,7 @@ function plan23(r){
  const agent=model.agents.find(a=>a.code===r.assigned);
  return '<div class="summary23"><b>'+esc(agent?.email||(r.assigned?'Reatribuir responsável':'Sem responsável'))+'</b><span>'+esc(r.channel||'Site')+' · '+esc(r.reply||'Sem preferência')+'</span>'+
  (r.followup&&r.status!=='Concluído'?'<strong class="'+(late23(r)?'late23':'')+'">'+(late23(r)?'Retorno atrasado':'Retorno')+' · '+date(r.followup.replace(' ','T')+'-03:00')+'</strong>':'')+
-(r.origin?'<span>Origem · '+esc(r.origin)+'</span>':'')+(r.status==='Novo'&&Date.now()-Date.parse(r.stamp)>86400000?'<strong class="late23">Novo há mais de 24 h</strong>':'')+(r.alert==='falhou'?'<strong class="late23">Alerta por e-mail falhou</strong>'+btn('Reenviar alerta','resend:'+esc(r.id)):'')+
+(r.origin?'<span>Origem · '+esc(r.origin)+'</span>':'')+(r.situation?'<span>Situação no INSS · '+esc(r.situation)+(r.decision_date?' · decisão em '+esc(String(r.decision_date).split('-').reverse().join('/')):'')+'</span>':'')+(r.status==='Novo'&&Date.now()-Date.parse(r.stamp)>86400000?'<strong class="late23">Novo há mais de 24 h</strong>':'')+(r.alert==='falhou'?'<strong class="late23">Alerta por e-mail falhou</strong>'+btn('Reenviar alerta','resend:'+esc(r.id)):'')+
  (r.memo?'<p>'+esc(r.memo)+'</p>':'')+(r.campaign?'<span>Campanha · '+esc(r.campaign)+'</span>':'')+(r.followup&&r.status!=='Concluído'?btn('Baixar retorno para agenda','ics24:'+r.id):'')+btn('Editar acompanhamento','follow:'+r.id)+'</div>'
 }
 function follow23(id){
@@ -782,7 +783,7 @@ function actions23(data,first){
  const group=counts.get(a.path);
  group.set(a.kind,(group.get(a.kind)||0)+Number(a.total))
  }
- return '<section><h2>Contatos por página</h2><p>Cliques e pedidos com estatísticas autorizadas no período. Um clique não confirma uma conversa. Triagem conta o encaminhamento ao formulário pelo guia.</p>'+
+ return '<section><h2>Contatos por página</h2><p>Cliques e pedidos com estatísticas autorizadas no período. Um clique não confirma uma conversa. Triagem iniciada conta a primeira resposta no guia; Triagem concluída conta o clique em Revisar no WhatsApp ou em Solicitar retorno depois de usar o guia (uma vez por visita). Registros antigos de Triagem contam o encaminhamento ao formulário.</p>'+
  ([...counts].map(([path,g])=>'<div class="summary23"><b>'+esc(memberTitle(path))+'</b>'+[...g].map(([k,n])=>'<span>'+esc(k)+' · '+n+'</span>').join('')+'</div>').join('')||'<p>Nenhuma ação registrada no período.</p>')+'</section>'
 }
 
@@ -801,7 +802,8 @@ function drawQueue(){
  const rows=pool.filter(r=>inPhase(r,queue.phase)),pages=Math.ceil(rows.length/10);
  queue.page=Math.max(0,Math.min(queue.page,pages-1));
  const start=queue.page*10;
- $('#queueTotal').textContent=(rows.length===1?'1 solicitação':rows.length+' solicitações')+' · Horário de Brasília';
+ const active=[queue.q.trim(),queue.type,queue.focus23,queue.old,queue.phase&&queue.phase!=='all'&&queue.phase!=='Todos'?queue.phase:''].filter(Boolean).length;
+ $('#queueTotal').innerHTML=esc((rows.length===1?'1 solicitação':rows.length+' solicitações')+' · Horário de Brasília')+(active?' <b class="fc29">'+active+(active===1?' filtro ativo':' filtros ativos')+'</b> <button type="button" class="link29" data-act="clearQueue">Limpar filtros</button>':'');
  $('#tickets').innerHTML=list(rows.slice(start,start+10));
  $('.queuePages').innerHTML=pages>1?((start?btn('Anterior','backPage'):'')+'<span>Página '+(queue.page+1)+' de '+pages+'</span>'+(queue.page+1<pages?btn('Próxima','nextPage'):'')):''
 }
@@ -1553,7 +1555,7 @@ function csv24(){
  if(!rows.length)return notice('Nenhum pedido para exportar.');
  if(!confirm('Exportar '+rows.length+' pedidos com nome e telefone? Guarde o arquivo em local restrito.'))return;
  const clean=s=>{let v=String(s??'').replace(/[\r\n\t]/g,' ').trim();return '"'+(/^[=+@-]/.test(v)?"'":'')+v.replaceAll('"','""')+'"'};
- const data=[['Recebido (UTC)','Nome','Telefone','Assunto','Canal','Situação','Retorno (Brasília)','Campanha'],...rows.map(r=>[r.stamp,r.name,r.phone,r.kind,r.channel,r.status,r.followup,r.campaign])];
+ const data=[['Recebido (UTC)','Nome','Telefone','Assunto','Canal','Situação','Retorno (Brasília)','Campanha','Origem','Situação no INSS','Data da decisão'],...rows.map(r=>[r.stamp,r.name,r.phone,r.kind,r.channel,r.status,r.followup,r.campaign,r.origin,r.situation,r.decision_date])];
  download24('\ufeff'+data.map(row=>row.map(clean).join(';')).join('\r\n'),'text/csv;charset=utf-8','pedidos-filtrados.csv')
 }
 function calendar24(id){

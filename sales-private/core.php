@@ -21,8 +21,8 @@ function secretOpen($stored){
  if($plain===false)throw new RuntimeException('Segredo do autenticador ilegível. Confira secret_key.');
  return $plain;
 }
-const APP_VERSION='29.0';
-const EXPECTED_SCHEMA='29.0';
+const APP_VERSION='29.1';
+const EXPECTED_SCHEMA='29.1';
 // ---- Migrações versionadas e idempotentes (cada passo confere se já existe).
 const MIGRATIONS28=[
  '29.0'=>[
@@ -31,6 +31,10 @@ const MIGRATIONS28=[
   ['col','sa_inbox','alert',"ALTER TABLE sa_inbox ADD COLUMN alert VARCHAR(12) NULL"],
   ['idx','sa_inbox','sa_token',"ALTER TABLE sa_inbox ADD UNIQUE INDEX sa_token (token)"],
  ],
+ '29.1'=>[
+  ['col','sa_inbox','situation',"ALTER TABLE sa_inbox ADD COLUMN situation VARCHAR(40) NULL"],
+  ['col','sa_inbox','decision_date',"ALTER TABLE sa_inbox ADD COLUMN decision_date DATE NULL"],
+ ],
 ];
 function schema28(){
  static $v=false;if($v!==false)return $v;
@@ -38,6 +42,7 @@ function schema28(){
  return $v;
 }
 function has29(){return version_compare(schema28(),'29.0','>=');}
+function has291(){return version_compare(schema28(),'29.1','>=');}
 function migrationsPending28(){
  $cur=schema28();$out=[];
  foreach(MIGRATIONS28 as $ver=>$steps)if(version_compare($ver,$cur,'>'))$out[$ver]=count($steps);
