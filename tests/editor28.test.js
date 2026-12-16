@@ -51,6 +51,8 @@ eq('url js recusada',T28.normUrl('javascript:alert(1)'),null);
 eq('url com parênteses recusada',T28.normUrl('https://a.com/(x)'),null);
 eq('email',T28.normUrl('a@b.com'),'mailto:a@b.com');
 eq('telefone',T28.normUrl('(13) 99705-2730'),'tel:+5513997052730');
+eq('tel pronto',T28.normUrl('tel:+5513997052730'),'tel:+5513997052730');
+eq('tel inválido',T28.normUrl('tel:abc'),null);
 eq('caminho',T28.normUrl('/noticias/x'),'/noticias/x');
 eq('divisor',T28.divider('a\nb',0,0).v,'a\n---\nb');
 const S=T28.state('{c}## **Olá** mundo',9,9);eq('estado',[S.kind,S.align,S.marks.bold],['h2','c',true]);

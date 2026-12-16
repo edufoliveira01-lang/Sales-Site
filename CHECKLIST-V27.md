@@ -28,7 +28,7 @@ Implementado indica recurso presente no pacote. Parcial indica trabalho restante
 
 | Item | Pág. | Requisito | Situação | Próxima conferência ou ação |
 |---|---|---|---|---|
-| V18-01 | 9 | Edição de matérias | Implementado | Abra Editor visual, insira texto e imagem com descrição, reordene e confira em Ler formatado. V28.3: barra de formatação completa (títulos, listas, alinhamento, links, aviso, divisor, desfazer), com testes locais. |
+| V18-01 | 9 | Edição de matérias | Implementado | Abra Editor visual, insira texto e imagem com descrição, reordene e confira em Ler formatado. V28.3: barra de formatação completa (títulos, listas, alinhamento, links, aviso, divisor, desfazer), com testes locais. V28.4: aba Escrever passou a mostrar o texto formatado em tempo real. |
 | V18-02 | 9 | Sumário e conteúdo relacionado | Implementado | Confira navegação entre subtítulos e recomendações. |
 | V18-03 | 9 | Organização editorial | Implementado | As matérias aceitam até seis etiquetas. Pesquise por etiqueta no painel e nas notícias. |
 | V18-04 | 9 | Duplicação e lixeira | Parcial | Há duplicação como rascunho e restauração de arquivados. Falta lixeira separada com descarte definitivo. |
