@@ -235,7 +235,7 @@
     "pages": "8",
     "status": "Parcial",
     "title": "Alerta de novas solicitações",
-    "action": "O envio por e-mail está programado. Testar entrega no servidor. V28.1: alerta recebido na HostGator, inicialmente em spam; remetente configurável (mail_from)."
+    "action": "O envio por e-mail está programado. Testar entrega no servidor. V28.1: alerta recebido na HostGator, inicialmente em spam; remetente configurável (mail_from). V29.0: estado do alerta por pedido e reenvio pelo painel (testado localmente; entrega real pendente)."
   },
   "V21-10": {
     "version": "V21",
@@ -333,7 +333,7 @@
     "pages": "10",
     "status": "Parcial",
     "title": "Antispam e segurança operacional",
-    "action": "Há campo-armadilha e limites por origem e telefone. Conferir eficácia e revisar contas trimestralmente."
+    "action": "Há campo-armadilha e limites por origem e telefone. Conferir eficácia e revisar contas trimestralmente. V29.0: pedido sem duplicidade por token (clique duplo e nova tentativa criam um único registro)."
   },
   "V22-13": {
     "version": "V22",

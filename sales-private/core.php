@@ -21,8 +21,43 @@ function secretOpen($stored){
  if($plain===false)throw new RuntimeException('Segredo do autenticador ilegível. Confira secret_key.');
  return $plain;
 }
-const APP_VERSION='28.4';
-const EXPECTED_SCHEMA='28.1';
+const APP_VERSION='29.0';
+const EXPECTED_SCHEMA='29.0';
+// ---- Migrações versionadas e idempotentes (cada passo confere se já existe).
+const MIGRATIONS28=[
+ '29.0'=>[
+  ['col','sa_inbox','origin',"ALTER TABLE sa_inbox ADD COLUMN origin VARCHAR(145) NULL"],
+  ['col','sa_inbox','token',"ALTER TABLE sa_inbox ADD COLUMN token CHAR(32) NULL"],
+  ['col','sa_inbox','alert',"ALTER TABLE sa_inbox ADD COLUMN alert VARCHAR(12) NULL"],
+  ['idx','sa_inbox','sa_token',"ALTER TABLE sa_inbox ADD UNIQUE INDEX sa_token (token)"],
+ ],
+];
+function schema28(){
+ static $v=false;if($v!==false)return $v;
+ try{$v=one("SELECT v FROM sa_meta WHERE k='schema'")['v']??'0';}catch(Throwable $e){$v='0';}
+ return $v;
+}
+function has29(){return version_compare(schema28(),'29.0','>=');}
+function migrationsPending28(){
+ $cur=schema28();$out=[];
+ foreach(MIGRATIONS28 as $ver=>$steps)if(version_compare($ver,$cur,'>'))$out[$ver]=count($steps);
+ return $out;
+}
+function migrate28(){
+ $applied=[];$from=schema28();$to=$from;
+ dbq("CREATE TABLE IF NOT EXISTS sa_meta(k VARCHAR(30) PRIMARY KEY,v VARCHAR(60) NOT NULL) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+ foreach(MIGRATIONS28 as $ver=>$steps){
+  if(!version_compare($ver,$from,'>'))continue;
+  foreach($steps as [$kind,$table,$name,$sql]){
+   $exists=$kind==='col'
+    ?one('SELECT 1 AS x FROM information_schema.columns WHERE table_schema=DATABASE() AND table_name=? AND column_name=?',$table,$name)
+    :one('SELECT 1 AS x FROM information_schema.statistics WHERE table_schema=DATABASE() AND table_name=? AND index_name=?',$table,$name);
+   if(!$exists){$GLOBALS['db']->exec($sql);$applied[]=$table.'.'.$name;}
+  }
+  dbq("REPLACE INTO sa_meta VALUES('schema',?)",$ver);$to=$ver;
+ }
+ return ['from'=>$from,'to'=>$to,'applied'=>$applied];
+}
 function alertMail28($subject,$text){
  global $cfg;
  if(!filter_var($cfg['notify']??'',FILTER_VALIDATE_EMAIL))return false;
@@ -45,6 +80,7 @@ function health28(){
  if(is_file($vf)){foreach(file($vf,FILE_IGNORE_NEW_LINES) as $l){if(str_starts_with($l,'commit='))$ver['commit']=substr(preg_replace('/[^0-9a-f]/','',substr($l,7)),0,7);if(str_starts_with($l,'enviado='))$ver['sent']=substr($l,8,20);}}
  $add('version','Versão do sistema','info','V'.APP_VERSION.($ver['commit']?' · commit '.$ver['commit']:' · instalada manualmente (sem VERSAO.txt)').($ver['sent']?' · enviada em '.br28($ver['sent']):''));
  try{$schema=one("SELECT v FROM sa_meta WHERE k='schema'")['v']??null;}catch(Throwable $e){$schema=null;}
+ $pend=migrationsPending28();
  $add('schema','Banco de dados',$schema===null?'warn':(version_compare($schema,EXPECTED_SCHEMA,'<')?'warn':'ok'),$schema===null?'Versão do esquema não registrada. Aplique a migração indicada em INSTALACAO/LEIA-ME.':(version_compare($schema,EXPECTED_SCHEMA,'<')?'Esquema '.$schema.', o código espera '.EXPECTED_SCHEMA.'. Há migração pendente: faça um dbbackup e execute o SQL de atualização.':'Esquema '.$schema.' em dia.'));
  $add('php','PHP',version_compare(PHP_VERSION,'8.2.0','>=')?'ok':'warn','Versão '.PHP_VERSION.(version_compare(PHP_VERSION,'8.2.0','>=')?'':' (o mínimo é 8.2)'));
  $missing=array_values(array_filter(['pdo_mysql','mbstring','openssl','zlib','session','fileinfo'],fn($x)=>!extension_loaded($x)));
@@ -69,7 +105,8 @@ function health28(){
  $add('secrets','Chaves do servidor',(strlen((string)($cfg['secret_key']??''))>=32)?'ok':'warn',(strlen((string)($cfg['secret_key']??''))>=32?'secret_key presente. Mantenha uma cópia fora da hospedagem.':'secret_key ausente: os autenticadores ficam sem cifra no banco.'));
  $flag=BASE.'MANUTENCAO';
  $add('maint','Atualização em andamento',is_file($flag)&&filemtime($flag)>time()-600?'warn':'ok',is_file($flag)&&filemtime($flag)>time()-600?'Há uma atualização em curso; o site mostra aviso de manutenção.':'Nenhuma.');
- return ['version'=>$ver,'checks'=>$c,'generated'=>stamp()];
+ $bk=one("SELECT stamp FROM sa_activity WHERE action='Backup do banco verificado' ORDER BY id DESC LIMIT 1")['stamp']??null;
+ return ['version'=>$ver,'checks'=>$c,'generated'=>stamp(),'migration'=>$pend?['from'=>$schema,'to'=>array_key_last($pend),'recentBackup'=>$bk&&(time()-strtotime($bk))<172800]:null];
 }
 function stamp(){return gmdate('Y-m-d\TH:i:s\Z');}
 function uid(){return bin2hex(random_bytes(16));}

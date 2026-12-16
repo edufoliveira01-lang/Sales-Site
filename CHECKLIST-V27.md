@@ -70,7 +70,7 @@ Implementado indica recurso presente no pacote. Parcial indica trabalho restante
 | V21-06 | 2, 3 | Confirmação de retorno | Parcial | O visitante escolhe WhatsApp, ligação ou sem preferência. O escritório ainda precisa definir o prazo de retorno. |
 | V21-07 | 8 | Caixa de entrada | Implementado | Acompanhe canal de entrada, responsável, notas, retorno e assunto no WhatsApp. O canal distingue guia e formulário, sem atribuição de campanha. |
 | V21-08 | 8 | Organização dos pedidos | Implementado | Há filtros de responsável, atrasos e pedidos sem responsável, aviso no início e cartões para celular. Conferir em aparelho físico. |
-| V21-09 | 8 | Alerta de novas solicitações | Parcial | O envio por e-mail está programado. Testar entrega no servidor. V28.1: alerta recebido na HostGator, inicialmente em spam; remetente configurável (mail_from). |
+| V21-09 | 8 | Alerta de novas solicitações | Parcial | O envio por e-mail está programado. Testar entrega no servidor. V28.1: alerta recebido na HostGator, inicialmente em spam; remetente configurável (mail_from). V29.0: estado do alerta por pedido e reenvio pelo painel (testado localmente; entrega real pendente). |
 | V21-10 | 7, 8 | Integrações de atendimento | Parcial | Exportação CSV e arquivo de agenda ICS disponíveis. Faltam sincronização com Google Agenda e conexão direta com Guimoo e LexSync. |
 | V21-11 | 7 | Meta Pixel e API de Conversões | Pendente | Avaliar privacidade e consentimento antes de decidir sobre a integração. |
 
@@ -89,7 +89,7 @@ Implementado indica recurso presente no pacote. Parcial indica trabalho restante
 | V22-09 | 10 | Aviso e canal de privacidade | Parcial | Definir e-mail de atendimento, validar finalidade, acessos, prazos e redação. |
 | V22-10 | 10 | Retenção de solicitações | Parcial | A rotina existe. Aprovar prazo, simular e programar a limpeza. Não há exclusão automática por padrão. |
 | V22-11 | 10 | Cópia automática | Parcial | Agendar a rotina cifrada de conteúdo e a cópia de infraestrutura. Testar restauração fora da conta. V28.1: backup .sales gerado, verificado e restaurado via /importar em instalação limpa (ambiente local). Falta backup do banco, agendamento no cron e teste fora da conta. V28.1: também há dbbackup/dbrestore (banco inteiro, cifrado), testado localmente. |
-| V22-12 | 10 | Antispam e segurança operacional | Parcial | Há campo-armadilha e limites por origem e telefone. Conferir eficácia e revisar contas trimestralmente. |
+| V22-12 | 10 | Antispam e segurança operacional | Parcial | Há campo-armadilha e limites por origem e telefone. Conferir eficácia e revisar contas trimestralmente. V29.0: pedido sem duplicidade por token (clique duplo e nova tentativa criam um único registro). |
 | V22-13 | 1, 2, 9 | Identificação profissional | Parcial | Nomes e inscrições podem ser informados nos artigos. Faltam validação e conteúdo institucional para o rodapé. |
 | V22-14 | 1, 2, 6 | Fotos e vídeos da equipe | Fora do escopo | Excluídos por decisão do escritório. Avaliar apenas imagens institucionais sem identificação pessoal. |
 | V22-15 | 9, 10 | Revisão de publicidade e prevenção de fraudes | Parcial | Revisar conteúdo com advogado responsável, canais de denúncia e comunicação nas redes. |
