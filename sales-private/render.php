@@ -59,6 +59,10 @@ function align28($line){
  return ['',$line];
 }
 function sources24($k,$small=false){
+ if(preg_match('/^foto-[0-9a-f]{32}$/D',$k)){
+  $ws=variants29Index()[$k]??[];if(!$ws)return '';sort($ws);
+  return 'srcset="'.implode(', ',array_map(fn($w)=>'/media/'.$k.'-'.$w.'.webp '.$w.'w',$ws)).', /media/'.$k.'.webp 1440w" sizes="'.($small?'(max-width:700px) 100vw, 520px':'100vw').'" ';
+ }
  if(!in_array($k,['justica','arcos','escudo','folhas'],true))return '';
  return 'srcset="/media/'.$k.'-480.webp 480w, /media/'.$k.'-840.webp 840w, /media/'.$k.'.webp '.($k==='justica'?1774:1024).'w" sizes="'.($small?'(max-width:700px) 100vw, 520px':'100vw').'" ';
 }
@@ -214,7 +218,7 @@ function service21($t,$areas,$posts,$c){
  $alert=trim($t['alert26']??'');
  $alert=$alert!==''?'<div class="note26"><strong>Atenção aos prazos</strong><p>'.esc($alert).'</p></div>':'';
  $tasks='';foreach(lines21($t['guide']) as $line)$tasks.='<label><input type="checkbox"><span>'.esc($line).'</span></label>';
- $prep='<div id="prep25"><div class="tag">Antes da consulta</div><h2>Como se preparar</h2><h3 class="print25">'.esc($t['title']).' · Sales &amp; Associados</h3><div id="tasks25">'.$tasks.'</div><div class="tools25"><output aria-live="polite"></output><button type="button">Imprimir ou salvar em PDF</button></div></div>';
+ $prep='<div id="prep25"><div class="tag">Antes da consulta</div><h2>Como se preparar</h2><h3 class="print25">'.esc($t['title']).' · Sales &amp; Associados</h3><div id="tasks25">'.$tasks.'</div><div class="tools25"><output aria-live="polite"></output><button type="button">Imprimir ou salvar em PDF</button> <a class="link" href="/atuacao/'.esc($t['slug']).'.pdf" download>Baixar o roteiro em PDF</a></div></div>';
 
  $links='';foreach($areas as $s)if($s['slug']!==$t['slug'])$links.='<a href="/atuacao/'.esc($s['slug']).'">'.esc($s['title']).' →</a>';
  $related=array_slice(array_filter($posts,fn($p)=>$p['category']===$t['topic']),0,3);
@@ -284,6 +288,20 @@ function renderSite($s,$path,$preview=null){
  foreach($areas as $k=>$p)$routes['/atuacao/'.$k]='area';
  foreach($pages as $k=>$p)$routes['/paginas/'.$k]='page';
  foreach($posts as $k=>$p)$routes['/noticias/'.$k]='post';
+ if(!$preview&&preg_match('~^/atuacao/([a-z0-9-]{1,95})\.pdf$~D',$path,$pm)&&isset($areas[$pm[1]])){
+ $t=$areas[$pm[1]];$blocks=[['h1',$t['title']],['h2','Como se preparar para a consulta']];
+ foreach(lines21($t['guide']??'') as $line)$blocks[]=['check',$line];
+ $al=trim($t['alert26']??'');if($al!=='')$blocks[]=['note','Atenção aos prazos: '.$al];
+ $blocks[]=['p','Confirme com a equipe quais documentos separar. Este roteiro é um guia de preparação e não substitui a orientação do advogado.'];
+ $rv=one("SELECT stamp FROM sa_revisions WHERE item='home' ORDER BY seq DESC LIMIT 1");
+ $blocks[]=['small','Sales & Associados Advocacia · Atendimento presencial em Praia Grande e on-line · Telefone ('.substr($c['fixed'],0,2).') '.substr($c['fixed'],2,4).'-'.substr($c['fixed'],6).' · WhatsApp ('.substr($c['whats'],0,2).') '.substr($c['whats'],2,5).'-'.substr($c['whats'],7)];
+ $blocks[]=['small',($rv?'Conteúdo atualizado em '.date('d/m/Y',strtotime($rv['stamp'])).'. ':'').$origin.'/atuacao/'.$pm[1]];
+ $pdf=pdf29($t['title'].' · Sales & Associados',$blocks);
+ header('Content-Type: application/pdf');header('Content-Disposition: inline; filename="'.$pm[1].'-roteiro.pdf"');header('X-Robots-Tag: noindex');
+ $etag='"'.substr(hash('sha256',$pdf),0,32).'"';header('ETag: '.$etag);header('Cache-Control: no-cache');
+ if(trim(preg_replace('/-(?:gzip|br|deflate)(?=")/','',(string)($_SERVER['HTTP_IF_NONE_MATCH']??'')),'W/ ')===$etag){http_response_code(304);exit;}
+ exit($pdf);
+ }
  $dest=redirect29Dest($path);
  if(!$preview&&!isset($routes[$path])&&is_string($dest)&&isset($routes[$dest])&&preg_match('~^/[a-zA-Z0-9._/-]+$~D',$path)&&!in_array($path,['/privacidade','/buscar','/sitemap.xml','/robots.txt'],true)){
  header('Location: '.$origin.$dest,true,$live?301:302);exit;
@@ -358,7 +376,7 @@ function renderSite($s,$path,$preview=null){
  dbq('INSERT INTO sa_views VALUES(?,?,1) ON DUPLICATE KEY UPDATE total=total+1',date('Y-m-d'),$path);
  }
  }
- sendHtml($head.'</head><body'.($landing?'':' class="innerPage"').'>'.$body.'</body></html>',$status);
+ sendHtml($head.'</head><body'.($landing?'':' class="innerPage"').'>'.$body.'</body></html>',$status,!$preview);
 }
 
 function routes29($s){
