@@ -22,6 +22,10 @@ Se necessário use `gh auth login` antes do último comando. Em outra máquina, 
 
 Faça backup do banco e dos arquivos. Substitua em sales-private: accounts.php, auth.php, core.php, maintenance.php, admin.html, schema.sql e config.example.php. Substitua public_html/.htaccess preservando regras próprias (a V28 original não tinha esse arquivo no repositório). Execute atualizar-V28.1.sql uma vez (é idempotente). Em config.php acrescente `'secret_key'` com 32+ caracteres aleatórios, guarde uma cópia fora da hospedagem e rode `php maintenance.php seal`. Reversão: `php maintenance.php unseal`, depois o procedimento descrito no cabeçalho do SQL. Perder a secret_key impede o login com autenticador.
 
+## Atualizar a homologação automaticamente
+
+Veja DEPLOY-HOMOLOGACAO.md: envio por FTPS a partir da branch `homologacao`, com aprovação sua no GitHub, só para o subdomínio de teste.
+
 ## Recriar o instalador
 
 No computador de desenvolvimento rode `python installer/build.py` com Python 3.10+ (no Windows também pode usar `py installer/build.py`). O resultado fica em dist/Instalador-Sales-V28.zip. Cada compilação gera um novo par de instalador e chave. Não misture versões. Python não é necessário no servidor. O gerador usa uma lista explícita dos arquivos permitidos, revise-a ao adicionar arquivos. O conteúdo do assistente está em installer/assistente.php.in. O arquivo PHP gerado contém um bloco binário depois de __halt_compiler() e deve ser enviado sem edição.

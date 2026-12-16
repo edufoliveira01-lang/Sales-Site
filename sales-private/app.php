@@ -1,5 +1,10 @@
 <?php
 declare(strict_types=1);
+$flag=BASE.'MANUTENCAO';
+if(is_file($flag)&&filemtime($flag)>time()-600){
+ http_response_code(503);header('Retry-After: 120');header('Content-Type: text/html; charset=utf-8');
+ exit('<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Atualização em andamento</title><body style="margin:0;min-height:100vh;display:grid;place-items:center;background:#061630;color:#fff;font:18px/1.5 Georgia,serif;text-align:center;padding:24px"><div><p style="color:#ebcb96;letter-spacing:.14em;font:600 13px Arial">SALES &amp; ASSOCIADOS</p><h1 style="font-weight:400">Atualização em andamento</h1><p>Volte em instantes.</p></div>');
+}
 require BASE.'core.php';
 $origin=rtrim($cfg['origin'],'/');
 $host=$_SERVER['HTTP_HOST']??'';

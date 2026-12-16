@@ -72,7 +72,8 @@ Checklist
 - [ ] Backup do banco na HostGator: pastas e chave fora da raiz pública, execução manual, cron diário, cópia baixada para fora da conta.
 - [ ] Ensaio de restauração na HostGator em **banco novo**, com `dbrestore` e login, mídia, revisão de artigo e pedido fictício.
 - [ ] Cópia da `secret_key` e da chave de backup fora da hospedagem (confirmação do responsável).
-- [ ] Atualização por arquivos documentada: lista do que substituir, ordem, reversão.
+- [ ] Atualização automática da homologação por FTPS (DEPLOY-HOMOLOGACAO.md): conta FTP limitada à pasta privada, segredos no ambiente `homologacao` com aprovação obrigatória, primeiro envio validado na HostGator e uma volta de versão ensaiada.
+- [ ] Migração de banco assistida: a tela de saúde acusa migração pendente e só aplica com confirmação do titular, depois de um `dbbackup` (o FTP não cobre banco).
 
 Aceite
 - O painel informa a versão correta e a saúde sem alterar dados.
