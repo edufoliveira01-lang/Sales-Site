@@ -298,7 +298,7 @@
     "pages": "8",
     "status": "Implementado",
     "title": "Confirmação de contatos oficiais",
-    "action": "Antes de salvar confira números e teste a atualização do verificador."
+    "action": "Antes de salvar confira números e teste a atualização do verificador. V29.4: o verificador tem máscara, resultado verde/vermelho e todos os textos, ícones e botões editáveis em Central de segurança (migração 29.4 em Saúde); aprovar os textos padrão com o advogado responsável."
   },
   "V22-08": {
     "version": "V22",

@@ -158,7 +158,7 @@ function landing21($tpl,$c,$menu,$posts,$pages,$active,$extra){
  $tpl=preg_replace_callback('/<!--block:faixa-->[\s\S]*?<!--block:end-->/',fn()=>$sections,$tpl);
  $fmt=fn($p)=>'('.substr($p,0,2).') '.substr($p,2,-4).'-'.substr($p,-4);
  $l=0;foreach([.2126,.7152,.0722] as $i=>$w){$v=hexdec(substr($c['stripColor'],1+2*$i,2))/255;$l+=$w*($v<=.04045?$v/12.92:(($v+.055)/1.055)**2.4);}
- $parts+=['returnNote'=>esc(setting29('return_note','')),'bandInk'=>$l>.179?'#000000':'#ffffff','bandAccent'=>$l>.179?'#000000':($l<.085?'#eac48b':'#ffffff'),'fixedLabel'=>$fmt($c['fixed']),'whatsLabel'=>$fmt($c['whats']),'map'=>rawurlencode($c['address'].' Boqueirão Praia Grande SP')];
+ $parts+=['verifierJson'=>'<script type="application/json" id="v29cfg">'.encode(verifier29Cfg()).'</script>','v29v'=>filemtime(BASE.'verify29.js'),'returnNote'=>esc(setting29('return_note','')),'bandInk'=>$l>.179?'#000000':'#ffffff','bandAccent'=>$l>.179?'#000000':($l<.085?'#eac48b':'#ffffff'),'fixedLabel'=>$fmt($c['fixed']),'whatsLabel'=>$fmt($c['whats']),'map'=>rawurlencode($c['address'].' Boqueirão Praia Grande SP')];
  foreach(['footerTag'=>'eyebrow','footerHeading'=>'headline','footerAccent'=>'accent','footerButton'=>'button','footerHours'=>'hoursTitle'] as $k=>$v)$parts[$k]=esc($menu[$v]);
  $tpl=preg_replace_callback('/{{(\w+)}}/',fn($m)=>$parts[$m[1]]??esc($c[$m[1]]??''),$tpl);
  if(!$menu['admin'])$tpl=str_replace('<a href="/login">Administração</a>','',$tpl);
@@ -343,7 +343,7 @@ function renderSite($s,$path,$preview=null){
  $theme=':root{--ink:'.$t['ink'].';--gold:'.$t['gold'].';--paper:'.$t['paper'].';--face17:'.$fonts[$t['head']].';--copy17:'.$fonts[$t['body']].';--spacing17:'.$space.';font-size:'.$size.'%}';
  $icon=$t['icon']==='logo'&&$c['logo']!=='default'?$c['logo']:'data:image/svg+xml,'.rawurlencode('<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48"><rect width="48" height="48" rx="6" fill="'.$t['ink'].'"/><text x="13" y="37" font-size="38" fill="'.$t['gold'].'">S</text></svg>');
  $desc=short21($desc,180);$url=$origin.$path;$image=$origin.'/media/'.$pic.'.webp';
- $head='<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'.esc($title).'</title><meta name="description" content="'.esc($desc).'"><link rel="icon" href="'.esc($icon).'"><link rel="stylesheet" href="/site.css?v='.filemtime(BASE.'site.css').'"><style>'.$theme.'</style>';
+ $head='<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'.esc($title).'</title><meta name="description" content="'.esc($desc).'"><link rel="icon" href="'.esc($icon).'"><link rel="stylesheet" href="/site.css?v='.filemtime(BASE.'site.css').'">'.($landing?'<link rel="stylesheet" href="/verify29.css?v='.filemtime(BASE.'verify29.css').'">':'').'<style>'.$theme.'</style>';
  if($kind){
  $head.='<link rel="canonical" href="'.esc($url).'"><meta name="twitter:card" content="summary_large_image">';
  foreach(['title'=>$title,'description'=>$desc,'url'=>$url,'image'=>$image,'locale'=>'pt_BR','type'=>$kind==='post'?'article':'website','site_name'=>$name] as $k=>$v)$head.='<meta property="og:'.$k.'" content="'.esc($v).'">';

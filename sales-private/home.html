@@ -23,13 +23,10 @@
 <!--block:escritorio--><section id="escritorio"><div class="wrap grid reveal"><div>{{head_escritorio}}</div>
 <div>{{list_escritorio}}</div></div></section>
 <!--block:seguranca--><section class="dark" id="seguranca"><div class="wrap grid">
-<div class="reveal"><svg class="shield" viewBox="0 0 220 220" fill="none" stroke="#eac48b" stroke-width="2" aria-hidden="true"><circle class="ring" cx="110" cy="110" r="106" stroke-dasharray="2 9"/><circle cx="110" cy="110" r="92" stroke="#85afff" opacity=".55"/><path d="M110 37Q135 55 171 61V106Q171 149 110 184Q49 149 49 106V61Q85 55 110 37Z" fill="#122f64"/><path d="M110 51Q134 67 159 70V106Q159 144 110 170Q61 144 61 106V70Q86 67 110 51Z" stroke="#9abaff"/><path d="M82 106l20 21 37-43" stroke-width="6" stroke-linecap="round"/></svg>
+<div class="reveal"><div class="v29-art" id="v29art"></div>
 <div class="tag">Central de segurança</div><h2>{{safetyTitle}}</h2>
 <p>{{safetyText}}</p>{{list_seguranca}}</div>
-<div class="panel reveal"><h3>{{verifyTitle}}</h3>
-<form id="verify"><label>Número com DDD<input type="tel" required maxlength="24" placeholder="(00) 00000-0000" autocomplete="off"></label><button class="btn">Verificar contato</button><output aria-live="polite"></output></form>
-<p class="note">A consulta acontece neste dispositivo. Um número cadastrado não confirma a identidade do remetente. Em caso de dúvida, ligue para <a href="tel:+55{{fixed}}">{{fixedLabel}}</a>.</p>
-<a href="#retorno" id="report">Relatar contato suspeito</a></div></div></section>
+<div class="panel reveal" id="v29card"><h3>{{verifyTitle}}</h3>{{verifierJson}}</div></div></section>
 <!--block:end--></main>
 <footer id="contato" class="dark"><div class="wrap"><div class="grid reveal"><div><div class="tag">{{footerTag}}</div><h2>{{footerHeading}} <em>{{footerAccent}}</em></h2><a class="btn" target="_blank" rel="noopener" href="https://wa.me/55{{whats}}?text=Ol%C3%A1%21%20Gostaria%20de%20orienta%C3%A7%C3%A3o%20previdenci%C3%A1ria."><svg class="ico" aria-hidden="true"><use href="#whats"/></svg>{{footerButton}}</a></div>
 <div><h3>{{footerHours}}</h3><p>{{hours}}</p><p><a href="tel:+55{{fixed}}">{{fixedLabel}}</a> &nbsp; · &nbsp; <a target="_blank" rel="noopener" href="https://wa.me/55{{whats}}?text=Ol%C3%A1%21%20Gostaria%20de%20orienta%C3%A7%C3%A3o%20previdenci%C3%A1ria.">{{whatsLabel}}</a></p><p>{{address}}<br>Boqueirão, Praia Grande – SP</p><a href="https://www.google.com/maps/search/?api=1&amp;query={{map}}" target="_blank" rel="noopener">Ver no mapa</a></div></div>
@@ -42,6 +39,7 @@
 <p class="note">Ao enviar, você solicita que a Sales &amp; Associados armazene esses dados para tratar seu pedido e retornar o contato. Para solicitar exclusão, ligue para {{fixedLabel}}. Não envie documentos, dados bancários ou informações de saúde. <a href="/privacidade" target="_blank" rel="noopener"><u>Aviso de privacidade</u></a></p>
 <button class="btn">Enviar solicitação</button><output aria-live="polite"></output></form></div>
 {{pageLinks}}<div class="flex"><a class="brand" href="#inicio"><svg class="mark" aria-hidden="true"><use href="#logo"/></svg><span>Sales &amp; Associados<small>ADVOCACIA</small></span></a><a href="/privacidade">Privacidade</a><a href="/login">Administração</a><a href="#inicio">Voltar ao início</a></div></div></footer>
+<script src="/verify29.js?v={{v29v}}"></script>
 <script>
 const $=s=>document.querySelector(s), all=s=>[...document.querySelectorAll(s)], clamp=x=>Math.min(1,Math.max(0,x));
 const menu=$('#menu'),nav=$('nav'),motion=matchMedia('(prefers-reduced-motion: reduce)');
@@ -130,23 +128,21 @@ for(const el of cards){
 function animatePage(y,h,move){
  hero.style.setProperty('--depth',(move?Math.min(y,h)*(innerWidth<761?.055:.17):0)+'px');
 }
-const verify=$('#verify'),request=$('#request');
+const verify=$('#v29card'),request=$('#request');
 const newToken=()=>{try{return [...crypto.getRandomValues(new Uint8Array(16))].map(b=>b.toString(16).padStart(2,'0')).join('')}catch{return Array.from({length:32},()=>Math.floor(Math.random()*16).toString(16)).join('')}};
 let token=newToken();
 function digits(value){if(!/^\+?[\d ()-]+$/.test(value.trim()))return '';let s=value.replace(/\D/g,'');if(s.length>11&&s.startsWith('55'))s=s.slice(2);return /^[1-9]\d{9,10}$/.test(s)?s:''}
-if(verify){
-verify.onsubmit=e=>{
- e.preventDefault();const n=digits($('#verify input').value),out=$('#verify output'),known=['{{fixed}}','{{whats}}',...'{{extra}}'.split(',')].includes(n);
- out.style.color=known?'#145436':'#943727';out.textContent=!n?'Confira o DDD e o número informado.':known?'Número cadastrado. Confirme qualquer pedido de pagamento em uma nova ligação.':'Número não reconhecido. Não faça pagamentos nem envie dados. Entre em contato pelos canais oficiais.';
-};
-$('#verify input').oninput=()=>$('#verify output').textContent='';
+if(verify&&window.Verify29&&$('#v29cfg')){
+ const mounted=Verify29.mount({art:$('#v29art'),card:$('#v29card'),cfg:JSON.parse($('#v29cfg').textContent),official:{fixed:'{{fixed}}',whats:'{{whats}}',extra:'{{extra}}'.split(',')},
+  onReport:n=>{request.elements.kind.value='Contato suspeito';kind();request.elements.suspect.value=n?Verify29.maskPhone(n):'';request.elements.suspect.dispatchEvent(new Event('input'));$('#retorno')?.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'center'})}});
 }
+
 const today=new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,10);request.elements.decision.max=today;
 function sitChange(){const report=request.elements.kind.value==='Contato suspeito',idx=request.elements.situation.selectedIndex;$('#situationWrap').style.display=report?'none':'block';const show=!report&&(idx===3||idx===4);$('#decisionWrap').style.display=show?'block':'none';if(!show)request.elements.decision.value=''}
 request.elements.situation.onchange=sitChange;
 function kind(){sitChange();const report=request.elements.kind.value==='Contato suspeito';$('#subject').style.display=report?'none':'block';$('#suspect').style.display=report?'block':'none';request.elements.suspect.required=report}
 request.elements.kind.onchange=kind;
-if($('#report'))$('#report').onclick=()=>{request.elements.kind.value='Contato suspeito';kind();request.elements.suspect.value=digits($('#verify input').value)};
+if(window.Verify29){for(const f of [request.elements.phone,request.elements.suspect])Verify29.attachMask(f)}
 request.onsubmit=async e=>{
  e.preventDefault();const out=$('#request output'),button=$('#request button'),v=Object.fromEntries(new FormData(request));
  if(!digits(v.phone)||!v.name.trim()||(v.kind==='Contato suspeito'&&!digits(v.suspect))){out.textContent='Verifique o nome e os telefones com DDD.';return}

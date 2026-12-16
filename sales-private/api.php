@@ -199,6 +199,12 @@ if(!$post){
  }
  if($op==='/saude'){check($owner,'Acesso restrito.',403);respond(health28());}
  if($op==='/atendimento'){check($owner,'Acesso restrito.',403);respond(['ready'=>has292(),'return_note'=>setting29('return_note',''),'live'=>$live,'measure'=>measureOn(),'measureByConfig'=>($cfg['measure']??false)===true]);}
+ if($op==='/verifier'){
+  check($owner,'Acesso restrito.',403);
+  $row=has294()?one("SELECT revision,updated,actor FROM sa_config WHERE k='verifier'"):null;
+  $o=$s0=null;$st=state()['home'];
+  respond(['ready'=>has294(),'config'=>verifier29Cfg(),'defaults'=>verifier29Defaults(),'saved'=>!!$row,'revision'=>$row?(int)$row['revision']:0,'official'=>['fixed'=>$st['fixed'],'whats'=>$st['whats'],'extra'=>array_values(array_filter(array_map('trim',explode(',',(string)$st['extra']))))]]);
+ }
  if($op==='/notices'){
   check($owner,'Acesso restrito.',403);
   $rows=has293()?dbq('SELECT id,data,enabled,updated,actor,revision FROM sa_notices ORDER BY updated DESC')->fetchAll():[];
@@ -287,6 +293,20 @@ if($op==='/atendimento'){
  }
  eventLog('Configuração de atendimento atualizada','prazo de retorno');
  respond(['ok'=>true,'return_note'=>$note]);
+}
+if($op==='/verifier-save'){
+ check($owner,'Acesso restrito.',403);check(has294(),'Aplique a migração em Saúde antes de salvar.',409);
+ limitHits('verifier'.$user['code'],60,3600);
+ $db->beginTransaction();
+ $row=one("SELECT revision FROM sa_config WHERE k='verifier' FOR UPDATE");
+ if(($v['reset']??false)===true){
+  dbq("DELETE FROM sa_config WHERE k='verifier'");eventLog('Mensagens da central de segurança restauradas ao padrão');$db->commit();respond(['ok'=>true,'reset'=>true]);
+ }
+ $clean=verifier29Clean($v['config']??null);
+ check((int)($row['revision']??0)===(int)($v['revision']??-1),'Outra pessoa alterou estas mensagens. Atualize a tela.',409);
+ dbq("REPLACE INTO sa_config(k,data,revision,updated,actor) VALUES('verifier',?,?,?,?)",encode($clean),(int)($row['revision']??0)+1,stamp(),$user['email']);
+ eventLog('Mensagens da central de segurança atualizadas');$db->commit();
+ respond(['ok'=>true,'revision'=>(int)($row['revision']??0)+1]);
 }
 if($op==='/notice-save'){
  check($owner,'Acesso restrito.',403);check(has293(),'Aplique a migração em Saúde antes de criar comunicados.',409);
