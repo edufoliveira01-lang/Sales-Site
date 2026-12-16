@@ -2129,6 +2129,17 @@ function componentHTML(b,encode,format,phone,editing=false){
 }
 
 /*EMPH-START*/
+function closer28(h,from,tok){
+ const c=tok[0],n=h.length;let i=from;
+ while(i<n){
+  if(h[i]!==c){i++;continue}
+  let j=i;while(j<n&&h[j]===c)j++;const run=j-i;
+  if(c==='*'){if(tok==='*'?(run===1||run>=3):(run===2||run>=3))return true}
+  else if(run>=2)return true;
+  i=j
+ }
+ return false
+}
 function emph28(h){
  const tag={'**':'strong','*':'em','__':'u','~~':'s','==':'mark'};
  let out='',stack=[],i=0;const n=h.length;
@@ -2147,7 +2158,7 @@ function emph28(h){
     out+='</'+tag[tok]+'>';
     for(const m of above)out+='<'+tag[m]+'>';
     stack=[...stack.slice(0,k),...above]
-   }else if(h.indexOf(tok,j)>=0){out+='<'+tag[tok]+'>';stack.push(tok)}
+   }else if(closer28(h,j,tok)){out+='<'+tag[tok]+'>';stack.push(tok)}
    else out+=tok
   }
   i=j

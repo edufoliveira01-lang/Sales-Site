@@ -3,6 +3,18 @@ function areas21($c){
  $out=[];foreach(json_decode($c['layout'],true) as $b)if($b['id']==='areas')foreach($b['items'] as $t)if($t['on'])$out[$t['slug']]=$t;return $out;
 }
 function lines21($v){return array_values(array_filter(array_map('trim',explode("\n",$v)),'strlen'));}
+function closer28($h,$from,$tok){
+ // Há um fechamento do tipo certo adiante? '*' fecha com 1 ou 3 asteriscos; '**' com 2 ou 3; os demais com 2 ou mais.
+ $c=$tok[0];$n=strlen($h);$i=$from;
+ while($i<$n){
+  if($h[$i]!==$c){$i++;continue;}
+  $j=$i;while($j<$n&&$h[$j]===$c)$j++;$run=$j-$i;
+  if($c==='*'){if($tok==='*'?($run===1||$run>=3):($run===2||$run>=3))return true;}
+  elseif($run>=2)return true;
+  $i=$j;
+ }
+ return false;
+}
 function emph21($h){
  // Marcadores aninháveis: ** negrito, * itálico, __ sublinhado, ~~ riscado, == destaque.
  // Só abre se houver fechamento adiante; caso contrário o texto fica literal.
@@ -23,7 +35,7 @@ function emph21($h){
     $out.='</'.$tag[$tok].'>';
     foreach($above as $m)$out.='<'.$tag[$m].'>';
     $stack=array_merge(array_slice($stack,0,$k),$above);
-   }elseif(strpos($h,$tok,$j)!==false){$out.='<'.$tag[$tok].'>';$stack[]=$tok;}
+   }elseif(closer28($h,$j,$tok)){$out.='<'.$tag[$tok].'>';$stack[]=$tok;}
    else $out.=$tok;
   }
   $i=$j;
