@@ -1,0 +1,120 @@
+# Sales & Associados • V27
+
+Pacote de homologação em PHP e MySQL • 16 de dezembro de 2026
+
+**Não extraia o ZIP sobre o site atual.** A primeira instalação deve usar um subdomínio separado, com HTTPS, acesso restrito e um banco novo. Este pacote contém o conteúdo inicial do projeto V20 e as quatro imagens originais. Ele não contém senhas, solicitações de clientes, dados de produção ou edições salvas apenas no navegador.
+
+## Atualização da V26 para V27
+
+Faça uma cópia de segurança antes de atualizar a homologação. Substitua admin.html, site.css e filterNews.js dentro de sales-private. Preserve config.php e os demais dados. A V27 não exige alterações no banco da V26.
+
+## Testar a V27
+
+- Em Publicações, procure um título e escolha categoria, situação e ordem. Abra o artigo e use o botão Publicações para voltar à lista filtrada.
+- Em Calendário, escolha um dia para ver a agenda e iniciar um rascunho. Confira também a navegação entre meses e o botão Hoje.
+- Em Arquivados, confira os artigos retirados do blog. Em /noticias, combine busca e categoria e clique em Limpar filtros.
+- A prévia privada simula as edições no navegador. Valide as permissões e a gravação no servidor separadamente na homologação.
+
+## Atualização da V25 para V26
+
+Em uma cópia de homologação, faça backup e atualize os arquivos privados preservando config.php. Nenhuma alteração de esquema é necessária a partir da V25. As contas e o conteúdo existente permanecem no banco. A prévia hospedada é uma simulação com dados locais.
+
+## Testar a V26
+
+- Em Publicações, abra Calendário. Selecione um dia ou navegue até janeiro e fevereiro de 2027 para ver as pautas propostas. Rascunhos começam às 10h de Brasília e a hora é editável. Somente a ação de salvar com a situação Agendado ou Publicado autoriza a exibição.
+- Em uma matéria, preencha nome e OAB juntos para cada crédito que quiser divulgar. Confira a autorização e a inscrição antes da publicação. O sistema confere o formato e não consulta o cadastro da OAB. Informe a data quando identificar o revisor. A conta que autoriza a publicação fica no histórico privado e na atividade do painel. Essa confirmação não representa assinatura eletrônica do revisor.
+- Em SEO, revise o texto do aviso ao fim das matérias. O aviso começa desativado. Quando ativado, vale para todo o blog. Para manter a assinatura institucional, deixe os créditos pessoais em branco.
+- Em Seções da página inicial, abra Áreas de atuação. Cada área aceita um aviso de prazo de até 600 caracteres. Mantenha vazio até o escritório revisar o conteúdo. Não há cálculo de prazo.
+- Foram testados os fluxos locais do calendário, pauta, créditos, validação de campos, histórico privado e avisos. O arquivo PLANO-EDITORIAL-V26.md reúne as seis sugestões.
+
+## Atualização da V24 ou V24.1
+
+Faça uma cópia antes de atualizar. Substitua os arquivos da pasta sales-private em homologação preservando config.php e dados existentes. Não há migração de banco para quem já usa V24 ou V24.1.
+
+O relógio dos destaques continua durante a rolagem. Pausar ou ocultar a aba conserva o tempo restante. A troca manual continua pausando a reprodução. A opção de movimento reduzido desativa a reprodução inicial.
+
+Em Seções da página inicial, edite Áreas de atuação. Cada linha da lista corresponde a um item marcável. É possível adicionar ou remover até 12 perguntas por área. As respostas ficam visíveis. As perguntas iniciais vêm no conteúdo padrão. Instalações que já salvaram o layout preservam suas edições e podem cadastrar as perguntas manualmente.
+
+O visitante pode marcar os itens e usar Imprimir ou salvar em PDF. A seleção fica na tela, sem envio ao escritório. A disponibilidade do PDF depende da função de impressão do aparelho. Confira os textos antes da publicação.
+
+## Ajuste visual V24.1
+
+As preferências de estatísticas aparecem no fim da página, sem cobrir o conteúdo. A coleta continua desativada até o visitante permitir. Para atualizar a V24 basta substituir sales-private/site.css mantendo a nova data de modificação. O banco permanece igual.
+
+## Como atualizar em ambiente de testes
+
+Faça uma cópia do banco e dos arquivos e trabalhe num clone isolado. Suspenda o acesso durante a atualização. Preserve config.php e a mídia. Execute uma única vez no banco de teste os arquivos da pasta sales-private indicados abaixo, da esquerda para a direita.
+
+| Origem | Scripts |
+|---|---|
+| Banco vazio | schema.sql |
+| V23 | atualizar-V23.sql |
+| V22 | atualizar-V22.sql → atualizar-V23.sql |
+| V21 | atualizar-V21.sql → atualizar-V22.sql → atualizar-V23.sql |
+
+Atualize os arquivos privados e públicos, incluindo as oito imagens menores. Acrescente as opções novas do config.example.php sem substituir credenciais. Em falha, restaure banco e arquivos juntos. Use dados fictícios até concluir a homologação.
+
+## Novidades da V24
+
+- Em Artigos, abra uma publicação e selecione Editor visual. Edite os blocos e use + Imagem para escolher na biblioteca. Descreva a imagem e confira a ordem em Ler formatado. A aba Texto mantém a sintaxe de formatação. O limite é de 12 imagens internas. Use até seis etiquetas separadas por vírgula.
+- Duplicar cria uma cópia editável. Salve o rascunho antes de sair. Em Arquivados, abra a matéria e restaure como rascunho para revisão. O arquivamento é reversível.
+- Em Pedidos, a administração pode exportar todos os resultados filtrados para CSV, inclusive os de outras páginas. O arquivo contém dados pessoais. Restrinja o acesso e exclua quando a finalidade terminar. As notas ficam fora da exportação. Para um retorno em aberto, baixe o ICS de 15 minutos e importe no calendário. O horário segue Brasília e o arquivo omite nome, telefone e assunto. Mudanças posteriores exigem ajuste manual no calendário.
+- Em config.php, campaigns começa vazio. Um exemplo de configuração é `'campaigns'=>['meta/cpc/c01'],` com o link `/?utm_source=meta&utm_medium=cpc&utm_campaign=c01`. Use códigos neutros sem nomes, diagnósticos ou identificadores de pessoas. Aceitam-se letras minúsculas sem acento, números, hífen e sublinhado. Limites de 25, 25 e 40 caracteres. A medição depende do domínio oficial, live ativo, visitante externo e consentimento renovado.
+- O último conjunto UTM autorizado vale por 30 minutos. Nova visita com o mesmo código renova o prazo sem duplicar a entrada. Uma combinação desconhecida ou incompleta limpa a associação. Uma visita sem parâmetros mantém o código até expirar. Recusar interrompe a coleta. Os totais diários usam a data de cada evento, inclusive quando o pedido cai no dia seguinte à entrada. Em Estatísticas compare períodos de 7 ou 30 dias. Os dados da prévia privada são fictícios.
+- A agenda e o CSV são arquivos para importação manual. Não há sincronização de serviços externos. O pacote não altera a hospedagem em uso.
+
+## Novidades da V23
+
+- Em Artigos, abra uma matéria, confira os avisos de SEO e preencha a referência editorial quando houver fonte verificada. O link aceita HTTPS em subdomínios gov.br, jus.br e leg.br. A data é opcional. A edição não altera automaticamente a data de revisão. Na página inicial, apenas as perguntas ativas entram nos dados estruturados.
+- Para migrar links antigos, preencha redirects no config.php privado. Exemplo fictício de entrada em PHP, `'redirects'=>['/blog-antigo'=>'/noticias'],` . Use caminhos internos, sem parâmetros. O destino deve existir entre as rotas publicadas. Teste a resposta 302 antes de habilitar o 301 definitivo em produção. O mapa de URLs do site atual ainda precisa ser levantado.
+- Em uma área de atuação, faça as três escolhas. O WhatsApp abre uma mensagem editável. Pelo site, apenas modalidade e período seguem para o formulário. Esse caminho evita registrar o benefício junto do telefone. O pedido é uma solicitação, sujeita a confirmação pela equipe. Atendimentos presenciais em Praia Grande.
+- Em Solicitações, use Editar acompanhamento. O horário é de Brasília. Filtre seus pedidos e retornos atrasados. O alerta é interno, atualizado ao carregar a lista. Não há envio de lembretes ou sincronização com agenda externa. Se outra pessoa alterar o mesmo registro, a gravação será recusada. Atualize e confira os dados antes de repetir.
+- Em Estatísticas, os totais de ações são agrupados por dia, página e tipo. O envio aparece na página inicial e o clique de triagem na área de origem. A V23 solicita uma nova escolha de estatísticas. O ambiente de testes e a equipe autenticada ficam fora da contagem. A V24 acrescenta campanhas autorizadas.
+- Confira novamente os itens alterados da lista. A migração conserva as marcações anteriores e permite reabri-las. O arquivo CHECKLIST-V27.md segue as etapas do relatório original. A numeração do pacote indica a entrega, sem declarar concluída a etapa de hospedagem do relatório.
+
+## Acesso, privacidade e manutenção
+
+- Em /conta, confira os dispositivos, encerre sessões antigas e gere oito códigos de reserva. Guarde-os fora do servidor, separados da senha. Para recuperar pelo endereço /recuperar, use um código de reserva e a senha ou um código atual do autenticador. Cadastre nova senha e novo autenticador. A recuperação invalida as sessões e os códigos de reserva anteriores. Gere novos códigos. Sem os fatores necessários, o fluxo automático fica indisponível.
+- O titular pode convidar um administrador de reserva em Equipe. É uma conta privilegiada. Teste a ativação e o acesso individual antes de depender dela.
+- Abra Checklist do projeto como administrador. Filtre por etapa ou situação. Registrar ou reabrir uma conferência altera o registro no banco. A avaliação técnica é a da entrega e está também em CHECKLIST-V27.md.
+- Configure privacy_email e revise /privacidade, as preferências de estatísticas e o texto de retenção com o escritório. Valide identificação profissional, publicidade, conteúdo e canais oficiais antes da publicação.
+- Para cópias, defina public_dir com o caminho absoluto da pasta pública do subdomínio se diferente da pasta public_html irmã. Use backup_dir para uma pasta gravável privada e backup_key_file para um arquivo privado em outra pasta com chave aleatória exclusiva de pelo menos 32 caracteres. Proteja a chave e guarde uma segunda via segura fora da hospedagem.
+- No terminal ou agendador, execute `php /home/CONTA/sales-private/maintenance.php backup` ajustando os caminhos da conta e do PHP. Confira o resultado antes de agendar diariamente e monitore as falhas. São mantidos 14 arquivos por padrão. A cópia .sales de até 64 MB cobre conteúdo, histórico e mídia. Contas, pedidos, conferências e estatísticas dependem da cópia separada do banco. Teste a restauração e mantenha outra cópia fora do servidor.
+- A exclusão de pedidos vem desligada. Após definir retention_days em dias, execute `php /home/CONTA/sales-private/maintenance.php review` para contar os pedidos elegíveis. Somente concluídos com data de encerramento registrada entram na contagem. Reabrir reinicia o ciclo. Registros antigos sem data precisam de revisão manual. O comando `php /home/CONTA/sales-private/maintenance.php cleanup` limpa sessões e limites vencidos e só exclui pedidos elegíveis com purge_enabled em true e prazo positivo. Avalie retenções obrigatórias e cópias anteriores antes de ativar e agendar essa rotina.
+
+## 1. Preparar o teste em uma instalação nova
+
+1. Faça e confira uma cópia recuperável do site atual, do banco, dos redirecionamentos e dos registros DNS, incluindo os de e-mail. Anote qual pasta atende o domínio oficial.
+2. No cPanel, confira a disponibilidade de PHP 8.2 ou superior com PDO MySQL, mbstring, OpenSSL, sessões e funções de imagem, banco MySQL com InnoDB e utf8mb4 e reescrita de URLs pelo Apache. Confira o limite de requisição acima de 1,25 MB, o tamanho máximo de pacote do banco acima de 2 MB e os limites de memória e duração de requisição, especialmente para importar cópias grandes. Não há processo Node.js no servidor.
+3. Crie um endereço de homologação com pasta própria. Exemplo de pasta pública em uma conta com diretórios independentes é /home/CONTA/teste. Proteja o diretório com senha no painel da hospedagem e confira o certificado. O bloqueio de indexação sozinho não impede visitas.
+4. Crie um banco vazio e um usuário dedicado com privilégios apenas nesse banco. Selecione o banco novo no phpMyAdmin e importe sales-private/schema.sql uma única vez. Confira as doze tabelas sa_. Guarde os nomes completos com os prefixos da conta.
+5. Descompacte localmente. Envie a pasta sales-private para fora de todas as raízes públicas, por exemplo /home/CONTA/sales-private. Envie somente o conteúdo de public_html, inclusive .htaccess e media, para a pasta do subdomínio. Ative a exibição de arquivos ocultos. Os dois diretórios devem ser irmãos. Se a conta exigir outra estrutura, ajuste a constante BASE em index.php para o caminho absoluto privado, com barra final. Não coloque a pasta privada dentro de public_html. Não envie o ZIP nem este guia à pasta pública.
+6. Na pasta privada, copie config.example.php para config.php. Preencha origin com a URL HTTPS exata do subdomínio, sem caminho, dsn com o servidor e o banco, user e password com as credenciais do banco e admin com o e-mail do responsável em minúsculas. Em setup use uma chave aleatória de uso único gerada em um gerenciador de senhas, com pelo menos 40 caracteres alfanuméricos. Mantenha live e import em false e notify vazio. Restrinja a leitura do arquivo à conta que executa PHP. Mantenha o relógio do aparelho sincronizado.
+7. Acesse /ativar pelo subdomínio. Informe o e-mail e a chave da configuração. Cadastre a chave TOTP exibida no aplicativo autenticador, usando código de seis dígitos por tempo. Defina uma senha exclusiva e confirme com o código. Guarde uma cópia segura da chave TOTP separada da senha. Esvazie setup no arquivo privado logo após a ativação. Saia e entre por /login com um código novo. Acesse /admin.
+8. Em Equipe, use contas individuais. O painel mostra o convite uma vez. Entregue-o por canal privado e confirme com a pessoa. O convite expira em 24 horas. A pessoa acessa /ativar com o próprio e-mail e o convite. Para substituir um convite, revogue o cadastro e crie outro. Em Minha conta, gere e guarde os códigos de reserva antes de sair.
+
+## 2. Importação opcional
+
+Para uma instalação nova, pule esta seção. Para migrar, faça esta etapa antes de editar ou enviar imagens e antes de simular contatos.
+
+1. Na origem autenticada, use Backups para gerar e conferir uma cópia .sales v1 do projeto V20, V21 ou V22, sem solicitações pessoais. A cópia local do modo de teste sem login não alimenta essa exportação. O site antigo em outro sistema também não está nessa cópia.
+2. Trabalhe em um banco recém-instalado, apenas com a conta administrativa ativada. Coloque o arquivo como sales-private/migracao.sales. Ative import apenas durante esta etapa, com live em false. Acesse /importar com a sessão de administrador. Informe a senha da cópia. A operação recusa banco com revisões, imagens enviadas ou pedidos. O limite do formato é 64 MB e o limite efetivo depende da memória disponível.
+3. Confira os totais devolvidos e abra o painel novamente. Desative import, retire migracao.sales do servidor e guarde a cópia protegida fora da hospedagem. A importação inclui os textos, menus, capas enviadas, histórico e situações editoriais. As quatro imagens básicas vêm no pacote. Dados iniciais sem revisão passam a ter uma revisão de base. Contas, pedidos de atendimento, estatísticas e atividades antigas ficam de fora. Não carregue cópias de origem desconhecida.
+4. Se houver erro, registre a mensagem e verifique a configuração antes de tentar novamente. Não apague o banco existente. Para repetir o ensaio com segurança, use outro banco vazio.
+
+## 3. Conferência na hospedagem
+
+- Teste /, /noticias, uma matéria, uma área de atuação, /buscar, /privacidade, /robots.txt e /sitemap.xml. Verifique se o subdomínio envia X-Robots-Tag com noindex. A área restrita deve pedir login mesmo com o parâmetro teste=1.
+- No celular e computador, confira o menu, o carrossel, as etapas do atendimento, a faixa de segurança, o verificador e o número oficial (13) 99705-2730. Confira endereço, fixo, horários, responsáveis e textos jurídicos com o escritório.
+- Crie uma página e uma matéria de teste. Teste prévia, publicação, agendamento no horário de Brasília, arquivamento e restauração. Confira uma imagem enviada, corte, logo, paleta e links das redes sociais. Valide as permissões com contas diferentes.
+- Faça um pedido fictício e confirme a entrada no painel. Se desejar alertas, configure notify com um endereço autorizado e confira a entrega real. O envio usa mail() do servidor. As mensagens de aviso não levam os dados do cliente. A homologação não registra visitas públicas nas estatísticas.
+- Confirme que o conteúdo privado fica inacessível por URL. Proteja também os backups do banco, que incluem credenciais derivadas, chaves dos autenticadores e eventuais dados dos pedidos. Mantenha uma rotina separada de backup e teste de recuperação do banco e dos arquivos privados. A cópia .sales cobre apenas parte desses dados.
+- Se / abrir e as páginas internas retornarem 404, confira .htaccess e a reescrita de URLs. Se ocorrer erro 500, verifique o registro PHP, permissões, extensões e as diretivas permitidas pelo servidor. Erro 421 indica divergência entre o endereço configurado e o acessado. O aplicativo espera HTTPS reconhecido pelo servidor. Não desative a verificação para contornar erros.
+
+## 4. Publicação posterior
+
+Após validação e autorização, prepare a instalação definitiva sem os testes. Não aponte a pasta pública para a pasta privada. Escolha um único domínio canônico, configure o outro endereço e HTTP para redirecionar via HTTPS no servidor e mapeie os links antigos para os novos. Atualize origin, mantenha setup vazio e import desativado. Só habilite live no endereço definitivo do escritório. O aplicativo aceita indexação nas rotas públicas de saleseassociados.com.br ou www.saleseassociados.com.br quando live estiver ativo. Confira novamente a página inicial, a autenticação, as chamadas de contato, os cabeçalhos de indexação e o sitemap. Preserve os registros de e-mail. Se houver falha grave, retorne à pasta e ao banco anteriores, preservando os pedidos recebidos durante o intervalo.
+
+## O que foi testado
+
+Ensaio local com PHP 8.4 e MariaDB 11.8, PDO MySQL, banco descartável, usuários e registros fictícios. A simulação HTTP usou os indicadores de HTTPS do servidor em ambiente local. Foram testadas a instalação em banco vazio e a atualização do esquema da V23. A verificação local usou Chromium com requisições direcionadas ao servidor PHP isolado. Foram exercitados login, redirecionamento, FAQ, fonte e revisão, guia, consentimento, pedidos, conflito de edição, alertas, estatísticas e edição de matéria. Conferimos a largura do conteúdo em 320, 360, 390 e 1280 pixels. Também foram testados mídia no artigo, duplicação, restauração, atribuição simulada, CSV e ICS. Faltam testes em aparelhos reais e na HostGator, inclusive Apache, certificado, e-mail, tarefas agendadas, restauração completa e endereços antigos. Não houve publicação nem envio de mensagens reais.

@@ -1,0 +1,10 @@
+# Contexto permanente do projeto Sales & Associados
+
+Leia RELATORIO-V28.md, INSTALACAO.md e CHECKLIST-V27.md. A V28 parte da versão PHP V27 e adiciona o instalador. A numeração das entregas difere das etapas do relatório original. Valores de situação do painel ficam em sales-private/checklist.json. Mantenha o checklist e a documentação sincronizados com evidências dos testes.
+
+- Responda em português brasileiro. Priorize a conclusão do site atual. PHP 8.2+, PDO MySQL, HTML, JavaScript e CSS sem processo Node em produção. Hospedagem compartilhada HostGator. Não reescreva a arquitetura por padrão.
+- A pasta pública contém o controlador index.php, regras Apache e mídia. sales-private fica fora de todas as raízes públicas. O instalador cria uma pasta sales-<identificador> e adapta BASE no controlador. Em atualizações preserve esse caminho, config.php, o banco e a mídia.
+- A aplicação lê seed.json e sobrepõe revisões do banco. A prévia estática anterior usa dados locais e não é a base de produção. Nunca remova autenticação, segundo fator ou HTTPS do pacote real. Não inclua dados de clientes, senhas, tokens, cópias do banco ou chaves em commits e prompts.
+- Manter azul-marinho e dourado, celular como prioridade, movimentos sem reiniciar o tempo do slide ao rolar, controles explícitos, categorias predefinidas e seções editáveis. Não usar fotos reais de advogados ou equipe. Conferir o WhatsApp (13) 99705-2730. Atendimento presencial em Praia Grande e também on-line. Não inventar nomes, inscrições ou informações jurídicas.
+- Primeiro trabalho sugerido — revisar e reproduzir a instalação em ambiente isolado, conferir suporte do cPanel e documentar os resultados por item. Testar falhas parciais e restauração. Validar páginas, publicação agendada, filtros, formulários, sessões, permissões e celular. Não enviar mensagens reais nem ativar rastreadores, descarte, mudanças de DNS ou produção sem autorização.
+- Para mudanças de esquema, versionar migração, testar instalação nova e atualização e documentar reversão. O instalador atual lê schema.sql por ponto e vírgula simples. Não usar rotinas complexas sem rever esse leitor.

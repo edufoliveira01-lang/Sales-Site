@@ -1,0 +1,159 @@
+<?php
+declare(strict_types=1);
+ini_set('display_errors','0');
+header('Content-Type: text/html; charset=utf-8');
+header('Cache-Control: private, no-store');
+header('X-Robots-Tag: noindex, nofollow');
+header('Referrer-Policy: no-referrer');
+header("Content-Security-Policy: default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'");
+function h($v){return htmlspecialchars($v,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8');}
+function stop28($s,$code=403){http_response_code($code);exit(h($s));}
+function field($name){return is_string($_POST[$name]??null)?$_POST[$name]:'';}
+class Notice28 extends RuntimeException {}
+function need($ok,$msg){if(!$ok)throw new Notice28($msg);}
+__TOTP__
+$host=strtolower($_SERVER['HTTP_HOST']??'');
+if(PHP_VERSION_ID<80200)stop28('Selecione PHP 8.2 ou superior no cPanel.');
+if(!in_array(strtolower($_SERVER['HTTPS']??''),['1','on'],true))stop28('Abra o instalador com HTTPS.');
+if(!filter_var($host,FILTER_VALIDATE_DOMAIN,FILTER_FLAG_HOSTNAME)||!str_contains($host,'.')||in_array($host,['saleseassociados.com.br','www.saleseassociados.com.br'],true))stop28('Use um subdomínio exclusivo de testes.');
+if(($_SERVER['SCRIPT_NAME']??'')!=='/instalar.php'||realpath($_SERVER['DOCUMENT_ROOT']??'')!==__DIR__)stop28('Envie instalar.php à raiz do subdomínio de teste.');
+if(file_exists(__DIR__.'/index.php'))stop28('Instalação bloqueada. Já existe um site nesta pasta.',409);
+$origin='https://'.$host;
+$post=$_SERVER['REQUEST_METHOD']==='POST';
+if($post&&($_SERVER['HTTP_ORIGIN']??'')!==$origin)stop28('Abra novamente o instalador neste endereço.');
+if(!extension_loaded('session'))stop28('Ative sessões PHP.');
+ini_set('session.use_strict_mode','1');
+session_name('__Host-salesinstall');
+session_set_cookie_params(['path'=>'/','secure'=>true,'httponly'=>true,'samesite'=>'Strict']);
+if(!session_start())stop28('Confira o armazenamento de sessões PHP.');
+if($post&&(!isset($_SESSION['csrf'])||!hash_equals($_SESSION['csrf'],field('csrf'))))stop28('Sessão expirada. Abra o endereço novamente.');
+$_SESSION['csrf']??=bin2hex(random_bytes(24));
+$active=($_SESSION['until']??0)>time()&&($_SESSION['origin']??'')===$origin&&($_SESSION['build']??'')==='__KEY__';
+$error='';$done=false;$step=1;
+if($post&&field('action')==='start'){
+ if(hash_equals('__KEY__',hash('sha256',trim(field('key'))))){
+  session_regenerate_id(true);
+  $secret='';for($i=0;$i<32;$i++)$secret.='ABCDEFGHIJKLMNOPQRSTUVWXYZ234567'[random_int(0,31)];
+  $_SESSION=['origin'=>$origin,'build'=>'__KEY__','until'=>time()+1200,'secret'=>$secret,'csrf'=>bin2hex(random_bytes(24))];
+  $active=true;
+ }else{$error='Confira a chave do arquivo CHAVE.txt deste pacote.';}
+}
+function put28($path,$bytes,$mode){
+ $f=fopen($path,'xb');
+ need($f,'O destino já existe ou está protegido.');
+ try{need(fwrite($f,$bytes)===strlen($bytes)&&fflush($f)&&chmod($path,$mode),'Confira espaço e permissões na hospedagem.');}
+ finally{fclose($f);}
+}
+function env28(){
+ foreach(['pdo_mysql','mbstring','openssl','zlib'] as $x)need(extension_loaded($x),"Ative a extensão $x no cPanel.");
+ need(function_exists('getimagesizefromstring')&&function_exists('flock'),'Confira funções de imagem e bloqueio de arquivos.');
+ need(preg_match('~^(/home[0-9]*/[a-zA-Z0-9_-]+)/(.+)$~D',__DIR__,$m),'A pasta da conta não foi identificada. Use o guia manual.');
+ need(!in_array($m[2],['public_html','www'],true)&&is_writable($m[1])&&is_writable(__DIR__),'Use uma pasta de testes separada e permita escrita na pasta da conta.');
+ $private=$m[1].'/sales-'.substr(hash('sha256',__DIR__),0,12);
+ need(!file_exists($private)&&!is_link($private),'Há uma instalação anterior ou parcial. Preserve os arquivos e confira o guia.');
+ $extra=array_diff(scandir(__DIR__),['.','..','instalar.php','.well-known','cgi-bin','.htaccess','.user.ini','php.ini']);
+ need(!$extra,'Use uma pasta vazia. Confira também os arquivos ocultos no cPanel.');
+ $ht=__DIR__.'/.htaccess';
+ need(!is_link($ht)&&(!file_exists($ht)||(is_readable($ht)&&is_writable($ht)&&!preg_match('/^\s*(RewriteRule|DirectoryIndex)\b/mi',file_get_contents($ht)))),'Há regras de site ou restrições no .htaccess. Use uma pasta nova.');
+ return $private;
+}
+function install28($origin,$secret){
+ $lock=fopen(__FILE__,'rb');
+ need($lock&&flock($lock,LOCK_EX|LOCK_NB),'Instalação em andamento. Aguarde.');
+ $private=env28();
+ $email=strtolower(trim(field('email')));$pw=field('pw');
+ need(filter_var($email,FILTER_VALIDATE_EMAIL)&&strlen($email)<=190,'Confira o e-mail do administrador.');
+ need(strlen($pw)>=12&&strlen($pw)<=72&&!str_contains($pw,"\0")&&$pw===field('confirm'),'Use senhas iguais com 12 a 72 bytes.');
+ $name=trim(field('db'));$user=trim(field('user'));$pass=field('pass');
+ need(preg_match('/^[a-zA-Z0-9_-]{1,64}$/D',$name)&&$user!==''&&$pass!==''&&$pass!==$pw,'Confira o banco e use uma senha diferente para o painel.');
+ $valid=0;$step=intdiv(time(),30);
+ foreach([$step-1,$step,$step+1] as $n)if(hash_equals(totp($secret,$n),trim(field('otp'))))$valid=$n;
+ need($valid,'Confira o código do autenticador e a hora automática do celular.');
+ $payload=file_get_contents(__FILE__,false,null,__COMPILER_HALT_OFFSET__);
+ need(hash('sha256',$payload)==='__DIGEST__','Arquivo incompleto. Reenvie o instalador original sem editar.');
+ $files=json_decode(gzdecode($payload),true,64,JSON_THROW_ON_ERROR);
+ $dsn='mysql:host=localhost;dbname='.$name.';charset=utf8mb4';
+ try{$db=new PDO($dsn,$user,$pass,[PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION,PDO::ATTR_EMULATE_PREPARES=>false]);}
+ catch(Throwable $e){throw new Notice28('Não foi possível conectar ao MySQL local. Confira nome, usuário, prefixo, senha e permissões.');}
+ need(!$db->query('SHOW TABLES')->fetchColumn()&&$db->query('SELECT COUNT(*) FROM information_schema.tables WHERE table_schema=DATABASE()')->fetchColumn()==0,'O banco precisa estar vazio. Crie um banco exclusivo para o teste.');
+ need($db->query('SELECT @@max_allowed_packet')->fetchColumn()>=2097152,'Solicite max_allowed_packet de pelo menos 2 MB.');
+ umask(0077);
+ need(mkdir($private,0700),'Não foi possível reservar a pasta privada.');
+ foreach($files as $path=>$data)if(str_starts_with($path,'sales-private/'))put28($private.'/'.basename($path),base64_decode($data,true),0600);
+ $cfg=require $private.'/config.example.php';
+ $cfg=array_replace($cfg,compact('origin','dsn','user'));
+ $cfg['password']=$pass;$cfg['admin']=$email;$cfg['public_dir']=__DIR__;
+ put28($private.'/config.php',"<?php\nreturn ".var_export($cfg,true).";\n",0600);
+ foreach(explode(';',file_get_contents($private.'/schema.sql')) as $sql)if(trim($sql)!=='')$db->exec($sql);
+ $stmt=$db->prepare("INSERT INTO sa_users(code,email,role,stamp,pass,secret,last_step) VALUES(?,?,'owner',?,?,?,?)");
+ $stmt->execute([bin2hex(random_bytes(16)),$email,gmdate('Y-m-d\TH:i:s\Z'),password_hash($pw,PASSWORD_DEFAULT),$secret,$valid]);
+ umask(0022);
+ need(mkdir(__DIR__.'/media',0755),'Confira a pasta de mídia.');
+ foreach($files as $path=>$data)if(str_starts_with($path,'public_html/media/'))put28(__DIR__.'/media/'.basename($path),base64_decode($data,true),0644);
+ $ht=__DIR__.'/.htaccess';
+ if(file_exists($ht))put28($private.'/htaccess.original',file_get_contents($ht),0600);
+ $rules="\n".base64_decode($files['public_html/.htaccess']);
+ need(file_put_contents($ht,$rules,FILE_APPEND|LOCK_EX)===strlen($rules),'Não foi possível gravar as rotas.');
+ $front=str_replace("dirname(__DIR__).'/sales-private/'",var_export($private.'/',true),base64_decode($files['public_html/index.php']),$replaced);
+ need($replaced===1,'Confira o caminho do aplicativo.');
+ put28(__DIR__.'/index.php',$front,0644);
+ $_SESSION=[];session_destroy();
+ return @unlink(__FILE__);
+}
+if($active){
+ try{
+  $private=env28();$step=2;
+  if($post&&field('action')==='install'){
+   $removed=install28($origin,$_SESSION['secret']);$done=true;$step=3;
+  }
+ }catch(Notice28 $e){$error=$e->getMessage();}
+ catch(Throwable $e){$error='Instalação interrompida. Preserve os arquivos e confira o guia antes de repetir. Referência interna '.(int)$e->getLine().'.';}
+}elseif($post&&field('action')==='install')$error='Sessão expirada. Recomece com a chave do pacote.';
+?>
+<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Instalação · Sales &amp; Associados</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:linear-gradient(#0b224b 252px,#f1f5fb 252px);color:#102750;font:16px/1.55 system-ui;min-height:100vh}
+main{max-width:700px;padding:35px 16px;margin:auto}header{color:white;font:25px Georgia;margin-bottom:25px}
+small{display:block;color:#edca92;font:600 11px system-ui;text-transform:uppercase;letter-spacing:3px;margin-top:8px}
+article{background:#fff;border-radius:20px;padding:clamp(20px,5vw,44px);box-shadow:0 14px 54px #10275013}
+nav{display:flex;gap:8px;font-size:13px;color:#526885}nav span{flex:1;border-top:3px solid #dce4ef;padding:10px 0}
+nav .on{border-color:#bc8437;color:#102750;font-weight:700}h1,h2{font:normal 32px/1.12 Georgia}h2{font-size:24px;margin:26px 0 8px}
+p{color:#425571;overflow-wrap:anywhere}label{display:block;font-weight:600;font-size:14px;margin-top:16px}
+input,button,a{display:block;width:100%;border:1px solid #c2cfe0;padding:13px;border-radius:10px;font:16px system-ui;margin-top:6px}
+button,a{margin-top:24px;background:#102b59;color:white;font-weight:600;cursor:pointer;text-align:center;text-decoration:none}
+code,[role=alert]{display:block;overflow-wrap:anywhere;background:#eff4fc;padding:14px;border-radius:10px;user-select:all}
+[role=alert]{background:#fff1e6;color:#86380e;margin-top:14px}footer{text-align:center;color:#566986;font-size:14px;margin-top:18px;overflow-wrap:anywhere}
+</style><main><header>Sales &amp; Associados<small>Advocacia</small></header><article>
+<nav><?php foreach([1=>'Acesso',2=>'Configuração',3=>'Conclusão'] as $i=>$label)echo '<span class="'.($step>=$i?'on':'').'">'.$i.' · '.$label.'</span>';?></nav>
+<?php if($error)echo '<div role="alert">'.h($error).'</div>';?>
+<?php if($done):?>
+<h1>Seu site de teste está pronto</h1>
+<p>Aguarde o próximo código do autenticador para entrar. Em Minha conta, gere os códigos de recuperação e guarde-os em local seguro.</p>
+<p><?= $removed?'O instalador foi removido.':'Remova instalar.php pelo Gerenciador de Arquivos.'?> A indexação continua desativada.</p>
+<p>Pasta privada da instalação</p><code><?=h(basename($private))?></code>
+<a href="/login">Entrar no painel</a><a href="/">Ver site</a>
+<?php elseif(!$active):?>
+<h1>Instalar o site de testes</h1>
+<p>Confira o endereço abaixo. Você vai precisar de um banco MySQL vazio, um aplicativo autenticador e a chave que acompanha este instalador.</p>
+<form method="post"><input type="hidden" name="csrf" value="<?=$_SESSION['csrf']?>"><input type="hidden" name="action" value="start">
+<label>Chave do arquivo CHAVE.txt<input name="key" type="password" autocomplete="off" required></label><button>Verificar hospedagem</button></form>
+<?php elseif($step===2):?>
+<h1>Configure seu site</h1>
+<p>Verificação inicial concluída. O instalador vai criar os arquivos privados em <?=h($private)?>. Confirme que nenhum domínio aponta para essa pasta.</p>
+<form method="post" autocomplete="off"><input type="hidden" name="csrf" value="<?=$_SESSION['csrf']?>"><input type="hidden" name="action" value="install">
+<h2>Banco de dados</h2><p>Use os nomes completos do cPanel, incluindo o prefixo da conta. O servidor usado será localhost.</p>
+<label>Banco vazio<input name="db" value="<?=h(field('db'))?>" required></label>
+<label>Usuário do banco<input name="user" value="<?=h(field('user'))?>" required></label>
+<label>Senha do banco<input name="pass" type="password" required></label>
+<h2>Administrador</h2>
+<label>E-mail<input name="email" type="email" value="<?=h(field('email'))?>" required></label>
+<label>Senha do painel · mínimo de 12 caracteres<input type="password" name="pw" autocomplete="new-password" minlength="12" required></label>
+<label>Confirme a senha<input type="password" name="confirm" autocomplete="new-password" required></label>
+<h2>Autenticação em duas etapas</h2>
+<p>No aplicativo autenticador, adicione uma conta manualmente. Escolha chave baseada em tempo e digite a sequência abaixo. Mantenha essa chave em segredo.</p>
+<code><?=$_SESSION['secret']?></code>
+<label>Código de seis dígitos<input name="otp" inputmode="numeric" pattern="[0-9]{6}" autocomplete="one-time-code" required></label>
+<button>Instalar site de teste</button></form>
+<?php endif;?></article><footer><?=h($host)?> · Homologação</footer></main></html>
+<?php __halt_compiler();

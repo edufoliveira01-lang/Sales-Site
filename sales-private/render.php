@@ -1,0 +1,268 @@
+<?php
+function areas21($c){
+ $out=[];foreach(json_decode($c['layout'],true) as $b)if($b['id']==='areas')foreach($b['items'] as $t)if($t['on'])$out[$t['slug']]=$t;return $out;
+}
+function lines21($v){return array_values(array_filter(array_map('trim',explode("\n",$v)),'strlen'));}
+function inline21($s){return preg_replace(['/\*\*([^*]+)\*\*/','/\*([^*]+)\*/'],['<strong>$1</strong>','<em>$1</em>'],esc($s));}
+function sources24($k,$small=false){
+ if(!in_array($k,['justica','arcos','escudo','folhas'],true))return '';
+ return 'srcset="/media/'.$k.'-480.webp 480w, /media/'.$k.'-840.webp 840w, /media/'.$k.'.webp '.($k==='justica'?1774:1024).'w" sizes="'.($small?'(max-width:700px) 100vw, 520px':'100vw').'" ';
+}
+function rich21($s,$article=false){
+ $r='';$list=false;foreach(lines21($s) as $i=>$line){
+ $li=str_starts_with($line,'- ');if($li!==$list)$r.=$li?'<ul>':'</ul>';$list=$li;
+ if($article&&preg_match('~^\[\[imagem:([a-z0-9-]+)\|([^|\[\]]{1,180})\]\]$~uD',$line,$im)){
+ $r.='<figure class="photo24"><img loading="lazy" decoding="async" '.sources24($im[1]).'src="/media/'.esc($im[1]).'.webp" alt="'.esc($im[2]).'"></figure>';continue;
+ }
+ if($li)$r.='<li>'.inline21(substr($line,2)).'</li>';
+ elseif(str_starts_with($line,'## '))$r.='<h2 id="part'.$i.'">'.inline21(substr($line,3)).'</h2>';
+ elseif(str_starts_with($line,'> '))$r.='<blockquote>'.inline21(substr($line,2)).'</blockquote>';
+ else $r.='<p>'.inline21($line).'</p>';
+ }return $r.($list?'</ul>':'');
+}
+function short21($s,$n){return mb_strlen($s)<=$n?$s:preg_replace('/\s+\S*$/u','',mb_substr($s,0,$n-1)).'…';}
+function minutes21($p){return max(1,ceil(preg_match_all('/[\pL\pN]+/u',$p['body'])/200));}
+function art21($k,$lazy=false){
+ $alt=['justica'=>'Estátua da Justiça com balança dourada','escudo'=>'Escudo dourado com marca de verificação','arcos'=>'Colunas de uma fachada clássica','folhas'=>'Caneta azul e dourada sobre um documento'];
+ return '<img class="art" '.sources24($k,$lazy).'width="1024"  height="510" decoding="async" '.($lazy?'loading="lazy"':'fetchpriority="high"').' src="/media/'.esc($k).'.webp" alt="'.($lazy?'':esc($alt[$k]??'')).'">';
+}
+function cards21($posts,$pages=false){
+ $r='';foreach($posts as $p){$cat=$pages?'Página':esc($p['category']);
+ $r.='<a class="story" data-tags="'.esc($p['tags24']??'').'" data-cat="'.$cat.'" href="/'.($pages?'paginas':'noticias').'/'.esc($p['slug']).'"><figure>'.art21($p['art'],true).'<span>'.$cat.'</span></figure><div><small>'.date('d/m/Y',strtotime($p['date'])).' · '.minutes21($p).' min de leitura</small><h3>'.esc($p['title']).'</h3><p>'.esc($p['summary']).'</p><u>'.($pages?'Abrir página':'Ler artigo').'</u></div></a>';
+ }return $r;
+}
+function component21($b,$c){
+ global $seed;if(!$b['on'])return '';
+ $kind=$b['type'];$title=esc($b['title']??'');$body=rich21($b['body']??'');$photo='<img loading="lazy" src="/media/'.esc($b['image']??'').'.webp" alt="'.esc($b['alt']??'').'">';
+ $target=$b['target']??'';$url=$target==='whats'?'https://wa.me/55'.$c['whats']:($seed['destinations'][$target][1]??(preg_match('~^/(paginas|noticias|atuacao)/[a-z0-9-]+$~D',$target)?$target:'/'));
+ $content=match($kind){
+ 'text'=>$body,'heading'=>'<h2>'.$title.'</h2>','photo'=>$photo,'split'=>$photo.'<div><h3>'.$title.'</h3>'.$body.'</div>',
+ 'columns'=>'<div>'.$body.'</div><div>'.rich21($b['second']).'</div>',
+ 'list','steps'=>'<ol><li>'.implode('</li><li>',array_map('esc',lines21($b['body']))).'</li></ol>',
+ 'button'=>'<a class="cbAction" href="'.esc($url).'">'.$title.'</a>','divider'=>'<hr>',default=>'<h3>'.$title.'</h3>'.$body};
+ return '<div class="cb cb-'.esc($kind).' device-'.esc($b['device']).' motion-'.esc($b['motion']).'">'.preg_replace('/ id="part\d+"/','',$content).'</div>';
+}
+function slides21($c,$posts){
+ $out=$dots='';$i=0;$keys=explode(',',$c['slides']);
+ foreach($keys as $key){
+ $intro=$key==='intro';$icon='';
+ if($intro){[$title,$tag,$desc,$pic,$cta]=[$c['title'],$c['label'],$c['hero'],'justica','Falar pelo WhatsApp'];$url='https://wa.me/55'.$c['whats'].'?text='.rawurlencode('Olá! Gostaria de orientação previdenciária.');$icon='<svg class="ico"><use href="#whats"/></svg>';}
+ elseif($key==='notice'){[$title,$tag,$desc,$pic,$cta]=[$c['noticeTitle'],'Comunicado do escritório',$c['noticeBody'],$c['noticeImage'],$c['noticeButton']];$url='#'.$c['noticeLink'];}
+ elseif(isset($posts[substr($key,5)])){$p=$posts[substr($key,5)];[$title,$tag,$desc,$pic,$cta]=[short21($p['title'],78),$p['category'],short21($p['summary'],165),$p['art'],'Ler publicação'];$url='/noticias/'.$p['slug'];}
+ else continue;
+ $h=$i?'h2':'h1';
+ $out.='<div class="pane '.($i?'':'active ').($intro?'institutional':'editorial').'" role="group" '.($i?'inert':'').'><div class="scene"><img '.sources24($pic).'src="/media/'.esc($pic).'.webp" alt="'.($intro?'Estátua da Justiça com balança dourada':'').'" fetchpriority="'.($i?'low':'high').'"></div><div class="wrap copy"><div class="tag">'.esc($tag).'</div><'.$h.'>'.esc($title).($intro?' <em>'.esc($c['accent']).'</em>':'').'</'.$h.'><p>'.esc($desc).'</p><a class="btn" href="'.esc($url).'">'.$icon.esc($cta).'</a></div></div>';
+ $dots.='<button class="slideDot" aria-pressed="'.($i?'false':'true').'" aria-label="Exibir '.esc($title).'"><b></b></button>';$i++;
+ }
+ if(!$i){$c['slides']='intro';return slides21($c,$posts);}
+ return '<div class="deck" data-delay="'.((int)$c['interval']*1000).'">'.$out.'</div><div class="wrap flex footHero">'.($i>1?'<div class="controls">'.$dots.'<button id="pause" aria-label="Pausar destaques"></button></div>':'').'<a class="down" href="#areas"><svg class="ico" viewBox="0 0 24 32"><rect x="4" y="2" width="16" height="28" rx="8"/><path d="M12 8v6"/></svg>Role para explorar</a></div><span class="sr" id="slideMessage" aria-live="polite"></span>';
+}
+function heading21($b){
+ $em=$b['id']==='atendimento'?'em':'i';
+ return ($b['tag']?'<div class="tag">'.esc($b['tag']).'</div>':'').'<h2>'.esc($b['heading']).' <'.$em.'>'.esc($b['accent']).'</'.$em.'></h2>';
+}
+function landing21($tpl,$c,$menu,$posts,$pages,$active,$extra){
+ preg_match_all('/<!--block:(\w+)-->([\s\S]*?)(?=<!--block:)/',$tpl,$matches);
+ $templates=array_combine($matches[1],$matches[2]);$sections='';$blocks=json_decode($c['layout'],true);
+ $parts=['carousel'=>slides21($c,$posts),'pageLinks'=>''];
+ $links='';foreach($pages as $p)if($p['footer']==='yes')$links.='<a href="/paginas/'.esc($p['slug']).'">'.esc($p['title']).'</a>';
+ if($links)$parts['pageLinks']='<div class="pageLinks"><h3>'.esc($menu['footTitle']).'</h3>'.$links.'</div>';
+ foreach($blocks as $b){
+ $id=$b['id'];if(!isset($active[$id]))continue;
+ $items=array_values(array_filter($b['items']??[],fn($t)=>$t['on']));
+ if(isset($templates[$id])){
+ if($id==='faixa'){$parts['bandAction']=esc($b['action']);if(!isset($active['seguranca']))continue;}
+ else{
+ if($id!=='seguranca')$parts['head_'.$id]=heading21($b);
+ $list='';foreach($items as $t){
+ $text=($t['title']?'<h3>'.esc($t['title']).'</h3>':'').'<p>'.nl2br(esc($t['body'])).'</p>';
+ $list.=$id==='atendimento'?'<article data-icon="'.esc($t['icon']).'" id="passo-'.esc($t['slug']).'"><div>'.$text.'</div></article>':'<div class="infoText">'.$text.'</div>';
+ }$parts['list_'.$id]=$list;
+ }
+ $sections.=$templates[$id];continue;
+ }
+ $key='fragment_'.str_replace('-','_',$id);$sections.='{{'.$key.'}}';$text='';
+ if($id==='areas'){
+ foreach($items as $n=>$t)$text.='<a class="practice" href="/atuacao/'.esc($t['slug']).'"><span>'.sprintf('%02d',$n+1).'</span><h3>'.esc($t['title']).'</h3><p>'.esc($t['body']).'</p><b>Conhecer a área →</b></a>';
+ $parts[$key]='<section id="areas"><div class="wrap">'.heading21($b).'<div class="practiceCards">'.$text.'</div></div></section>';
+ }elseif($id==='duvidas'){
+ foreach($items as $t)$text.='<div class="answer" id="duvida-'.esc($t['slug']).'"><h3>'.esc($t['title']).'</h3><p>'.esc($t['body']).'</p></div>';
+ $parts[$key]='<section id="duvidas"><div class="wrap grid"><div>'.heading21($b).'</div><div>'.$text.'</div></div></section>';
+ }elseif(isset($b['keys'])){
+ $isBlog=$id==='noticias';$pool=$isBlog?$posts:$pages;
+ $list=$b['auto']?array_slice($pool,0,$b['limit']):array_filter(array_map(fn($k)=>$pool[substr($k,5)]??null,$b['keys']));
+ $parts[$key]=$list?'<section id="'.esc($id).'"><div class="wrap">'.heading21($b).($isBlog?'<a class="link" href="/noticias">Todas as publicações</a>':'').'<div class="cards">'.cards21($list,!$isBlog).'</div></div></section>':'';
+ }else $parts[$key]='<section class="extraBlock '.esc($b['tone']).'" id="'.esc($id).'"><div class="wrap grid reveal"><h2>'.esc($b['title']).'</h2><div>'.rich21($b['body']).'</div></div></section>';
+ }
+ $tpl=preg_replace_callback('/<!--block:faixa-->[\s\S]*?<!--block:end-->/',fn()=>$sections,$tpl);
+ $fmt=fn($p)=>'('.substr($p,0,2).') '.substr($p,2,-4).'-'.substr($p,-4);
+ $l=0;foreach([.2126,.7152,.0722] as $i=>$w){$v=hexdec(substr($c['stripColor'],1+2*$i,2))/255;$l+=$w*($v<=.04045?$v/12.92:(($v+.055)/1.055)**2.4);}
+ $parts+=['bandInk'=>$l>.179?'#000000':'#ffffff','bandAccent'=>$l>.179?'#000000':($l<.085?'#eac48b':'#ffffff'),'fixedLabel'=>$fmt($c['fixed']),'whatsLabel'=>$fmt($c['whats']),'map'=>rawurlencode($c['address'].' Boqueirão Praia Grande SP')];
+ foreach(['footerTag'=>'eyebrow','footerHeading'=>'headline','footerAccent'=>'accent','footerButton'=>'button','footerHours'=>'hoursTitle'] as $k=>$v)$parts[$k]=esc($menu[$v]);
+ $tpl=preg_replace_callback('/{{(\w+)}}/',fn($m)=>$parts[$m[1]]??esc($c[$m[1]]??''),$tpl);
+ if(!$menu['admin'])$tpl=str_replace('<a href="/login">Administração</a>','',$tpl);
+ $tpl=preg_replace_callback('~<a href="https://www.google.com/maps/search/[^"]+"[^>]*>Ver no mapa</a>~',fn($m)=>$menu['map']?str_replace('Ver no mapa',esc($menu['mapLabel']),$m[0]):'',$tpl);
+ $tpl=str_replace('<div class="flex"><a class="brand"',$extra.'<div class="flex"><a class="brand"',$tpl);
+ if(!isset($active['areas']))$tpl=str_replace('class="down" href="#areas"','class="down" href="#contato"',$tpl);
+ return $tpl;
+}
+function script21($key){return '<script>'.file_get_contents(BASE.$key.'.js').'</script>';}
+function reading21($p,$posts,$c,$article){
+ $links='';$body='';$related='';
+ if(isset($p['blocks']))foreach($p['blocks'] as $b)$body.=component21($b,$c);
+ else{
+ foreach(lines21($p['body']) as $i=>$line)if(str_starts_with($line,'## '))$links.='<a href="#part'.$i.'">'.inline21(substr($line,3)).'</a>';
+ $body=rich21($p['body'],$article);
+ }
+ $tag=$article?esc($p['category']):'<a href="/">Sales &amp; Associados</a>';
+ $meta=$article?'<div class="byline"><time>'.date('d/m/Y',strtotime($p['date'])).'</time><span>'.minutes21($p).' min de leitura</span></div>':'';
+ $guide=($links?'<div class="tag">Nesta matéria</div><div class="topics">'.$links.'</div>':'').($article?'<a class="link" href="/noticias">Todas as publicações</a>':'<a class="link" href="/">Página inicial</a>');
+ $actions='<div class="readActions"><button id="copyLink">Copiar link</button><button id="shareWA">Compartilhar no WhatsApp</button><button id="larger" aria-pressed="false">Aumentar texto</button></div>';
+ if($article){
+ unset($posts[$p['slug']]);$same=array_filter($posts,fn($x)=>$x['category']===$p['category']);
+ if($posts)$related='<div class="related"><div class="wrap"><h2>Continue <i>lendo</i></h2>'.($same?'<a class="topicMore" href="/noticias?categoria='.rawurlencode($p['category']).'">Mais sobre '.esc($p['category']).' →</a>':'').'<div class="cards">'.cards21(array_slice($same+$posts,0,2)).'</div></div></div>';
+ if(!empty($p['tags24']))$body.='<p class="labels24">'.esc($p['tags24']).'</p>';
+ if(!empty($p['review23']))$body.='<p>Revisado em '.esc(date('d/m/Y',strtotime($p['review23']))).'</p>';
+ if(!empty($p['source23']))$body.='<p><a class="link" target="_blank" rel="noopener noreferrer" href="'.esc($p['source23']).'">Consultar fonte oficial · '.esc(parse_url($p['source23'],PHP_URL_HOST)).'</a></p>';
+ $credits='';
+ foreach(['author'=>'Autoria','reviewer'=>'Revisão'] as $credit=>$label)if(trim($p[$credit.'26']??'')!=='')$credits.='<p><b>'.$label.'</b> '.esc($p[$credit.'26']).' · OAB/'.esc($p[$credit.'Oab26']).'</p>';
+ if($credits)$body.='<div class="credits26">'.$credits.'</div>';
+ if(($c['seoNoticeOn26']??'no')==='yes')$body.='<div class="note26"><strong>Sobre este conteúdo</strong><p>'.esc($c['seoNotice26']).'</p></div>';
+ $body.='<div class="signature">Sales &amp; Associados Advocacia</div>';
+ }
+ $body.=$article&&$p['art']==='escudo'?'<a class="btn" href="/#seguranca">Verificar contato</a>':'<a class="btn" href="/#contato">Falar com o escritório</a>';
+ return '<main id="conteudo" class="reading"><div class="feature"><div class="featureArt">'.art21($p['art']).'</div><div class="wrap leadText"><div class="tag">'.$tag.'</div><h1>'.esc($p['title']).'</h1><p>'.esc($p['summary']).'</p>'.$meta.'</div></div><div class="wrap readingGrid"><aside class="guide articleIndex18">'.$guide.'</aside><div class="textColumn">'.$actions.$body.'</div></div>'.$related.'</main>'.script21('readingControls');
+}
+function search21($areas,$posts,$pages,$blocks){
+ $entries=[];foreach($areas as $t)$entries[]=['Área de atuação',$t['title'],$t['body'],'/atuacao/'.$t['slug'],$t['guide']];
+ foreach($blocks as $b)if($b['on']&&$b['id']!=='areas'){
+ if(str_starts_with($b['id'],'bloco-'))$entries[]=['Página inicial',$b['title'],$b['body'],'/#'.$b['id'],''];
+ foreach($b['items']??[] as $t)if($t['on'])$entries[]=['Página inicial',$t['title']?:($b['heading']??'Segurança'),$t['body'],'/#'.($b['id']==='duvidas'?'duvida-'.$t['slug']:$b['id']),''];
+ }
+ foreach($pages as $p)$entries[]=['Página',$p['title'],$p['summary'],'/paginas/'.$p['slug'],$p['body']];
+ foreach($posts as $p)$entries[]=['Matéria · '.$p['category'],$p['title'],$p['summary'],'/noticias/'.$p['slug'],$p['body']];
+ $r='<main id="conteudo" class="searchArea"><div class="journal"><div class="wrap"><div class="tag">Busca no site</div><h1>O que você procura?</h1><input type="search" aria-label="Buscar" id="siteQuery" maxlength="100" placeholder="Digite um assunto ou uma dúvida"><div class="suggest">';
+ foreach(['Aposentadoria','Auxílio-acidente','BPC','Segurança',''] as $s)$r.='<button data-term="'.$s.'">'.($s?:'Limpar').'</button>';
+ $r.='</div></div></div><div class="wrap"><p id="hits" role="status"></p><div id="results">';
+ foreach($entries as [$kind,$title,$summary,$url,$more])$r.='<a href="'.esc($url).'" data-index="'.esc($more).'"><small>'.esc($kind).'</small><h2>'.esc($title).'</h2><p>'.esc(short21($summary,175)).'</p></a>';
+ return $r.'</div><a class="btn" href="/#contato">Falar com o escritório</a></div></main>'.script21('findContent');
+}
+function service21($t,$areas,$posts,$c){
+ $faq='';foreach($t['faqs25']??[] as $pair)$faq.='<div><h3>'.esc($pair['q']).'</h3><p>'.esc($pair['a']).'</p></div>';
+ if($faq)$faq='<div id="faq25"><h2>Perguntas frequentes</h2>'.$faq.'</div>';
+ $alert=trim($t['alert26']??'');
+ $alert=$alert!==''?'<div class="note26"><strong>Atenção aos prazos</strong><p>'.esc($alert).'</p></div>':'';
+ $tasks='';foreach(lines21($t['guide']) as $line)$tasks.='<label><input type="checkbox"><span>'.esc($line).'</span></label>';
+ $prep='<div id="prep25"><div class="tag">Antes da consulta</div><h2>Como se preparar</h2><h3 class="print25">'.esc($t['title']).' · Sales &amp; Associados</h3><div id="tasks25">'.$tasks.'</div><div class="tools25"><output aria-live="polite"></output><button type="button">Imprimir ou salvar em PDF</button></div></div>';
+
+ $links='';foreach($areas as $s)if($s['slug']!==$t['slug'])$links.='<a href="/atuacao/'.esc($s['slug']).'">'.esc($s['title']).' →</a>';
+ $related=array_slice(array_filter($posts,fn($p)=>$p['category']===$t['topic']),0,3);
+ $pic=['aposentadorias'=>'folhas','beneficios-por-incapacidade'=>'justica','pensao-por-morte'=>'folhas','beneficio-negado-ou-suspenso'=>'escudo'][$t['slug']]??'arcos';
+ return '<main id="conteudo" class="servicePage"><div class="feature specialist"><div class="featureArt">'.art21($pic).'</div><div class="wrap leadText"><a class="tag" href="/#areas">← Áreas de atuação</a><h1>'.esc($t['title']).'</h1><p>'.esc($t['body']).'</p></div></div><div class="wrap serviceBody"><div>'.$alert.$prep.$faq.'<section id="guide23" data-area="'.esc($t['title']).'"><h2>Prepare seu contato</h2><p>Escolha três opções e confira a mensagem antes de enviar. Não inclua documentos ou dados de saúde.</p><label>1. O que você procura?<select><option>tirar uma dúvida</option><option>solicitar uma consulta</option><option>entender os próximos passos</option></select></label><label>2. Como prefere conversar?<select><option>online</option><option>presencial em Praia Grande</option></select></label><label>3. Quando prefere o retorno?<select><option>em qualquer período</option><option>pela manhã</option><option>à tarde</option></select></label><output aria-live="polite"></output><a class="btn" href="https://wa.me/55'.esc($c['whats']).'" target="_blank" rel="noopener">Revisar no WhatsApp</a><a id="callback23" href="/#retorno">Prefiro solicitar retorno pelo site</a></section><div class="officeCard"><h2>Atendimento em Praia Grande e online</h2><p>'.esc($c['address']).', Boqueirão, Praia Grande – SP.<br>'.esc($c['hours']).'</p><p>A equipe confirma a disponibilidade antes do agendamento.</p></div></div><div class="otherServices"><div class="tag">Outras áreas</div>'.$links.'</div></div>'.($related?'<div class="wrap"><h2>Leituras sobre '.esc($t['title']).'</h2><div class="cards">'.cards21($related).'</div></div>':'').'</main>';
+}
+function frame21($tpl,$c,$brand,$m,$active,$routes,$landing){
+ $url=function($k)use($c,$active,$routes,$landing){
+ if($k==='whatsapp')return 'https://wa.me/55'.$c['whats'];
+ if($k==='telefone')return 'tel:+55'.$c['fixed'];
+ if($k==='#noticias'&&(!$landing||!isset($active['noticias'])))return '/noticias';
+ if(str_starts_with($k,'#')&&(isset($active[substr($k,1)])||in_array($k,['#inicio','#contato','#retorno'])))return $landing?$k:($k==='#inicio'?'/':'/'.$k);
+ return isset($routes[$k])||in_array($k,['/buscar','/privacidade'],true)?$k:'';
+ };
+ $link=fn($b)=>$b['on']&&$url($b['url'])?'<a href="'.esc($url($b['url'])).'"'.($b['url']==='#seguranca'?' class="safe"':'').'>'.esc($b['label']).'</a>':'';
+ $nav='';foreach($m['links'] as $i=>$b)if($b['on']){
+ $kids=implode('',array_map($link,$b['children']));$top=$link($b);
+ $nav.=$kids?'<div class="group17">'.$top.'<button type="button" aria-expanded="false" aria-controls="sub17-'.(int)$i.'" aria-label="Opções de '.esc($b['label']).'">'.($top?'':esc($b['label'])).'<svg viewBox="0 0 16 16"><path d="m3 6 5 5 5-5"/></svg></button><div hidden id="sub17-'.(int)$i.'" class="sub17">'.$kids.'</div></div>':$top;
+ }
+ if($m['search'])$nav.='<a href="/buscar" class="lookup"><svg class="ico" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>Buscar</a>';
+ $tpl=preg_replace_callback('~<nav id="nav">.*?</nav>~s',fn()=>'<nav id="nav" aria-label="Principal">'.$nav.'</nav>',$tpl);
+ $tpl=str_replace('<header>','<header data-solid="'.($m['solid']?'true':'false').'"'.($landing?'':' class="solid"').'>',$tpl);
+ $tpl=str_replace(['href="#contato" aria-label="Contato"','<span>Contato</span>'],['href="'.esc($url($m['destination'])?:'/#contato').'" aria-label="'.esc($m['header']).'"','<span>'.esc($m['header']).'</span>'],$tpl);
+ if($c['logo']!=='default')$tpl=str_replace('<svg class="mark" aria-hidden="true"><use href="#logo"/></svg>','<img class="mark customLogo" alt="" src="'.esc($c['logo']).'">',$tpl);
+ $links=implode('',array_map($link,$m['bottom']));
+ foreach(['instagram'=>['Instagram','https://www.instagram.com/'],'facebook'=>['Facebook','https://www.facebook.com/'],'linkedin'=>['LinkedIn','https://www.linkedin.com/company/'],'email'=>[$m['email'],'mailto:']] as $k=>[$n,$prefix])if($m[$k])$links.='<a href="'.$prefix.esc($m[$k]).'" rel="noopener noreferrer">'.esc($n).'</a>';
+ $extra=($links?'<div class="footLinks17">'.$links.'</div>':'').($m['note']?'<p class="footNote17">'.esc($m['note']).'</p>':'');
+ $float=$m['float']?'<a class="float17" aria-label="Falar pelo WhatsApp" href="https://wa.me/55'.esc($c['whats']).'" target="_blank" rel="noopener"><svg class="ico"><use href="#whats"/></svg><span>WhatsApp</span></a>':'';
+ return [$tpl,$extra,$float];
+}
+function renderSite($s,$path,$preview=null){
+ global $origin,$live,$seed,$user,$method,$cfg;
+ $c=$s['home'];$posts=publicItems($s,'post-');$pages=publicItems($s,'page-');$areas=areas21($c);
+ $routes=['/'=>'home','/noticias'=>'blog'];
+ foreach($areas as $k=>$p)$routes['/atuacao/'.$k]='area';
+ foreach($pages as $k=>$p)$routes['/paginas/'.$k]='page';
+ foreach($posts as $k=>$p)$routes['/noticias/'.$k]='post';
+ $dest=$cfg['redirects'][$path]??null;
+ if(!$preview&&!isset($routes[$path])&&is_string($dest)&&isset($routes[$dest])&&preg_match('~^/[a-zA-Z0-9._/-]+$~D',$path)&&!in_array($path,['/privacidade','/buscar','/sitemap.xml','/robots.txt'],true)){
+ header('Location: '.$origin.$dest,true,$live?301:302);exit;
+ }
+ if($path==='/robots.txt'){
+ header('Content-Type: text/plain; charset=utf-8');
+ exit("User-agent: *\nDisallow: /admin\nDisallow: /login\nDisallow: /recuperar\nDisallow: /conta\nDisallow: /ativar\nDisallow: /api/\n".($live?'Sitemap: '.$origin.'/sitemap.xml':''));
+ }
+ if($path==='/sitemap.xml'){
+ header('Content-Type: application/xml; charset=utf-8');if($live)header_remove('X-Robots-Tag');
+ echo '<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">';
+ foreach($routes as $url=>$v)echo '<url><loc>'.esc($origin.$url).'</loc></url>';exit('</urlset>');
+ }
+ if($preview&&$preview!=='home'){
+ $p=$s[$preview];$k=$p['slug'];
+ if(str_starts_with($preview,'post-')){$posts[$k]=$p;$path='/noticias/'.$k;$routes[$path]='post';}
+ else{$pages[$k]=$p;$path='/paginas/'.$k;$routes[$path]='page';}
+ }
+ $landing=$path==='/';$kind=$routes[$path]??'';$blocks=json_decode($c['layout'],true);$active=[];
+ foreach($blocks as $b){
+ if(!$b['on']||isset($b['items'])&&$b['id']!=='seguranca'&&!array_filter($b['items'],fn($x)=>$x['on']))continue;
+ if(isset($b['keys'])){$pool=$b['id']==='paginas'?$pages:$posts;if(!$pool||!$b['auto']&&!array_filter($b['keys'],fn($k)=>isset($pool[substr($k,5)])))continue;}
+ $active[$b['id']]=true;
+ }
+ $m=json_decode($c['menu17'],true);$t=json_decode($c['brand17'],true);
+ $tpl=file_get_contents(BASE.'home.html');
+ if(!$landing)$tpl=str_replace('href="#inicio"','href="/"',explode('</header>',$tpl)[0].'</header>');
+ [$tpl,$extra,$float]=frame21($tpl,$c,$t,$m,$active,$routes,$landing);
+ $status=200;$title='Sales & Associados';$desc=$c['seoDescription'];$key=basename($path);$pic='arcos';$type='WebPage';$schema=[];
+ $name='Sales & Associados Advocacia';$office=['@type'=>'LegalService','name'=>$name,'url'=>$origin.'/','@id'=>$origin.'/#escritorio'];
+ if($landing){
+ $title=$c['seoTitle'];$pic='justica';$type='LegalService';$schema=$office+['telephone'=>'+55'.$c['fixed'],'address'=>['@type'=>'PostalAddress','streetAddress'=>$c['address'].', Boqueirão','addressLocality'=>'Praia Grande','addressRegion'=>'SP','addressCountry'=>'BR']];
+ $body=landing21($tpl,$c,$m,$posts,$pages,$active,$extra);
+ }elseif($kind==='blog'){
+ $type='Blog';$title='Notícias e orientações | Sales & Associados';$desc='Leituras sobre o INSS, documentos e segurança no atendimento.';
+ $filters='<button aria-pressed="true">Todos</button>';foreach(array_unique(array_column($posts,'category')) as $category)$filters.='<button aria-pressed="false">'.esc($category).'</button>';
+ $body='<main id="conteudo"><div class="journal"><div class="wrap"><div class="tag">Sales &amp; Associados</div><h1>Notícias e <em>orientações</em></h1><p>'.$desc.'</p></div></div><div class="wrap listing"><div class="tools"><div class="filters">'.$filters.'</div><label class="find"><input aria-label="Buscar no blog" type="search" placeholder="Buscar no blog"></label></div><p id="empty">Nenhuma publicação encontrada.</p><div class="cards magazine">'.cards21($posts).'</div></div></main>'.script21('filterNews');
+ }elseif($kind==='area'){
+ $a=$areas[$key];$title=$a['title'].' em Praia Grande | Sales & Associados';$desc=$a['body'];$type='Service';$schema=['provider'=>$office,'name'=>$a['title']];$body=service21($a,$areas,$posts,$c);
+ }elseif($kind==='page'||$kind==='post'){
+ $article=$kind==='post';$p=$article?$posts[$key]:$pages[$key];$pic=$p['art'];
+ $title=($p['seoTitle']??'')?:$p['title'].' | Sales & Associados';$desc=($p['seoDescription']??'')?:$p['summary'];
+ if($article){$type='BlogPosting';$org=['@type'=>'Organization','name'=>$name,'url'=>$origin.'/'];$schema=['headline'=>$p['title'],'datePublished'=>$p['date'],'articleSection'=>$p['category'],'author'=>$org,'publisher'=>$org,'mainEntityOfPage'=>$origin.$path];}
+ if($article&&trim($p['author26']??'')!=='')$schema['author']=['@type'=>'Person','name'=>$p['author26'],'identifier'=>'OAB/'.$p['authorOab26']];
+ $body=reading21($p,$posts,$c,$article);
+ }elseif($path==='/buscar'){$title='Buscar no site';$body=search21($areas,$posts,$pages,$blocks);}
+ elseif($path==='/privacidade'){$title='Aviso de privacidade';$body='<main id="conteudo" class="servicePage"><div class="journal"><div class="wrap"><h1>Aviso de privacidade</h1></div></div><div class="wrap serviceBody"><div>'.rich21($c['privacy']).privacyNotice22().'</div><a href="tel:+55'.esc($c['fixed']).'">Falar com o escritório</a></div></main>';}
+ else{$status=404;$title='Página não encontrada';$body='<main id="conteudo" class="lost"><div class="wrap"><h1>Página não encontrada</h1><a class="btn" href="/buscar">Buscar no site</a></div></main>';}
+ if(!$landing)$body=$tpl.$body.'<div class="endbar"><div class="wrap">'.$extra.'</div><div class="wrap flex"><a class="brand" href="/">Sales &amp; Associados</a><a href="/#seguranca">Verificar contato</a><a href="/privacidade">Privacidade</a>'.($m['admin']?'<a href="/login">Administração</a>':'').'</div></div>'.script21('commonNav');
+ $body.=$float.script21('nav17');
+ if(!$preview&&$status===200){
+ $body.=choice22();
+ if($kind)$body.='<script>window.salesStats23='.encode(measure23()).';</script>'.script21('contact23');
+ }
+ $fonts=$seed['typefaces'];$space=['large'=>1.25,'compact'=>.74][$t['space']]??1;$size=['large'=>108,'compact'=>96][$t['size']]??100;
+ $theme=':root{--ink:'.$t['ink'].';--gold:'.$t['gold'].';--paper:'.$t['paper'].';--face17:'.$fonts[$t['head']].';--copy17:'.$fonts[$t['body']].';--spacing17:'.$space.';font-size:'.$size.'%}';
+ $icon=$t['icon']==='logo'&&$c['logo']!=='default'?$c['logo']:'data:image/svg+xml,'.rawurlencode('<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48"><rect width="48" height="48" rx="6" fill="'.$t['ink'].'"/><text x="13" y="37" font-size="38" fill="'.$t['gold'].'">S</text></svg>');
+ $desc=short21($desc,180);$url=$origin.$path;$image=$origin.'/media/'.$pic.'.webp';
+ $head='<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'.esc($title).'</title><meta name="description" content="'.esc($desc).'"><link rel="icon" href="'.esc($icon).'"><link rel="stylesheet" href="/site.css?v='.filemtime(BASE.'site.css').'"><style>'.$theme.'</style>';
+ if($kind){
+ $head.='<link rel="canonical" href="'.esc($url).'"><meta name="twitter:card" content="summary_large_image">';
+ foreach(['title'=>$title,'description'=>$desc,'url'=>$url,'image'=>$image,'locale'=>'pt_BR','type'=>$kind==='post'?'article':'website','site_name'=>$name] as $k=>$v)$head.='<meta property="og:'.$k.'" content="'.esc($v).'">';
+ $head.='<script type="application/ld+json">'.encode($schema+['@context'=>'https://schema.org','@type'=>$type,'name'=>$title,'description'=>$desc,'image'=>$image,'url'=>$url,'inLanguage'=>'pt-BR']).'</script>';
+ if($landing&&isset($active['duvidas'])){
+ $faq=[];foreach($blocks as $b)if($b['id']==='duvidas')foreach($b['items'] as $q)if($q['on'])$faq[]=['@type'=>'Question','name'=>$q['title'],'acceptedAnswer'=>['@type'=>'Answer','text'=>$q['body']]];
+ if($faq)$head.='<script type="application/ld+json">'.encode(['@context'=>'https://schema.org','@type'=>'FAQPage','@id'=>$origin.'/#duvidas','mainEntity'=>$faq]).'</script>';
+ }
+ if($live&&!$preview){
+ header_remove('X-Robots-Tag');
+ if(($_COOKIE['sales_choice24']??'')==='yes'&&!$user&&$method==='GET'&&!isset($_GET['teste'])&&!preg_match('/bot|spider|crawl|preview|headless/i',$_SERVER['HTTP_USER_AGENT']??'')&&!str_contains($_SERVER['HTTP_SEC_PURPOSE']??'','prefetch'))
+ dbq('INSERT INTO sa_views VALUES(?,?,1) ON DUPLICATE KEY UPDATE total=total+1',date('Y-m-d'),$path);
+ }
+ }
+ sendHtml($head.'</head><body'.($landing?'':' class="innerPage"').'>'.$body.'</body></html>',$status);
+}

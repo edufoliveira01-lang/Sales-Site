@@ -1,0 +1,153 @@
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+<symbol id="logo" viewBox="0 0 48 54"><g fill="none" stroke="currentColor" stroke-width="1.6"><path d="M24 2 45 13v21L24 52 3 34V13Z M34 17 24 11 12 18v6l22 10-10 8-11-7M13 20l22 10M8 31V16M40 31V16"/></g></symbol>
+<symbol id="whats" viewBox="0 0 24 24"><path d="M3.7 17.2a10 10 0 1 1 3.5 3.4L2 22Z"/><path fill="currentColor" stroke="none" d="M8.4 6.5c-.8 0-1.8 1.4-1.8 2.7 0 3.1 5.2 8.6 8.8 8.1 1.7-.2 2.6-1.4 2.5-2.5l-3-1.5q-.5-.2-.8.3l-1 1.2q-2.7-1.1-3.8-3.6l1-1.3-1.2-3.3Z"/></symbol>
+</svg>
+<a class="skip" href="#conteudo">Pular para o conteúdo</a><header><div class="wrap flex"><a class="brand" href="#inicio"><svg class="mark" aria-hidden="true"><use href="#logo"/></svg><span>Sales &amp; Associados<small>ADVOCACIA</small></span></a>
+<nav id="nav"><a href="#areas">Atuação</a><a href="#escritorio">O escritório</a><a href="#noticias">Notícias</a><a href="#duvidas">Dúvidas</a><a href="#seguranca" class="safe">Segurança</a><a href="/buscar" class="lookup"><svg class="ico" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>Buscar</a></nav>
+<a class="btn" href="#contato" aria-label="Contato"><svg class="ico" viewBox="0 0 24 24"><path d="M4 3h16v14H9l-5 4ZM8 8h8M8 12h5"/></svg><span>Contato</span></a>
+<button id="menu" aria-expanded="false" aria-label="Menu" aria-controls="nav"><svg class="ico" viewBox="0 0 24 24"><path d="M2 6h20M2 12h20M2 18h20"/></svg></button></div><div id="progress"></div></header>
+<main id="conteudo" tabindex="-1">
+<section id="inicio" class="dark">
+{{carousel}}</section>
+<!--block:faixa--><a class="notice" style="--band:{{stripColor}};--inkBand:{{bandInk}};--accentBand:{{bandAccent}}" href="#seguranca"><svg viewBox="0 0 32 36"><path d="M16 2 30 7v8Q30 27 16 34 2 27 2 15V7Z M9 17l5 5 9-11"/></svg><span>{{strip}} <u>{{bandAction}}</u></span></a><!--block:atendimento--><section class="dark" id="atendimento"><div class="wrap grid">
+<div class="sticky">{{head_atendimento}}
+<svg class="drawing" viewBox="0 0 280 190" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+<g class="show"><path d="M38 20h140q16 0 16 16v67q0 16-16 16H84l-40 30 6-30H38q-16 0-16-16V36q0-16 16-16ZM97 121v14q0 15 15 15h82l35 26-5-26h12q15 0 15-15V81q0-15-15-15h-42M55 58h104M55 83h68"/></g>
+<g><path d="M172 72V43l-33-32H44v162h114M139 11v34h33M68 65h68M68 90h45M68 115h40M68 140h50"/><circle cx="167" cy="115" r="40"/><path d="m196 144 40 35"/></g>
+<g><path d="M61 15h126v160H61ZM84 48h75M84 75h50M84 102h38M84 129h38"/><circle cx="187" cy="119" r="52" fill="#091b42"/><path d="m160 117 19 20 37-39"/></g></svg>
+</div>
+<div class="steps"><div class="rail"><b></b></div>
+{{list_atendimento}}
+</div></div></section>
+<!--block:escritorio--><section id="escritorio"><div class="wrap grid reveal"><div>{{head_escritorio}}</div>
+<div>{{list_escritorio}}</div></div></section>
+<!--block:seguranca--><section class="dark" id="seguranca"><div class="wrap grid">
+<div class="reveal"><svg class="shield" viewBox="0 0 220 220" fill="none" stroke="#eac48b" stroke-width="2" aria-hidden="true"><circle class="ring" cx="110" cy="110" r="106" stroke-dasharray="2 9"/><circle cx="110" cy="110" r="92" stroke="#85afff" opacity=".55"/><path d="M110 37Q135 55 171 61V106Q171 149 110 184Q49 149 49 106V61Q85 55 110 37Z" fill="#122f64"/><path d="M110 51Q134 67 159 70V106Q159 144 110 170Q61 144 61 106V70Q86 67 110 51Z" stroke="#9abaff"/><path d="M82 106l20 21 37-43" stroke-width="6" stroke-linecap="round"/></svg>
+<div class="tag">Central de segurança</div><h2>{{safetyTitle}}</h2>
+<p>{{safetyText}}</p>{{list_seguranca}}</div>
+<div class="panel reveal"><h3>{{verifyTitle}}</h3>
+<form id="verify"><label>Número com DDD<input type="tel" required maxlength="24" placeholder="(00) 00000-0000" autocomplete="off"></label><button class="btn">Verificar contato</button><output aria-live="polite"></output></form>
+<p class="note">A consulta acontece neste dispositivo. Um número cadastrado não confirma a identidade do remetente. Em caso de dúvida, ligue para <a href="tel:+55{{fixed}}">{{fixedLabel}}</a>.</p>
+<a href="#retorno" id="report">Relatar contato suspeito</a></div></div></section>
+<!--block:end--></main>
+<footer id="contato" class="dark"><div class="wrap"><div class="grid reveal"><div><div class="tag">{{footerTag}}</div><h2>{{footerHeading}} <em>{{footerAccent}}</em></h2><a class="btn" target="_blank" rel="noopener" href="https://wa.me/55{{whats}}?text=Ol%C3%A1%21%20Gostaria%20de%20orienta%C3%A7%C3%A3o%20previdenci%C3%A1ria."><svg class="ico" aria-hidden="true"><use href="#whats"/></svg>{{footerButton}}</a></div>
+<div><h3>{{footerHours}}</h3><p>{{hours}}</p><p><a href="tel:+55{{fixed}}">{{fixedLabel}}</a> &nbsp; · &nbsp; <a target="_blank" rel="noopener" href="https://wa.me/55{{whats}}?text=Ol%C3%A1%21%20Gostaria%20de%20orienta%C3%A7%C3%A3o%20previdenci%C3%A1ria.">{{whatsLabel}}</a></p><p>{{address}}<br>Boqueirão, Praia Grande – SP</p><a href="https://www.google.com/maps/search/?api=1&amp;query={{map}}" target="_blank" rel="noopener">Ver no mapa</a></div></div>
+<div class="panel" id="retorno"><h3>Solicitar contato</h3><p>Escolha um assunto e a equipe receberá seu pedido. O horário de uma consulta depende de confirmação.</p>
+<form id="request"><div hidden aria-hidden="true"><label>Deixe em branco<input name="website" autocomplete="off" tabindex="-1"></label></div><label>Primeiro nome<input name="name" maxlength="60" required autocomplete="given-name"></label><label>Seu telefone com DDD<input type="tel" name="phone" maxlength="24" autocomplete="tel" required></label>
+<label>Assunto<select name="kind"><option>Orientação previdenciária</option><option>Consulta presencial</option><option>Consulta online</option><option>Contato suspeito</option></select></label>
+<label>Como prefere receber nosso contato?<select name="reply"><option>Sem preferência</option><option>WhatsApp</option><option>Ligação</option></select></label><label id="subject">Período preferido<select name="subject"><option>Manhã</option><option>Tarde</option><option>Sem preferência</option></select></label>
+<label id="suspect" style="display:none">Número suspeito com DDD<input name="suspect" maxlength="24" type="tel"></label>
+<p class="note">Ao enviar, você solicita que a Sales &amp; Associados armazene esses dados para tratar seu pedido e retornar o contato. Para solicitar exclusão, ligue para {{fixedLabel}}. Não envie documentos, dados bancários ou informações de saúde. <a href="/privacidade" target="_blank" rel="noopener"><u>Aviso de privacidade</u></a></p>
+<button class="btn">Enviar solicitação</button><output aria-live="polite"></output></form></div>
+{{pageLinks}}<div class="flex"><a class="brand" href="#inicio"><svg class="mark" aria-hidden="true"><use href="#logo"/></svg><span>Sales &amp; Associados<small>ADVOCACIA</small></span></a><a href="/privacidade">Privacidade</a><a href="/login">Administração</a><a href="#inicio">Voltar ao início</a></div></div></footer>
+<script>
+const $=s=>document.querySelector(s), all=s=>[...document.querySelectorAll(s)], clamp=x=>Math.min(1,Math.max(0,x));
+const menu=$('#menu'),nav=$('nav'),motion=matchMedia('(prefers-reduced-motion: reduce)');
+function toggle(open){nav.classList.toggle('open',open);menu.setAttribute('aria-expanded',open)}
+menu.onclick=()=>toggle(!nav.classList.contains('open'));
+document.addEventListener('click',e=>{if(!menu.contains(e.target))toggle(false)});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&nav.classList.contains('open')){toggle(false);menu.focus()}});
+const sections=all('main section,footer'),steps=all('.steps article'),icons=all('.drawing g'),entries=all('.reveal'),links=all('nav a[href^="#"]');
+let busy=false;
+function paint(){
+busy=false;
+const y=scrollY,h=innerHeight,small=innerWidth<=760,move=!motion.matches;
+$('header').classList.toggle('solid',y>35);
+$('#progress').style.transform='scaleX('+clamp(y/(document.documentElement.scrollHeight-h))+')';
+
+animatePage(y,h,move);const area=sections.filter(s=>s.getBoundingClientRect().top<h*.36).pop();
+links.forEach(a=>a.classList.toggle('active',a.hash==='#'+area?.id));
+for(const el of entries){
+const p=move?clamp((h-el.getBoundingClientRect().top)/(h*.17)):1;
+el.style.opacity=.42+.58*p;el.style.transform='translateY('+14*(1-p)+'px)';
+}
+if(!steps.length)return;
+const markers=steps.map(a=>a.offsetTop+(matchMedia('(max-width:760px)').matches?37:a.offsetHeight/2+7));
+const start=markers[0],span=markers.at(-1)-start,rail=$('.rail');
+const cursor=h*.5-$('.steps').getBoundingClientRect().top;
+rail.style.top=start+'px';rail.style.height=span+'px';rail.style.bottom='auto';
+$('.rail b').style.transform='scaleY('+(span?clamp((cursor-start)/span):1)+')';
+const active=markers.reduce((best,v,i)=>v<=cursor?i:best,0);
+icons.forEach((el,i)=>el.classList.toggle('show',i===Number(steps[active].dataset.icon)));
+steps.forEach((a,i)=>{
+a.classList.toggle('on',active===i);
+const d=move&&!small?Math.min(1,Math.abs(active-i)):0;
+a.firstElementChild.style.opacity=1-d*.42;
+a.firstElementChild.style.transform='translateX('+d*12+'px)';
+});
+}
+const hero=$('#inicio'),cards=all('.story'),lines=all('.practice,.answer');
+hero.addEventListener('pointermove',e=>{if(!motion.matches){hero.style.setProperty('--x',e.clientX+'px');hero.style.setProperty('--y',e.clientY+'px')}});
+const panes=all('.pane'),dots=all('.slideDot'),pause=$('#pause');
+const delay25=Number($('.deck').dataset.delay)||10000;
+hero.style.setProperty('--duration',delay25+'ms');
+let idx=0,clock=null,running=!motion.matches&&Number($('.deck').dataset.delay)>0,origin=null;
+let remaining25=delay25,deadline25=0;
+function schedule(){
+ if(!pause)return;
+ pause.textContent='';pause.classList.toggle('play',!running);pause.setAttribute('aria-label',running?'Pausar destaques':'Reproduzir destaques');
+ const play=running&&!document.hidden;
+ hero.classList.toggle('holding25',!play);
+ if(!play){
+  if(clock!==null){remaining25=Math.max(0,deadline25-performance.now());clearTimeout(clock);clock=null}
+  return
+ }
+ if(clock!==null)return;
+ hero.classList.add('timed');
+ deadline25=performance.now()+remaining25;
+ clock=setTimeout(()=>show(idx+1,false),remaining25)
+}
+function show(i,manual=true){
+ const next=(i+panes.length)%panes.length;
+ if(next!==idx){clearTimeout(clock);clock=null;remaining25=delay25;idx=next}
+ if(manual)running=false;
+ panes.forEach((el,n)=>{el.inert=n!==idx;el.classList.toggle('active',n===idx);dots[n]?.setAttribute('aria-pressed',n===idx)});
+ if(manual)$('#slideMessage').textContent=panes[idx].querySelector('h1,h2').textContent;
+ schedule()
+}
+if(pause){
+ dots.forEach((b,n)=>b.onclick=()=>show(n));pause.onclick=()=>{running=!running;schedule()};
+ hero.onkeydown=e=>{if(['ArrowRight','ArrowLeft'].includes(e.key)){e.preventDefault();show(idx+(e.key==='ArrowRight'?1:-1));dots[idx].focus()}};
+ hero.addEventListener('touchstart',e=>origin=e.touches[0],{passive:true});
+ hero.addEventListener('touchend',e=>{if(!origin)return;const x=e.changedTouches[0].clientX-origin.clientX,y=e.changedTouches[0].clientY-origin.clientY;if(Math.abs(x)>50&&Math.abs(x)>Math.abs(y)*1.5)show(idx+(x<0?1:-1));origin=null},{passive:true});
+ hero.addEventListener('focusin',e=>{if(e.target.closest('.pane')){running=false;schedule()}});
+ document.addEventListener('visibilitychange',schedule);
+ hero.addEventListener('touchcancel',()=>{origin=null},{passive:true});
+ motion.addEventListener('change',()=>{running=false;schedule()});
+ schedule()
+}
+const sparks=document.createElement('div');sparks.className='glints';sparks.setAttribute('aria-hidden','true');
+for(let i=0;i<25;i++){const dot=document.createElement('i'),size=1+i%3;dot.style.cssText='width:'+size+'px;height:'+size+'px;top:'+(15+i*37%90)+'%;left:'+(35+i*17%65)+'%;animation-duration:'+(9+i%10)+'s;animation-delay:-'+(i*29%15)+'s';sparks.append(dot)}
+hero.append(sparks);
+const fx=new IntersectionObserver(entries=>entries.forEach(v=>{if(v.isIntersecting){v.target.classList.add('entered');fx.unobserve(v.target)}}),{rootMargin:'0px 0px 4% 0px'});
+[...lines,...cards,...all('.shield,.notice,.intro,.names')].forEach(el=>fx.observe(el));
+for(const el of cards){
+ el.onpointermove=e=>{if(motion.matches||e.pointerType!=='mouse')return;const r=el.getBoundingClientRect();el.style.transform='perspective(1200px) rotateX('+((.5-(e.clientY-r.top)/r.height)*5)+'deg) rotateY('+(((e.clientX-r.left)/r.width-.5)*6)+'deg) translateY(-5px)'};
+ el.onpointerleave=()=>el.style.transform='';
+}
+function animatePage(y,h,move){
+ hero.style.setProperty('--depth',(move?Math.min(y,h)*(innerWidth<761?.055:.17):0)+'px');
+}
+const verify=$('#verify'),request=$('#request');
+function digits(value){if(!/^\+?[\d ()-]+$/.test(value.trim()))return '';let s=value.replace(/\D/g,'');if(s.length>11&&s.startsWith('55'))s=s.slice(2);return /^[1-9]\d{9,10}$/.test(s)?s:''}
+if(verify){
+verify.onsubmit=e=>{
+ e.preventDefault();const n=digits($('#verify input').value),out=$('#verify output'),known=['{{fixed}}','{{whats}}',...'{{extra}}'.split(',')].includes(n);
+ out.style.color=known?'#145436':'#943727';out.textContent=!n?'Confira o DDD e o número informado.':known?'Número cadastrado. Confirme qualquer pedido de pagamento em uma nova ligação.':'Número não reconhecido. Não faça pagamentos nem envie dados. Entre em contato pelos canais oficiais.';
+};
+$('#verify input').oninput=()=>$('#verify output').textContent='';
+}
+function kind(){const report=request.elements.kind.value==='Contato suspeito';$('#subject').style.display=report?'none':'block';$('#suspect').style.display=report?'block':'none';request.elements.suspect.required=report}
+request.elements.kind.onchange=kind;
+if($('#report'))$('#report').onclick=()=>{request.elements.kind.value='Contato suspeito';kind();request.elements.suspect.value=digits($('#verify input').value)};
+request.onsubmit=async e=>{
+ e.preventDefault();const out=$('#request output'),button=$('#request button'),v=Object.fromEntries(new FormData(request));
+ if(!digits(v.phone)||!v.name.trim()||(v.kind==='Contato suspeito'&&!digits(v.suspect))){out.textContent='Verifique o nome e os telefones com DDD.';return}
+ v.channel=request.dataset.channel||'Formulário';v.test=new URLSearchParams(location.search).has('teste');button.disabled=true;out.textContent='Enviando…';
+ try{await window.tracking24;const res=await fetch('/api/contact',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(v)});if(!res.ok)throw Error();out.textContent='Recebemos seu pedido. A equipe retornará durante o horário de atendimento. Aguarde a confirmação antes de comparecer.';request.reset();delete request.dataset.channel;kind()}catch{out.textContent='Não foi possível enviar. Tente novamente ou ligue para o escritório.'}finally{button.disabled=false}
+}
+
+function update(){if(!busy){busy=true;requestAnimationFrame(paint)}}
+addEventListener('scroll',update,{passive:true});addEventListener('resize',update);motion.addEventListener('change',update);new ResizeObserver(update).observe(document.body);paint();
+</script>

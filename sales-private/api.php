@@ -1,0 +1,257 @@
+<?php
+function library21(){
+ $rows=dbq('SELECT id AS `key`,title,collection,stamp,archived,size FROM sa_files ORDER BY stamp DESC')->fetchAll();
+ foreach($rows as &$r)$r['archived']=(bool)$r['archived'];return $rows;
+}
+function publicFile($key){
+ $s=state();$c=$s['home'];
+ if($c['noticeImage']===$key&&in_array('notice',explode(',',$c['slides']),true))return true;
+ foreach($s as $id=>$p)if($id!=='home'&&online($p)){
+ if($p['art']===$key||str_contains($p['body']??'','[[imagem:'.$key.'|'))return true;
+ foreach($p['blocks']??[] as $b)if($b['on']&&($b['image']??'')===$key)return true;
+ }
+ return false;
+}
+function text21($s,$max=500){return is_string($s)&&trim($s)!==''&&mb_strlen($s)<=$max;}
+function cover21($k){
+ return in_array($k,['justica','arcos','folhas','escudo'],true)||(is_string($k)&&preg_match('/^foto-[0-9a-f]{32}$/D',$k)&&one('SELECT id FROM sa_files WHERE id=?',$k));
+}
+function phone21($s){$n=preg_replace('/\D/','',$s);if(strlen($n)>11&&str_starts_with($n,'55'))$n=substr($n,2);return preg_match('/^[1-9]\d{9,10}$/D',$n)?$n:'';}
+function safe21($id,$d,$s,$v){
+ global $seed,$owner,$path;
+ check(validItem($id)&&is_array($d));
+ foreach(['seoTitle'=>110,'seoDescription'=>240] as $k=>$max)check(is_string($d[$k]??'')&&mb_strlen($d[$k]??'')<=$max);
+ if($id==='home'){
+ check($owner,'Acesso restrito.',403);
+ $original=$s['home'];$out=[];
+ foreach(['seoNotice26','seoNoticeOn26'] as $setting)$d[$setting]??=$original[$setting]??$seed['state']['home'][$setting];
+ check(in_array($d['seoNoticeOn26'],['yes','no'],true)&&text21($d['seoNotice26'],800),'Confira o aviso do blog.');
+ 
+ foreach($seed['state']['home'] as $k=>$x)if($k!=='rev'){
+ check(text21($d[$k]??null,['layout'=>180000,'menu17'=>60000,'logo'=>290000][$k]??1800),'Confira o campo '.$k);
+ $out[$k]=trim($d[$k]);
+ }
+ check(preg_match('/^\d{2}9\d{8}$/D',$out['whats'])&&preg_match('/^\d{10}$/D',$out['fixed'])&&preg_match('/^(?:Nenhum|\d{10,11}(?:,\d{10,11})*)$/D',$out['extra']),'Confira os telefones.');
+ foreach(['whats','fixed','extra'] as $k)if($path==='/api/admin/save'&&$original[$k]!==$out[$k])check(($v['confirmChannels']??'')===$out['whats'].'|'.$out['fixed'].'|'.$out['extra'],'Confirme os canais oficiais.',403);
+ check(preg_match('/^#[a-f0-9]{6}$/iD',$out['stripColor'])&&cover21($out['noticeImage']));
+ check($out['logo']==='default'||preg_match('~^data:image/png;base64,iVBORw0KGgo[A-Za-z0-9+/]+=*$~D',$out['logo']));
+ $brand=json_decode($out['brand17'],true);$menu=json_decode($out['menu17'],true);$layout=json_decode($out['layout'],true);
+ check(is_array($brand)&&is_array($menu)&&is_array($layout)&&count($layout)<=60);
+ foreach(['ink','gold','paper'] as $k)check(preg_match('/^#[a-f0-9]{6}$/iD',$brand[$k]??''));
+ check(isset($seed['typefaces'][$brand['head']],$seed['typefaces'][$brand['body']]));
+ $lum=function($hex){$v=0;foreach([.2126,.7152,.0722] as $i=>$weight){$c=hexdec(substr($hex,1+2*$i,2))/255;$v+=$weight*($c<=.04045?$c/12.92:(($c+.055)/1.055)**2.4);}return $v;};
+ $ink=$lum($brand['ink']);$gold=$lum($brand['gold']);
+ check($ink<=.105&&$lum($brand['paper'])>=.75&&$gold>=.3&&($gold+.05)/($ink+.05)>=4.5,'Contraste insuficiente.');
+ foreach(json_decode($seed['state']['home']['menu17'],true) as $k=>$val)check(isset($menu[$k])&&gettype($val)===gettype($menu[$k]));
+ $validLink=fn($k)=>is_string($k)&&preg_match('~^(?:#[a-z0-9-]+|/|/(?:buscar|noticias|privacidade)|/(?:paginas|noticias|atuacao)/[a-z0-9-]{1,95}|telefone|whatsapp)$~D',$k);
+ check($validLink($menu['destination'])&&count($menu['links'])<=12&&count($menu['bottom'])<=24);
+ foreach(array_merge($menu['links'],$menu['bottom']) as $link){
+ check(is_array($link)&&is_array($link['children']??[])&&count($link['children']??[])<=20);
+ foreach(array_merge([$link],$link['children']??[]) as $l)check(text21($l['label']??null,45)&&is_bool($l['on']??null)&&$validLink($l['url']??null),'Confira os links do menu.');
+ }
+ $ids=[];foreach($layout as $b){
+ $key=$b['id']??'';check(!isset($ids[$key])&&(isset($seed['blockNames'][$key])||preg_match('/^bloco-[a-f0-9]{16}$/D',$key))&&is_bool($b['on']??null));$ids[$key]=true;
+ if(in_array($key,['noticias','paginas']))check(is_array($b['keys']??null)&&is_bool($b['auto']??null)&&is_int($b['limit']??null)&&$b['limit']>=1&&$b['limit']<=12);
+ if(in_array($key,['areas','duvidas','atendimento','escritorio','seguranca']))check(is_array($b['items']??null)&&count($b['items'])<=100);
+ $seen=[];foreach($b['items']??[] as $t){
+ check(text21($t['body']??'',6000));
+ if($key==='areas'){
+ check(is_string($t['alert26']??'')&&mb_strlen($t['alert26']??'')<=600,'Use até 600 caracteres no aviso da área.');
+ $pairs=$t['faqs25']??[];
+ check(is_array($pairs)&&array_is_list($pairs)&&count($pairs)<=12);
+ foreach($pairs as $pair)check(text21($pair['q']??null,180)&&text21($pair['a']??null,1000),'Confira as perguntas e respostas da área.');
+ check(text21($t['title']??'')&&text21($t['guide']??'',4000)&&preg_match('/^[a-z0-9-]{1,95}$/D',$t['slug']??'')&&!isset($seen[$t['slug']]));$seen[$t['slug']]=true;}
+ }
+ }
+ check(!array_diff_key($seed['blockNames'],$ids)&&in_array($out['interval'],['0','7','10','15','20'],true));
+ return $out;
+ }
+ $page=str_starts_with($id,'page-');
+ check($owner||in_array($d['status']??'',['Rascunho','Em revisão'],true)&&(!isset($s[$id])||in_array($s[$id]['status'],['Rascunho','Em revisão'],true)),'Acesso restrito.',403);
+ check(($d['slug']??'')===substr($id,5)&&text21($d['title']??'')&&text21($d['summary']??'')&&cover21($d['art']??null),'Confira título, resumo, endereço e capa.');
+ check(in_array($d['status']??'',['Rascunho','Em revisão','Agendado','Publicado','Arquivado'],true)&&is_string($d['date']??null)&&preg_match('/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d+)?Z$/D',$d['date'])&&strtotime($d['date'])!==false,'Confira a data e a situação.');
+ $out=array_intersect_key($d,array_flip(['title','summary','category','slug','date','body','status','art','seoTitle','seoDescription']));
+ if(!$page){
+ $tags=$d['tags24']??'';
+ check(is_string($tags)&&mb_strlen($tags)<=180,'Use até 180 caracteres nas etiquetas.');
+ $names=array_values(array_unique(array_filter(array_map('trim',explode(',',$tags)),'strlen')));
+ check(count($names)<=6,'Use até seis etiquetas.');
+ foreach($names as $tag)check(mb_strlen($tag)<=35,'Use até 35 caracteres por etiqueta.');
+ $out['tags24']=implode(', ',$names);
+ $count=0;
+ foreach(lines21($d['body']??'') as $line)if(str_starts_with($line,'[[imagem:')){
+ check(++$count<=12&&preg_match('~^\[\[imagem:([a-z0-9-]+)\|([^|\[\]]{1,180})\]\]$~uD',$line,$img)&&cover21($img[1])&&trim($img[2])!=='','Confira as imagens e descrições. Use até 12 imagens.');
+ }
+ $source=$d['source23']??'';$review=$d['review23']??'';
+ check(is_string($source)&&($source===''||(strlen($source)<=500&&filter_var($source,FILTER_VALIDATE_URL)&&preg_match('~^https://(?:[a-z0-9-]+\.)+(?:gov|jus|leg)\.br(?:/|$)~i',$source))),'Use um link HTTPS oficial gov.br, jus.br ou leg.br.');
+ check(is_string($review)&&($review===''||(preg_match('/^\d{4}-\d{2}-\d{2}$/D',$review)&&date('Y-m-d',strtotime($review)?:0)===$review&&$review<=date('Y-m-d'))),'Confira a data da revisão.');
+ $out['source23']=$source;$out['review23']=$review;
+ foreach(['author','reviewer'] as $credit){
+ $name=$d[$credit.'26']??'';$reg=$d[$credit.'Oab26']??'';
+ check(is_string($name)&&mb_strlen($name)<=110&&is_string($reg)&&strlen($reg)<=30,'Confira os créditos da matéria.');
+ $name=trim($name);$reg=strtoupper(trim($reg));
+ check(($name===''&&$reg==='')||($name!==''&&preg_match('~^(AC|AL|AP|AM|BA|CE|DF|ES|GO|MA|MT|MS|MG|PA|PB|PR|PE|PI|RJ|RN|RS|RO|RR|SC|SP|SE|TO) [0-9][0-9.]{0,12}(-?[A-Z])?$~D',$reg)),'Informe nome e inscrição juntos. Exemplo de formato SP 123456.');
+ $out[$credit.'26']=$name;$out[$credit.'Oab26']=$reg;
+ }
+ if($out['reviewer26']!==''&&in_array($d['status'],['Publicado','Agendado'],true))check($review!=='','Informe a data da revisão antes de publicar.');
+ if($path==='/api/admin/save'&&in_array($d['status'],['Publicado','Agendado'],true)&&($out['author26']!==''||$out['reviewer26']!==''))check($owner&&($v['creditsConfirmed']??false)===true,'Confirme os créditos antes de publicar.',403);
+ }
+ if($page){
+ check(in_array($d['footer']??'',['yes','no'],true));$out['footer']=$d['footer'];$out['category']='Página';
+ if(isset($d['blocks'])){
+ check(is_array($d['blocks'])&&count($d['blocks'])<=60);$parts=[];$devices=[];
+ foreach($d['blocks'] as $b){
+ check(isset($seed['componentTypes'][$b['type']])&&is_bool($b['on'])&&in_array($b['device'],['all','desktop','mobile'],true)&&in_array($b['motion'],['still','rise','fade'],true));
+ $fields=array_slice($seed['componentTypes'][$b['type']],1);
+ check(!array_diff(array_keys($b),array_merge($fields,['type','on','device','motion'])));
+ foreach($fields as $k)check(text21($b[$k]??null,in_array($k,['body','second'])?24000:500),'Confira o bloco da página.');
+ if(isset($b['image']))check(cover21($b['image']));
+ if(isset($b['target']))check(isset($seed['destinations'][$b['target']])||preg_match('~^/(?:paginas|noticias|atuacao)/[a-z0-9-]{1,95}$~D',$b['target']));
+ if($b['on']&&$b['type']!=='divider'){$devices[$b['device']]=1;foreach(['title','body','second','alt'] as $k)if(isset($b[$k]))$parts[]=$b[$k];}
+ }
+ check(isset($devices['all'])||isset($devices['mobile'],$devices['desktop']),'Adicione conteúdo para celular e computador.');
+ $out['body']=implode("\n",$parts);$out['blocks']=$d['blocks'];
+ }
+ }else{
+ check(in_array($d['category']??'',$seed['categories'],true),'Selecione a categoria.');
+ if(in_array($d['status'],['Publicado','Agendado']))check(trim(preg_replace('/^\h*(?:## |\[\[imagem:).*$/m','',$d['body']??''))!=='','Inclua o texto da matéria.');
+ }
+ check(text21($out['body']??'',24000),'Confira o conteúdo.');return $out;
+}
+if($path==='/importar'){require BASE.'import.php';exit;}
+if(preg_match('~^/media/(foto-[a-f0-9]{32})\.webp$~D',$path,$m)){
+ $key=$m[1];check($owner||$role==='editor'||publicFile($key),'Imagem indisponível.',404);
+ $f=one('SELECT mime,content FROM sa_files WHERE id=?',$key);check($f,'Imagem indisponível.',404);header('Content-Type: '.$f['mime']);exit($f['content']);
+}
+$op=substr($path,10);
+if($path!=='/api/contact'){
+ check(str_starts_with($path,'/api/admin')&&$user,'Acesso restrito.',403);
+ check($owner||in_array($op,$role==='editor'?['','/save','/preview','/media','/history']:['','/inbox'],true),'Acesso restrito.',403);
+}else check($post,'Método inválido.',405);
+if($op==='/checklist'){
+ check($owner,'Acesso restrito.',403);
+ $items=json_decode(file_get_contents(BASE.'checklist.json'),true,64,JSON_THROW_ON_ERROR);
+ if($post){
+ check(str_starts_with($_SERVER['CONTENT_TYPE']??'','application/json'));
+ $data=json_decode(file_get_contents('php://input',false,null,0,300),true);
+ $id=$data['item']??'';check(is_string($id)&&isset($items[$id])&&is_bool($data['checked']??null));
+ $db->beginTransaction();
+ if($data['checked'])dbq('INSERT IGNORE INTO sa_checks VALUES(?,?,?)',$id,stamp(),$user['email']);
+ else dbq('DELETE FROM sa_checks WHERE item=?',$id);
+ eventLog($data['checked']?'Requisito conferido':'Conferência reaberta',$id);$db->commit();
+ }
+ $checked=[];foreach(dbq('SELECT * FROM sa_checks') as $row)if(isset($items[$row['item']]))$checked[$row['item']]=$row;
+ respond(['items'=>$items,'checked'=>(object)$checked]);
+}
+if(!$post){
+ if($op==='/overview'){
+ $since=date('Y-m-d',strtotime('-29 days'));$days=[];$paths=[];
+ foreach(dbq('SELECT * FROM sa_views WHERE day>=? ORDER BY day',$since) as $r){
+ $days[$r['day']]=($days[$r['day']]??0)+$r['total'];$paths[$r['path']]=($paths[$r['path']]??0)+$r['total'];
+ }
+ arsort($paths);$pairs=[];foreach(array_slice($paths,0,10,true) as $k=>$n)$pairs[]=[$k,$n];
+ respond(['campaigns'=>dbq('SELECT * FROM sa_campaigns WHERE day>=? ORDER BY day DESC',date('Y-m-d',strtotime('-59 days')))->fetchAll(),'actions'=>dbq('SELECT day,path,kind,total FROM sa_actions WHERE day>=? ORDER BY day DESC',$since)->fetchAll(),'days'=>(object)$days,'paths'=>$pairs,'today'=>date('Y-m-d'),'since'=>$since,'mail'=>!!$cfg['notify'],'staging'=>!$live,'team'=>dbq("SELECT code,email,role,stamp,last_login FROM sa_users WHERE role<>'owner' ORDER BY email")->fetchAll(),'events'=>dbq('SELECT stamp,actor,action,target FROM sa_activity ORDER BY id DESC LIMIT 100')->fetchAll()]);
+ }
+ if($op==='/edits')respond(dbq('SELECT seq,item,stamp FROM sa_revisions ORDER BY seq DESC LIMIT 30')->fetchAll());
+ $s=state();
+ if($op==='/history'){
+ $k=$_GET['item']??'home';check($owner||in_array($s[$k]['status']??'',['Rascunho','Em revisão'],true),'Acesso restrito.',403);
+ if($owner)respond(dbq('SELECT r.seq,r.stamp,r.data,u.email AS savedBy FROM sa_revisions r LEFT JOIN sa_users u ON u.code=r.actor WHERE r.item=? ORDER BY r.seq DESC LIMIT 30',$k)->fetchAll());
+ respond(dbq('SELECT seq,stamp,data FROM sa_revisions WHERE item=? ORDER BY seq DESC LIMIT 30',$k)->fetchAll());
+ }
+ check($op==='','Rota indisponível.',404);
+ $out=$owner?$s:['home'=>['logo'=>$s['home']['logo']]];
+ if($role==='editor')foreach($s as $id=>$p)if(in_array($p['status']??'',['Rascunho','Em revisão'],true))$out[$id]=$p;
+ respond(['agents'=>$role==='editor'?[]:dbq("SELECT code,email FROM sa_users WHERE pass IS NOT NULL AND role IN ('owner','reserve','lawyer','service') ORDER BY email")->fetchAll(),'role'=>$owner?'owner':$role,'primary'=>$role==='owner','code'=>$user['code'],'state'=>$out,'categories'=>$seed['categories'],'library'=>in_array($role,['service','lawyer'])?[]:library21(),'inbox'=>$role==='editor'?[]:dbq('SELECT * FROM sa_inbox ORDER BY stamp DESC')->fetchAll()]+($owner?['info22'=>($live?'Domínio oficial':'Homologação · indexação bloqueada').' · '.(empty($cfg['privacy_email'])?'Canal de privacidade por telefone':'E-mail de privacidade configurado').' · '.(empty($cfg['retention_days'])?'Prazo de retenção pendente':((int)$cfg['retention_days']).' dias após a conclusão').' · '.(empty($cfg['purge_enabled'])?'Exclusão automática desativada':'Exclusão habilitada via tarefa agendada').' · '.(empty($cfg['backup_dir'])?'Backup automático sem configuração':'Última cópia automática registrada em '.(one("SELECT stamp FROM sa_activity WHERE action='Backup automático verificado' ORDER BY id DESC LIMIT 1")['stamp']??'nenhuma execução')),'services'=>array_keys(areas21($s['home'])),'blockNames'=>$seed['blockNames'],'defaults'=>$seed['state']['home']]:[]));
+}
+if($op==='/media'){
+ $name=trim($_GET['nome']??'');$raw=file_get_contents('php://input',false,null,0,1250001);
+ check(text21($name,90)&&strlen($raw)<=1250000);$info=@getimagesizefromstring($raw);
+ check($info&&in_array($info['mime'],['image/jpeg','image/webp'],true)&&$info[0]===1440&&$info[1]===720,'Confira a imagem de 1440 × 720.');
+ $key='foto-'.uid();$stamp=stamp();$size=strlen($raw);
+ dbq('INSERT INTO sa_files VALUES(?,?,?,?,0,?,?,?)',$key,$name,'',$stamp,$info['mime'],$size,$raw);
+ eventLog('Imagem adicionada',$key);respond(['key'=>$key,'title'=>$name,'stamp'=>$stamp,'size'=>$size]);
+}
+check(str_starts_with($_SERVER['CONTENT_TYPE']??'','application/json'),'Use JSON.',415);
+$raw=file_get_contents('php://input',false,null,0,900001);
+check(strlen($raw)<=900000&&is_array($v=json_decode($raw,true,128)));
+$now=stamp();
+if($path==='/api/contact'){
+ check(empty($v['website'])&&text21($v['name']??'',60)&&in_array($v['kind']??'',['Orientação previdenciária','Consulta online','Consulta presencial','Contato suspeito'],true));
+ $phone=phone21($v['phone']??'');$subject=$v['kind']==='Contato suspeito'?phone21($v['suspect']??''):($v['subject']??'');
+ check($phone&&($v['kind']==='Contato suspeito'?$subject:in_array($subject,['Manhã','Tarde','Sem preferência'],true)),'Confira o telefone e o assunto.');
+ limitHits('form'.$_SERVER['REMOTE_ADDR'],30,3600);limitHits('phone'.$phone,5,3600);
+ $channel=$v['channel']??'Formulário';$reply=$v['reply']??'Sem preferência';
+ check(in_array($channel,['Formulário','Guia de atendimento'],true)&&in_array($reply,['Sem preferência','WhatsApp','Ligação'],true));
+ $campaign=empty($v['test'])?campaign24($_COOKIE['sa_origin24']??null):null;
+ $db->beginTransaction();
+ dbq('INSERT INTO sa_inbox(id,kind,name,phone,subject,stamp,status,channel,reply,campaign) VALUES(?,?,?,?,?,?,?,?,?,?)',uid(),$v['kind'],trim($v['name']),$phone,$subject,$now,'Novo',$channel,$reply,$campaign);
+ if($campaign)dbq('INSERT INTO sa_campaigns(day,campaign,requests) VALUES(?,?,1) ON DUPLICATE KEY UPDATE requests=requests+1',date('Y-m-d'),$campaign);
+ $db->commit();
+ if(measure23()&&empty($v['test']))try{action23('/','Pedido enviado');}catch(Throwable $err){error_log('Sales: estatística indisponível');}
+ if(filter_var($cfg['notify'],FILTER_VALIDATE_EMAIL)){
+ $ok=false;try{$ok=@mail($cfg['notify'],'Novo contato no site','Entre no painel para conferir o novo pedido.');}catch(Throwable $e){}
+ eventLog($ok?'Alerta enviado ao servidor de e-mail':'Falha ao enviar alerta');
+ }
+ respond(['ok'=>true]);
+}
+$db->beginTransaction();
+function done21($msg,$target='',$extra=[]){global $db;eventLog($msg,$target);$db->commit();respond(['ok'=>true]+$extra);}
+if($op==='/staff'){
+ $email=strtolower(trim($v['email']??''));$r=$v['role']??'';
+ check(filter_var($email,FILTER_VALIDATE_EMAIL)&&strlen($email)<=190&&$email!==strtolower($cfg['admin'])&&in_array($r,['editor','service','lawyer','reserve','remove'],true));
+ $row=one('SELECT * FROM sa_users WHERE email=? FOR UPDATE',$email);
+ if($r==='reserve'||($row['role']??'')==='reserve'){
+ check($role==='owner'&&$email!==$user['email'],'Somente o titular gerencia o acesso de emergência.',403);
+ $principal=one('SELECT * FROM sa_users WHERE code=? FOR UPDATE',$user['code']);
+ $step=otp22($principal,$v['otp']??'');check($step,'Confirme com um código novo do autenticador.',403);
+ dbq('UPDATE sa_users SET last_step=? WHERE code=?',$step,$user['code']);
+ if($r==='reserve')check(!one("SELECT code FROM sa_users WHERE role='reserve' FOR UPDATE"),'Já existe um administrador de emergência.',409);
+ }
+ if(!$row){
+ check(empty($v['previous'])&&$r!=='remove','Atualize a equipe.',409);
+ $token=bin2hex(random_bytes(24));dbq('INSERT INTO sa_users(code,email,role,stamp,invite,expires) VALUES(?,?,?,?,?,?)',uid(),$email,$r,$now,hash('sha256',$token),time()+86400);
+ done21('Convite gerado',$email,['invite'=>$token]);
+ }
+ check($row['role']!=='owner'&&$row['code']===($v['code']??'')&&$row['role']===($v['previous']??''),'Atualize a equipe.',409);
+ dbq('DELETE FROM sa_sessions WHERE account=?',$row['code']);
+ if($r==='remove')dbq('DELETE FROM sa_users WHERE email=?',$email);
+ else dbq('UPDATE sa_users SET role=?,stamp=?,generation=generation+1 WHERE email=?',$r,$now,$email);
+ done21($r==='remove'?'Acesso revogado':'Perfil atualizado',$email);
+}
+if($op==='/inbox'){
+ $row=one('SELECT * FROM sa_inbox WHERE id=? FOR UPDATE',$v['id']);
+ check($row&&(int)$row['revision']===($v['revision']??null),'Pedido alterado. Atualize a lista antes de salvar.',409);
+ if(isset($v['memo'])){
+ $memo=$v['memo'];$who=$v['assigned']??'';$when=$v['followup']??'';
+ check(is_string($memo)&&mb_strlen($memo)<=900&&is_string($who)&&is_string($when));
+ check(!$who||one("SELECT code FROM sa_users WHERE code=? AND pass IS NOT NULL AND role IN ('owner','reserve','service','lawyer')",$who),'Escolha um responsável ativo.');
+ check($when===''||(preg_match('/^20[0-9]{2}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}$/D',$when)&&date('Y-m-d\TH:i',strtotime($when)?:0)===$when),'Confira a data e o horário.');
+ dbq('UPDATE sa_inbox SET assigned=?,memo=?,followup=?,revision=revision+1 WHERE id=?',$who?:null,trim($memo),$when?str_replace('T',' ',$when).':00':null,$v['id']);
+ done21('Acompanhamento atualizado',$v['id']);
+ }
+ if(($v['remove']??false)===true){check($owner,'Acesso restrito.',403);$q=dbq('DELETE FROM sa_inbox WHERE id=?',$v['id']);}
+ else{check(in_array($v['status']??'',['Novo','Em atendimento','Concluído'],true));$q=dbq('UPDATE sa_inbox SET status=?,closed_at=?,revision=revision+1 WHERE id=? AND status=?',$v['status'],$v['status']==='Concluído'?time():null,$v['id'],$v['previous']??'');}
+ check($q->rowCount(),'Atualize o pedido.',409);done21('Pedido atualizado');
+}
+if($op==='/media-info'){
+ check(text21($v['title']??'',90)&&is_string($v['collection'])&&mb_strlen($v['collection'])<=45&&is_bool($v['archived'])&&one('SELECT id FROM sa_files WHERE id=?',$v['key']));
+ dbq('UPDATE sa_files SET title=?,collection=?,archived=? WHERE id=?',trim($v['title']),trim($v['collection']),(int)$v['archived'],$v['key']);done21('Biblioteca atualizada',$v['key']);
+}
+$s=state();
+if($op==='/backup'){
+ $rows=dbq('SELECT seq,item,data,stamp,previous FROM sa_revisions ORDER BY seq')->fetchAll();
+ foreach($rows as &$r)$r['data']=json_decode($r['data'],true);
+ $copy=['version'=>1,'stamp'=>$now,'state'=>$s,'library'=>library21(),'revisions'=>$rows];
+ if(($v['personal']??false)===true)$copy['inbox']=dbq('SELECT * FROM sa_inbox ORDER BY stamp DESC')->fetchAll();
+ eventLog('Cópia de segurança');$db->commit();respond($copy);
+}
+check(in_array($op,['/save','/preview'],true),'Rota indisponível.',404);
+$id=$v['item']??'';$data=$v['data']??null;$clean=safe21($id,$data,$s,$v);
+if($op==='/preview'){$db->rollBack();$s[$id]=$clean;renderSite($s,'/',$id);}
+$rev=$data['rev']??null;
+check(($s[$id]['rev']??0)===$rev,'Outra versão foi salva. Atualize o painel.',409);
+try{dbq('INSERT INTO sa_revisions(item,data,stamp,actor,previous) VALUES(?,?,?,?,?)',$id,encode($clean),$now,$user['code'],$rev);}
+catch(PDOException $e){if($e->getCode()==='23000')respond(['error'=>'Versão desatualizada.'],409);throw $e;}
+if(str_starts_with($id,'post-')&&in_array($clean['status'],['Publicado','Agendado'],true))eventLog('Publicação aprovada',$id.' · versão '.$db->lastInsertId());
+done21('Conteúdo salvo',$id);
