@@ -152,6 +152,7 @@ if(!$post){
  arsort($paths);$pairs=[];foreach(array_slice($paths,0,10,true) as $k=>$n)$pairs[]=[$k,$n];
  respond(['campaigns'=>dbq('SELECT * FROM sa_campaigns WHERE day>=? ORDER BY day DESC',date('Y-m-d',strtotime('-59 days')))->fetchAll(),'actions'=>dbq('SELECT day,path,kind,total FROM sa_actions WHERE day>=? ORDER BY day DESC',$since)->fetchAll(),'days'=>(object)$days,'paths'=>$pairs,'today'=>date('Y-m-d'),'since'=>$since,'mail'=>!!$cfg['notify'],'staging'=>!$live,'team'=>dbq("SELECT code,email,role,stamp,last_login FROM sa_users WHERE role<>'owner' ORDER BY email")->fetchAll(),'events'=>dbq('SELECT stamp,actor,action,target FROM sa_activity ORDER BY id DESC LIMIT 100')->fetchAll()]);
  }
+ if($op==='/saude'){check($owner,'Acesso restrito.',403);respond(health28());}
  if($op==='/edits')respond(dbq('SELECT seq,item,stamp FROM sa_revisions ORDER BY seq DESC LIMIT 30')->fetchAll());
  $s=state();
  if($op==='/history'){
@@ -190,14 +191,18 @@ if($path==='/api/contact'){
  $db->commit();
  if(measure23()&&empty($v['test']))try{action23('/','Pedido enviado');}catch(Throwable $err){error_log('Sales: estatística indisponível');}
  if(filter_var($cfg['notify'],FILTER_VALIDATE_EMAIL)){
- $ok=false;
- $from=filter_var($cfg['mail_from']??'',FILTER_VALIDATE_EMAIL)?$cfg['mail_from']:'';
- $headers="MIME-Version: 1.0\r\nContent-Type: text/plain; charset=UTF-8\r\nContent-Transfer-Encoding: 8bit\r\nX-Auto-Response-Suppress: All";
- if($from)$headers.="\r\nFrom: =?UTF-8?B?".base64_encode('Sales & Associados')."?= <$from>";
- try{$ok=@mail($cfg['notify'],'=?UTF-8?B?'.base64_encode('Novo contato no site').'?=','Entre no painel para conferir o novo pedido.',$headers,$from?'-f'.$from:'');}catch(Throwable $e){}
+ $ok=alertMail28('Novo contato no site','Entre no painel para conferir o novo pedido.');
  eventLog($ok?'Alerta enviado ao servidor de e-mail':'Falha ao enviar alerta');
  }
  respond(['ok'=>true]);
+}
+if($op==='/saude-email'){
+ check($owner,'Acesso restrito.',403);
+ limitHits('saude-email'.$user['code'],5,3600);
+ check(filter_var($cfg['notify']??'',FILTER_VALIDATE_EMAIL),'Defina notify em config.php antes de testar.');
+ $ok=alertMail28('Teste de alerta do painel','Este é um teste do painel Sales & Associados. Nenhum pedido foi criado. Se você recebeu, o servidor aceitou e entregou a mensagem.');
+ eventLog($ok?'Teste de e-mail aceito pelo servidor':'Teste de e-mail falhou');
+ respond(['ok'=>$ok,'message'=>$ok?'O servidor aceitou o envio. Confira a caixa de entrada e o spam em alguns minutos.':'O servidor recusou o envio. Confira notify, mail_from e o suporte da hospedagem.']);
 }
 $db->beginTransaction();
 function done21($msg,$target='',$extra=[]){global $db;eventLog($msg,$target);$db->commit();respond(['ok'=>true]+$extra);}

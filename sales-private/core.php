@@ -21,6 +21,56 @@ function secretOpen($stored){
  if($plain===false)throw new RuntimeException('Segredo do autenticador ilegível. Confira secret_key.');
  return $plain;
 }
+const APP_VERSION='28.2';
+const EXPECTED_SCHEMA='28.1';
+function alertMail28($subject,$text){
+ global $cfg;
+ if(!filter_var($cfg['notify']??'',FILTER_VALIDATE_EMAIL))return false;
+ $from=filter_var($cfg['mail_from']??'',FILTER_VALIDATE_EMAIL)?$cfg['mail_from']:'';
+ $headers="MIME-Version: 1.0\r\nContent-Type: text/plain; charset=UTF-8\r\nContent-Transfer-Encoding: 8bit\r\nX-Auto-Response-Suppress: All";
+ if($from)$headers.="\r\nFrom: =?UTF-8?B?".base64_encode('Sales & Associados')."?= <$from>";
+ try{return @mail($cfg['notify'],'=?UTF-8?B?'.base64_encode($subject).'?=',$text,$headers,$from?'-f'.$from:'');}catch(Throwable $e){return false;}
+}
+function bytes28($v){$v=trim((string)$v);if($v===''||$v==='-1')return PHP_INT_MAX;$n=(float)$v;return (int)match(strtolower(substr($v,-1))){'g'=>$n*1073741824,'m'=>$n*1048576,'k'=>$n*1024,default=>$n};}
+function br28($stamp){$t=strtotime((string)$stamp);return $t?date('d/m/Y H:i',$t):'';}
+function ago28($stamp){
+ if(!$stamp)return null;$t=strtotime($stamp);if(!$t)return null;$h=(time()-$t)/3600;
+ return $h<1?'há menos de 1 hora':($h<48?'há '.floor($h).' h':'há '.floor($h/24).' dias');
+}
+function health28(){
+ global $cfg,$live;
+ $c=[];$add=function($id,$label,$status,$detail)use(&$c){$c[]=['id'=>$id,'label'=>$label,'status'=>$status,'detail'=>$detail];};
+ $ver=['app'=>APP_VERSION,'commit'=>null,'sent'=>null];
+ $vf=BASE.'VERSAO.txt';
+ if(is_file($vf)){foreach(file($vf,FILE_IGNORE_NEW_LINES) as $l){if(str_starts_with($l,'commit='))$ver['commit']=substr(preg_replace('/[^0-9a-f]/','',substr($l,7)),0,7);if(str_starts_with($l,'enviado='))$ver['sent']=substr($l,8,20);}}
+ $add('version','Versão do sistema','info','V'.APP_VERSION.($ver['commit']?' · commit '.$ver['commit']:' · instalada manualmente (sem VERSAO.txt)').($ver['sent']?' · enviada em '.br28($ver['sent']):''));
+ try{$schema=one("SELECT v FROM sa_meta WHERE k='schema'")['v']??null;}catch(Throwable $e){$schema=null;}
+ $add('schema','Banco de dados',$schema===null?'warn':(version_compare($schema,EXPECTED_SCHEMA,'<')?'warn':'ok'),$schema===null?'Versão do esquema não registrada. Aplique a migração indicada em INSTALACAO/LEIA-ME.':(version_compare($schema,EXPECTED_SCHEMA,'<')?'Esquema '.$schema.', o código espera '.EXPECTED_SCHEMA.'. Há migração pendente: faça um dbbackup e execute o SQL de atualização.':'Esquema '.$schema.' em dia.'));
+ $add('php','PHP',version_compare(PHP_VERSION,'8.2.0','>=')?'ok':'warn','Versão '.PHP_VERSION.(version_compare(PHP_VERSION,'8.2.0','>=')?'':' (o mínimo é 8.2)'));
+ $missing=array_values(array_filter(['pdo_mysql','mbstring','openssl','zlib','session','fileinfo'],fn($x)=>!extension_loaded($x)));
+ $add('ext','Extensões do PHP',$missing?'warn':'ok',$missing?'Faltam: '.implode(', ',$missing):'pdo_mysql, mbstring, openssl, zlib e session ativas.');
+ $mem=bytes28(ini_get('memory_limit'));$post=bytes28(ini_get('post_max_size'));$up=bytes28(ini_get('upload_max_filesize'));
+ $lim=$mem>=128*1048576&&$post>=2*1048576&&$up>=2*1048576;
+ $add('limits','Limites do servidor',$lim?'ok':'warn','memory_limit '.ini_get('memory_limit').' · post_max_size '.ini_get('post_max_size').' · upload_max_filesize '.ini_get('upload_max_filesize').' · max_execution_time '.ini_get('max_execution_time').'s'.($lim?'':' (recomendado: 128M, 2M e 2M ou mais)'));
+ $https=in_array(strtolower($_SERVER['HTTPS']??''),['on','1'],true);
+ $add('https','HTTPS',$https?'ok':'warn',$https?'Conexão segura.':'Esta requisição não chegou por HTTPS.');
+ $add('mode','Modo do site',$live?'info':'ok',$live?'Domínio oficial (live ativo).':'Homologação: indexação bloqueada e estatísticas desligadas.');
+ $notify=filter_var($cfg['notify']??'',FILTER_VALIDATE_EMAIL);$from=filter_var($cfg['mail_from']??'',FILTER_VALIDATE_EMAIL);
+ $add('mail','Alerta de novos pedidos por e-mail',$notify?($from?'ok':'warn'):'warn',!$notify?'Desativado: defina notify em config.php.':($from?'Ativo para '.preg_replace('/^[^@]{1,2}\K[^@]*/','***',(string)$notify).', remetente '.$from.'. Use o botão de teste para conferir a entrega.':'Ativo, mas sem mail_from: tende a cair no spam.'));
+ $bk=['Backup automático verificado'=>'Backup de conteúdo','Backup do banco verificado'=>'Backup do banco'];
+ $dirOk=!empty($cfg['backup_dir'])&&is_dir($cfg['backup_dir'])&&!empty($cfg['backup_key_file'])&&is_file($cfg['backup_key_file']);
+ foreach($bk as $action=>$label){
+  $st=one('SELECT stamp FROM sa_activity WHERE action=? ORDER BY id DESC LIMIT 1',$action)['stamp']??null;
+  $age=$st?(time()-strtotime($st))/3600:null;
+  $add($action==='Backup do banco verificado'?'dbbackup':'backup',$label,$st?($age<=36?'ok':'warn'):'warn',$st?'Última execução verificada '.ago28($st).' ('.br28($st).').'.($age>36?' Confira o cron.':''):($dirOk?'Pasta e chave configuradas, mas nenhuma execução registrada.':'Sem execução registrada. Configure backup_dir e backup_key_file e agende o cron.'));
+ }
+ $days=(int)($cfg['retention_days']??0);
+ $add('retention','Retenção de pedidos',$days>0?'ok':'warn',$days>0?$days.' dias após a conclusão; exclusão '.(($cfg['purge_enabled']??false)===true?'habilitada pela rotina agendada.':'desativada.'):'Prazo ainda não definido pelo escritório (nada é excluído).');
+ $add('secrets','Chaves do servidor',(strlen((string)($cfg['secret_key']??''))>=32)?'ok':'warn',(strlen((string)($cfg['secret_key']??''))>=32?'secret_key presente. Mantenha uma cópia fora da hospedagem.':'secret_key ausente: os autenticadores ficam sem cifra no banco.'));
+ $flag=BASE.'MANUTENCAO';
+ $add('maint','Atualização em andamento',is_file($flag)&&filemtime($flag)>time()-600?'warn':'ok',is_file($flag)&&filemtime($flag)>time()-600?'Há uma atualização em curso; o site mostra aviso de manutenção.':'Nenhuma.');
+ return ['version'=>$ver,'checks'=>$c,'generated'=>stamp()];
+}
 function stamp(){return gmdate('Y-m-d\TH:i:s\Z');}
 function uid(){return bin2hex(random_bytes(16));}
 function eventLog($action,$target=''){global $user;dbq('INSERT INTO sa_activity(stamp,actor,action,target) VALUES(?,?,?,?)',stamp(),$user['email']??'Sistema',$action,$target);}

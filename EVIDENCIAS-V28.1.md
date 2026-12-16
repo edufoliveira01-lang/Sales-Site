@@ -27,5 +27,8 @@ Ambiente local. Backup verificado e restauração em banco novo: 12 de 13 tabela
 ## HostGator (relatado pelo responsável, 16/12/2026)
 Subdomínio de teste `dev` com pasta própria, PHP 8.3 (ea-php83), banco MySQL novo e usuário dedicado. Instalador concluído na primeira tentativa, pasta privada fora das raízes públicas e instalador removido. Páginas públicas, painel, pedido fictício, perfis, publicação agendada, backup `.sales` e alerta por e-mail funcionaram. O alerta chegou **na caixa de spam**; foi acrescentado `mail_from` e, segundo o responsável, o ajuste funcionou. Observações: não há captura de tela de cada item, os resultados são declarações do responsável, e a entrega por e-mail pode variar com o provedor de destino (SPF/DKIM do domínio não foram alterados nesta etapa).
 
+## V28.2 · Saúde do sistema (local)
+Titular acessa a leitura (13 verificações); editor, atendimento e anônimo recebem 403 na leitura e no teste de e-mail. Teste de e-mail: servidor aceita (sendmail simulado `/bin/true`) e recusa (`/bin/false`), o limite de 5 por hora responde 429 e nada vai para a caixa de pedidos. Chromium a 390 e 320 px: 13 linhas, sem rolagem horizontal e sem erro de JavaScript. Não testado: a tela na HostGator e o e-mail real.
+
 ## Não testado
 Cron e `dbbackup` na HostGator, restauração do banco em outra conta, aparelhos físicos, desempenho, acessibilidade assistiva, TLS real, redirecionamento www, restauração do banco em outra conta, o formulário do instalador em navegador real (recebeu a mesma correção de cabeçalho, mas só foi exercitado por script HTTP), layout em celular, Firefox e Safari.
