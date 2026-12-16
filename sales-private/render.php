@@ -3,22 +3,43 @@ function areas21($c){
  $out=[];foreach(json_decode($c['layout'],true) as $b)if($b['id']==='areas')foreach($b['items'] as $t)if($t['on'])$out[$t['slug']]=$t;return $out;
 }
 function lines21($v){return array_values(array_filter(array_map('trim',explode("\n",$v)),'strlen'));}
-function inline21($s){return preg_replace(['/\*\*([^*]+)\*\*/','/\*([^*]+)\*/'],['<strong>$1</strong>','<em>$1</em>'],esc($s));}
+function inline21($s){
+ // Links só com https, mailto, tel ou caminho interno. O restante fica como texto.
+ $keep=[];
+ $h=preg_replace_callback('/\[([^\[\]\n]{1,200})\]\((https:\/\/[^\s()<>"]{4,500}|mailto:[^\s()<>"]{3,200}|tel:\+?[0-9]{8,15}|\/[A-Za-z0-9\/_\-#?=&;.%]{0,300})\)/u',function($m)use(&$keep){
+  $ext=str_starts_with($m[2],'https:');$n=count($keep);
+  $keep[]='<a href="'.$m[2].'"'.($ext?' target="_blank" rel="noopener noreferrer"':'').'>';$keep[]='</a>';
+  return "\x01".$n."\x02".$m[1]."\x01".($n+1)."\x02";
+ },esc(str_replace(["\x01","\x02"],'',$s)));
+ $h=preg_replace(['/\*\*([^*]+)\*\*/','/\*([^*]+)\*/','/__([^_]+)__/','/~~([^~]+)~~/','/==([^=]+)==/'],['<strong>$1</strong>','<em>$1</em>','<u>$1</u>','<s>$1</s>','<mark>$1</mark>'],$h);
+ return preg_replace_callback('/\x01(\d+)\x02/',fn($m)=>$keep[(int)$m[1]]??'',$h);
+}
+function align28($line){
+ if(preg_match('/^\{([crj])\}(.*)$/su',$line,$m))return [['c'=>'center','r'=>'right','j'=>'justify'][$m[1]],ltrim($m[2])];
+ return ['',$line];
+}
 function sources24($k,$small=false){
  if(!in_array($k,['justica','arcos','escudo','folhas'],true))return '';
  return 'srcset="/media/'.$k.'-480.webp 480w, /media/'.$k.'-840.webp 840w, /media/'.$k.'.webp '.($k==='justica'?1774:1024).'w" sizes="'.($small?'(max-width:700px) 100vw, 520px':'100vw').'" ';
 }
 function rich21($s,$article=false){
- $r='';$list=false;foreach(lines21($s) as $i=>$line){
- $li=str_starts_with($line,'- ');if($li!==$list)$r.=$li?'<ul>':'</ul>';$list=$li;
- if($article&&preg_match('~^\[\[imagem:([a-z0-9-]+)\|([^|\[\]]{1,180})\]\]$~uD',$line,$im)){
- $r.='<figure class="photo24"><img loading="lazy" decoding="async" '.sources24($im[1]).'src="/media/'.esc($im[1]).'.webp" alt="'.esc($im[2]).'"></figure>';continue;
- }
- if($li)$r.='<li>'.inline21(substr($line,2)).'</li>';
- elseif(str_starts_with($line,'## '))$r.='<h2 id="part'.$i.'">'.inline21(substr($line,3)).'</h2>';
- elseif(str_starts_with($line,'> '))$r.='<blockquote>'.inline21(substr($line,2)).'</blockquote>';
- else $r.='<p>'.inline21($line).'</p>';
- }return $r.($list?'</ul>':'');
+ $r='';$list='';foreach(lines21($s) as $i=>$line){
+  [$al,$line]=align28($line);
+  $type=str_starts_with($line,'- ')?'ul':(preg_match('/^\d{1,2}\. /',$line)?'ol':'');
+  if($type!==$list)$r.=($list?'</'.$list.'>':'').($type?'<'.$type.'>':'');$list=$type;
+  $cls=$al?' class="ta28-'.$al.'"':'';
+  if($article&&preg_match('~^\[\[imagem:([a-z0-9-]+)\|([^|\[\]]{1,180})\]\]$~uD',$line,$im)){
+   $r.='<figure class="photo24"><img loading="lazy" decoding="async" '.sources24($im[1]).'src="/media/'.esc($im[1]).'.webp" alt="'.esc($im[2]).'"></figure>';continue;
+  }
+  if($type==='ul')$r.='<li>'.inline21(substr($line,2)).'</li>';
+  elseif($type==='ol')$r.='<li>'.inline21(preg_replace('/^\d{1,2}\. /','',$line)).'</li>';
+  elseif($line==='---')$r.='<hr>';
+  elseif(str_starts_with($line,'### '))$r.='<h3'.$cls.'>'.inline21(substr($line,4)).'</h3>';
+  elseif(str_starts_with($line,'## '))$r.='<h2'.$cls.' id="part'.$i.'">'.inline21(substr($line,3)).'</h2>';
+  elseif(str_starts_with($line,'> '))$r.='<blockquote'.$cls.'>'.inline21(substr($line,2)).'</blockquote>';
+  elseif(str_starts_with($line,'!! '))$r.='<div class="call28'.($al?' ta28-'.$al:'').'" role="note">'.inline21(substr($line,3)).'</div>';
+  else $r.='<p'.$cls.'>'.inline21($line).'</p>';
+ }return $r.($list?'</'.$list.'>':'');
 }
 function short21($s,$n){return mb_strlen($s)<=$n?$s:preg_replace('/\s+\S*$/u','',mb_substr($s,0,$n-1)).'…';}
 function minutes21($p){return max(1,ceil(preg_match_all('/[\pL\pN]+/u',$p['body'])/200));}
@@ -111,7 +132,7 @@ function reading21($p,$posts,$c,$article){
  $links='';$body='';$related='';
  if(isset($p['blocks']))foreach($p['blocks'] as $b)$body.=component21($b,$c);
  else{
- foreach(lines21($p['body']) as $i=>$line)if(str_starts_with($line,'## '))$links.='<a href="#part'.$i.'">'.inline21(substr($line,3)).'</a>';
+ foreach(lines21($p['body']) as $i=>$line){$line=align28($line)[1];if(str_starts_with($line,'## '))$links.='<a href="#part'.$i.'">'.inline21(substr($line,3)).'</a>';}
  $body=rich21($p['body'],$article);
  }
  $tag=$article?esc($p['category']):'<a href="/">Sales &amp; Associados</a>';

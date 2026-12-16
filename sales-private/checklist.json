@@ -46,7 +46,7 @@
     "pages": "9",
     "status": "Implementado",
     "title": "Edição de matérias",
-    "action": "Abra Editor visual, insira texto e imagem com descrição, reordene e confira em Ler formatado."
+    "action": "Abra Editor visual, insira texto e imagem com descrição, reordene e confira em Ler formatado. V28.3: barra de formatação completa (títulos, listas, alinhamento, links, aviso, divisor, desfazer), com testes locais."
   },
   "V18-02": {
     "version": "V18",
