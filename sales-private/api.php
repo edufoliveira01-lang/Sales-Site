@@ -33,6 +33,7 @@ function safe21($id,$d,$s,$v){
  }
  check(preg_match('/^\d{2}9\d{8}$/D',$out['whats'])&&preg_match('/^\d{10}$/D',$out['fixed'])&&preg_match('/^(?:Nenhum|\d{10,11}(?:,\d{10,11})*)$/D',$out['extra']),'Confira os telefones.');
  foreach(['whats','fixed','extra'] as $k)if($path==='/api/admin/save'&&$original[$k]!==$out[$k])check(($v['confirmChannels']??'')===$out['whats'].'|'.$out['fixed'].'|'.$out['extra'],'Confirme os canais oficiais.',403);
+ if($path==='/api/admin/save'&&($original['whats']!==$out['whats']||$original['fixed']!==$out['fixed']||$original['extra']!==$out['extra']))eventLog('Canais oficiais alterados','home');
  check(preg_match('/^#[a-f0-9]{6}$/iD',$out['stripColor'])&&cover21($out['noticeImage']));
  check($out['logo']==='default'||preg_match('~^data:image/png;base64,iVBORw0KGgo[A-Za-z0-9+/]+=*$~D',$out['logo']));
  $brand=json_decode($out['brand17'],true);$menu=json_decode($out['menu17'],true);$layout=json_decode($out['layout'],true);

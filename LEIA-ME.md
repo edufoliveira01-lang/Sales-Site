@@ -100,7 +100,7 @@ No site, o verificador de número aplica máscara enquanto o visitante digita e 
 
 ## Revisor vinculado a conta (V29.5)
 
-Ao publicar ou agendar uma matéria com revisão, escolha em **Conta do revisor** uma conta ativa de titular, administrador de emergência ou advogado; sem isso a publicação é recusada. O servidor guarda a aprovação da versão exata: se o conteúdo mudar depois, o crédito de revisão deixa de aparecer no site até nova confirmação ao publicar. Teste: `tests/editorial29.test.js`.
+Ao publicar ou agendar uma matéria com revisão, escolha em **Conta do revisor** uma conta ativa de titular, administrador de emergência ou advogado; sem isso a publicação é recusada. O servidor guarda a aprovação da versão exata: se o conteúdo mudar depois, o crédito de revisão deixa de aparecer no site até nova confirmação ao publicar. Troca de WhatsApp, fixo ou outros canais exige confirmação com os números novos e fica registrada em Atividades. Testes: `tests/editorial29.test.js`, `tests/canais29.test.js` e `tests/acessibilidade29.test.js` (painel em 320, 390 e 430 px).
 
 ## Medição no ambiente de teste (V29.2.1)
 

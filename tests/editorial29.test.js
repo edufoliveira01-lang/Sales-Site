@@ -11,7 +11,9 @@ await p.goto(BASE+'/login');await p.fill('[name=email]',EMAIL);await p.fill('[na
 const call=(u,b)=>p.evaluate(async([u,b])=>{const r=await fetch('/api/admin'+u,b?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)}:{});return {s:r.status,j:await r.json().catch(()=>({}))}},[u,b]);
 const rv=await call('/reviewers');ok('lista de revisores elegíveis inclui contas ativas de titular/advogado',rv.s===200&&rv.j.items.length>=1&&rv.j.items.every(u=>['owner','reserve','lawyer'].includes(u.role)));
 const owner=rv.j.items.find(u=>u.role==='owner');
-const slug='teste-editorial-29',id='post-'+slug;
+// Opcional: LAWYER_CODE (advogado com conta ativa), PENDING_CODE (advogado convidado sem senha) e SERVICE_CODE (atendimento)
+const LAW=process.env.LAWYER_CODE,PEND=process.env.PENDING_CODE,SERV=process.env.SERVICE_CODE;
+const slug='teste-editorial-29-'+Date.now().toString(36),id='post-'+slug;
 const base={title:'Teste editorial 29',summary:'Resumo do teste editorial.',category:'Notícias',slug,date:new Date().toISOString().replace(/\.\d+Z$/,'Z'),body:'## Título\n\nTexto da matéria de teste.',status:'Rascunho',art:'',footer:'no',rev:0,author26:'',authorOab26:'',reviewer26:'',reviewerOab26:'',review23:'',source23:'',tags24:'',seoTitle:'',seoDescription:''};
 const st=await call('');const cat=(st.j.state&&Object.values(st.j.state).find(x=>x&&x.art))||{};base.art=cat.art||'cover-1';
 const today=new Date().toISOString().slice(0,10);
@@ -26,9 +28,15 @@ r=await call('/save',{item:id,data:withRev({status:'Publicado',rev,reviewerAccou
 r=await call('/save',{item:id,data:withRev({status:'Publicado',rev,reviewerAccount29:owner.code}),creditsConfirmed:true});ok('conta ativa + confirmação: publica',r.s===200);
 const saved=(await call('')).j.state[id];
 ok('aprovação da versão exata gravada no servidor',/^[a-f0-9]{64}$/.test(saved.approval29||'')&&saved.reviewerAccount29===owner.code);
+if(LAW){ok('advogado com conta ativa aparece na lista de revisores',rv.j.items.some(u=>u.code===LAW));
+ let cur=(await call('')).j.state[id];r=await call('/save',{item:id,data:{...cur,reviewerAccount29:LAW},creditsConfirmed:true});ok('advogado com conta ativa pode ser o revisor',r.s===200)}
+if(PEND){ok('advogado convidado sem senha não aparece na lista',!rv.j.items.some(u=>u.code===PEND));
+ let cur=(await call('')).j.state[id];r=await call('/save',{item:id,data:{...cur,reviewerAccount29:PEND},creditsConfirmed:true});ok('conta pendente (sem senha) não aprova (403)',r.s===403)}
+if(SERV){ok('perfil de atendimento não aparece na lista',!rv.j.items.some(u=>u.code===SERV));
+ let cur=(await call('')).j.state[id];r=await call('/save',{item:id,data:{...cur,reviewerAccount29:SERV},creditsConfirmed:true});ok('perfil de atendimento não aprova (403)',r.s===403)}
 const pub=await (await br.newContext({ignoreHTTPSErrors:true})).newPage();
 await pub.goto(BASE+'/noticias/'+slug);ok('página pública mostra o crédito de revisão da versão aprovada',/Revisão/.test(await pub.textContent('body'))&&/Revisor Fictício/.test(await pub.textContent('body')));
 // remover o revisor despublicado e voltar a rascunho para limpar
-rev=saved.rev;r=await call('/save',{item:id,data:{...saved,status:'Lixeira',rev}});ok('limpeza: envia o teste para a lixeira',r.s===200);
+if(process.env.KEEP){console.log('SLUG='+slug)}else{const fin=(await call('')).j.state[id];r=await call('/save',{item:id,data:{...fin,status:'Lixeira'}});ok('limpeza: envia o teste para a lixeira',r.s===200)}
 console.log(R.join('\n'));console.log(R.filter(x=>x.startsWith('FALHOU')).length+' falha(s) de '+R.length);
 await br.close();process.exit(R.some(x=>x.startsWith('FALHOU'))?1:0)})();
