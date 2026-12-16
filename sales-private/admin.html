@@ -1155,7 +1155,8 @@ function resumeCopy(id){
 }
 $('a[href*="signout"]').addEventListener('click',e=>{
  if((dirty||copies().length)&&!confirm('Sair e apagar as cópias temporárias desta aba?')){e.preventDefault();return}
- dirty=false;storeCopies([])
+ e.preventDefault();dirty=false;storeCopies([]);
+ fetch('/signout',{method:'POST'}).catch(()=>{}).finally(()=>{location.href='/login'})
 });
 
 function cover(k,opts){return choose(k,'Imagem de capa',allCovers(current[k]),current[k])+btn('Enviar nova imagem','pick','mediaButton')+'<img class="thumb" alt="Capa selecionada" src="'+mediaURL19(current[k])+'">'}

@@ -1,0 +1,46 @@
+# Sales & Associados - regras do Apache (V28.1)
+# O instalador acrescenta este bloco ao final de um .htaccess existente.
+Options -Indexes -MultiViews
+DirectoryIndex index.php
+ServerSignature Off
+
+<IfModule mod_rewrite.c>
+RewriteEngine On
+
+# 1. HTTPS obrigatório
+RewriteCond %{HTTPS} !=on
+RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
+
+# 2. Domínio canônico (somente produção). Descomente UM bloco após a decisão
+#    do escritório e ajuste origin em config.php para o mesmo endereço.
+# www -> sem www:
+# RewriteCond %{HTTP_HOST} ^www\.saleseassociados\.com\.br$ [NC]
+# RewriteRule ^ https://saleseassociados.com.br%{REQUEST_URI} [L,R=301]
+# sem www -> www:
+# RewriteCond %{HTTP_HOST} ^saleseassociados\.com\.br$ [NC]
+# RewriteRule ^ https://www.saleseassociados.com.br%{REQUEST_URI} [L,R=301]
+
+# 3. Nunca expõe arquivos ocultos, de código, banco, cópias ou documentação
+RewriteRule (^|/)\.(?!well-known/) - [F,L]
+RewriteRule \.(sales|sql|json|md|bak|old|orig|log|ini|in|py|inc)$ - [F,L,NC]
+
+# 4. Tudo que não for arquivo real vai ao controlador
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME} !-d
+RewriteRule ^ index.php [L]
+</IfModule>
+
+# A mídia inicial é estática e versionada pelo nome. As páginas e a mídia
+# enviada passam pelo PHP e mantêm Cache-Control próprio.
+<IfModule mod_headers.c>
+Header always set Strict-Transport-Security "max-age=15552000" env=HTTPS
+Header always set Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=()"
+<FilesMatch "\.webp$">
+Header set X-Content-Type-Options "nosniff"
+Header set Cache-Control "public, max-age=2592000"
+</FilesMatch>
+</IfModule>
+
+<IfModule mod_deflate.c>
+AddOutputFilterByType DEFLATE text/html text/css application/javascript application/json application/xml image/svg+xml
+</IfModule>

@@ -1,0 +1,5 @@
+dist/
+sales-private/config.php
+sales-private/migracao.sales
+*.sales
+CHAVE.txt

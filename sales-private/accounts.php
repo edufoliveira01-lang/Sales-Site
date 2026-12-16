@@ -18,7 +18,7 @@ function session22($code){
 function otp22($r,$provided){
  if(!is_string($provided)||!preg_match('/^\d{6}$/D',$provided))return 0;
  $step=intdiv(time(),30);
- foreach([$step-1,$step,$step+1] as $n)if($n>($r['last_step']??0)&&hash_equals(totp($r['secret'],$n),$provided))return $n;
+ foreach([$step-1,$step,$step+1] as $n)if($n>($r['last_step']??0)&&hash_equals(totp(secretOpen($r['secret']),$n),$provided))return $n;
  return 0;
 }
 function accountView22($title,$content){

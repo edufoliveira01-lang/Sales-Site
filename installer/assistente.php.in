@@ -4,7 +4,7 @@ ini_set('display_errors','0');
 header('Content-Type: text/html; charset=utf-8');
 header('Cache-Control: private, no-store');
 header('X-Robots-Tag: noindex, nofollow');
-header('Referrer-Policy: no-referrer');
+header('Referrer-Policy: same-origin');
 header("Content-Security-Policy: default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'");
 function h($v){return htmlspecialchars($v,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8');}
 function stop28($s,$code=403){http_response_code($code);exit(h($s));}
@@ -12,6 +12,7 @@ function field($name){return is_string($_POST[$name]??null)?$_POST[$name]:'';}
 class Notice28 extends RuntimeException {}
 function need($ok,$msg){if(!$ok)throw new Notice28($msg);}
 __TOTP__
+__SEAL__
 $host=strtolower($_SERVER['HTTP_HOST']??'');
 if(PHP_VERSION_ID<80200)stop28('Selecione PHP 8.2 ou superior no cPanel.');
 if(!in_array(strtolower($_SERVER['HTTPS']??''),['1','on'],true))stop28('Abra o instalador com HTTPS.');
@@ -38,9 +39,11 @@ if($post&&field('action')==='start'){
   $active=true;
  }else{$error='Confira a chave do arquivo CHAVE.txt deste pacote.';}
 }
+$GLOBALS['made28']=[];
 function put28($path,$bytes,$mode){
  $f=fopen($path,'xb');
  need($f,'O destino já existe ou está protegido.');
+ $GLOBALS['made28'][]=$path;
  try{need(fwrite($f,$bytes)===strlen($bytes)&&fflush($f)&&chmod($path,$mode),'Confira espaço e permissões na hospedagem.');}
  finally{fclose($f);}
 }
@@ -57,7 +60,21 @@ function env28(){
  need(!is_link($ht)&&(!file_exists($ht)||(is_readable($ht)&&is_writable($ht)&&!preg_match('/^\s*(RewriteRule|DirectoryIndex)\b/mi',file_get_contents($ht)))),'Há regras de site ou restrições no .htaccess. Use uma pasta nova.');
  return $private;
 }
+function undo28($htSize){
+ // Remove somente o que este instalador criou. O banco nunca é alterado aqui.
+ foreach(array_reverse($GLOBALS['made28']) as $x)if(is_file($x)&&!is_link($x))@unlink($x);
+ foreach(array_reverse($GLOBALS['dirs28']) as $d)if(is_dir($d)&&!is_link($d))@rmdir($d);
+ $ht=__DIR__.'/.htaccess';
+ if($htSize===0&&is_file($ht))@unlink($ht);
+ elseif($htSize>0&&is_file($ht))@file_put_contents($ht,substr(file_get_contents($ht),0,$htSize),LOCK_EX);
+}
+$GLOBALS['dirs28']=[];
 function install28($origin,$secret){
+ $htSize=-1;
+ try{return run28($origin,$secret,$htSize);}
+ catch(Throwable $e){undo28($htSize);throw $e;}
+}
+function run28($origin,$secret,&$htSize){
  $lock=fopen(__FILE__,'rb');
  need($lock&&flock($lock,LOCK_EX|LOCK_NB),'Instalação em andamento. Aguarde.');
  $private=env28();
@@ -79,19 +96,23 @@ function install28($origin,$secret){
  need($db->query('SELECT @@max_allowed_packet')->fetchColumn()>=2097152,'Solicite max_allowed_packet de pelo menos 2 MB.');
  umask(0077);
  need(mkdir($private,0700),'Não foi possível reservar a pasta privada.');
+ $GLOBALS['dirs28'][]=$private;
  foreach($files as $path=>$data)if(str_starts_with($path,'sales-private/'))put28($private.'/'.basename($path),base64_decode($data,true),0600);
  $cfg=require $private.'/config.example.php';
  $cfg=array_replace($cfg,compact('origin','dsn','user'));
- $cfg['password']=$pass;$cfg['admin']=$email;$cfg['public_dir']=__DIR__;
+ $cfg['password']=$pass;$cfg['admin']=$email;$cfg['public_dir']=__DIR__;$cfg['secret_key']=bin2hex(random_bytes(32));
+ $GLOBALS['cfg']=$cfg;
  put28($private.'/config.php',"<?php\nreturn ".var_export($cfg,true).";\n",0600);
  foreach(explode(';',file_get_contents($private.'/schema.sql')) as $sql)if(trim($sql)!=='')$db->exec($sql);
  $stmt=$db->prepare("INSERT INTO sa_users(code,email,role,stamp,pass,secret,last_step) VALUES(?,?,'owner',?,?,?,?)");
- $stmt->execute([bin2hex(random_bytes(16)),$email,gmdate('Y-m-d\TH:i:s\Z'),password_hash($pw,PASSWORD_DEFAULT),$secret,$valid]);
+ $stmt->execute([bin2hex(random_bytes(16)),$email,gmdate('Y-m-d\TH:i:s\Z'),password_hash($pw,PASSWORD_DEFAULT),secretSeal($secret),$valid]);
  umask(0022);
  need(mkdir(__DIR__.'/media',0755),'Confira a pasta de mídia.');
+ $GLOBALS['dirs28'][]=__DIR__.'/media';
  foreach($files as $path=>$data)if(str_starts_with($path,'public_html/media/'))put28(__DIR__.'/media/'.basename($path),base64_decode($data,true),0644);
  $ht=__DIR__.'/.htaccess';
  if(file_exists($ht))put28($private.'/htaccess.original',file_get_contents($ht),0600);
+ $htSize=file_exists($ht)?filesize($ht):0;
  $rules="\n".base64_decode($files['public_html/.htaccess']);
  need(file_put_contents($ht,$rules,FILE_APPEND|LOCK_EX)===strlen($rules),'Não foi possível gravar as rotas.');
  $front=str_replace("dirname(__DIR__).'/sales-private/'",var_export($private.'/',true),base64_decode($files['public_html/index.php']),$replaced);
@@ -107,7 +128,7 @@ if($active){
    $removed=install28($origin,$_SESSION['secret']);$done=true;$step=3;
   }
  }catch(Notice28 $e){$error=$e->getMessage();}
- catch(Throwable $e){$error='Instalação interrompida. Preserve os arquivos e confira o guia antes de repetir. Referência interna '.(int)$e->getLine().'.';}
+ catch(Throwable $e){$error='Instalação interrompida. Os arquivos criados pelo instalador foram removidos e o banco não foi limpo: se houver tabelas parciais, use um banco novo. Confira o guia. Referência interna '.(int)$e->getLine().'.';}
 }elseif($post&&field('action')==='install')$error='Sessão expirada. Recomece com a chave do pacote.';
 ?>
 <!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">

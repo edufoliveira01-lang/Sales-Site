@@ -54,7 +54,15 @@ function backup22(){
  echo "Backup de conteúdo gravado e verificado.\n";
 }
 $op=$argv[1]??'review';
-ensure22(in_array($op,['backup','review','cleanup'],true),'Use review, backup ou cleanup.');
+ensure22(in_array($op,['backup','review','cleanup','seal','unseal'],true),'Use review, backup, cleanup, seal ou unseal.');
+if($op==='seal'||$op==='unseal'){
+ ensure22($op==='unseal'||secretKey28()!=='','Defina secret_key (32+ caracteres) em config.php.');
+ $n=0;foreach(dbq('SELECT code,secret FROM sa_users WHERE secret IS NOT NULL')->fetchAll() as $u){
+ $plain=secretOpen($u['secret']);$new=$op==='seal'?secretSeal($plain):$plain;
+ if($new!==$u['secret']){dbq('UPDATE sa_users SET secret=? WHERE code=?',$new,$u['code']);$n++;}
+ }
+ eventLog($op==='seal'?'Segredos cifrados':'Segredos decifrados',(string)$n);echo "Segredos alterados: $n\n";exit;
+}
 if($op==='backup'){backup22();exit;}
 $days=(int)($cfg['retention_days']??0);
 $where="status='Concluído' AND closed_at IS NOT NULL AND closed_at<=?";

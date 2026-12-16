@@ -1,4 +1,4 @@
-# Sales & Associados · V28
+# Sales & Associados · V28.1
 
 Projeto PHP e MySQL para hospedagem compartilhada. Comece por RELATORIO-V28.md e CLAUDE.md. Consulte INSTALACAO.md para instalar em homologação. LEIA-ME.md contém o histórico técnico até V27, a instalação manual alternativa, a manutenção e o roteiro de publicação. Não combine a instalação manual com o assistente.
 
@@ -17,6 +17,10 @@ gh repo create sales-site --private --source=. --remote=origin --push
 ```
 
 Se necessário use `gh auth login` antes do último comando. Em outra máquina, clone o repositório privado. Use uma branch por alteração e preserve a versão de referência. Não configure implantação automática em produção.
+
+## Atualizar uma V28 já instalada para a V28.1
+
+Faça backup do banco e dos arquivos. Substitua em sales-private: accounts.php, auth.php, core.php, maintenance.php, admin.html, schema.sql e config.example.php. Substitua public_html/.htaccess preservando regras próprias (a V28 original não tinha esse arquivo no repositório). Execute atualizar-V28.1.sql uma vez (é idempotente). Em config.php acrescente `'secret_key'` com 32+ caracteres aleatórios, guarde uma cópia fora da hospedagem e rode `php maintenance.php seal`. Reversão: `php maintenance.php unseal`, depois o procedimento descrito no cabeçalho do SQL. Perder a secret_key impede o login com autenticador.
 
 ## Recriar o instalador
 
