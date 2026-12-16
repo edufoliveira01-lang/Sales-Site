@@ -134,7 +134,7 @@ O pacote de código é a base de trabalho. Extraia em pasta exclusiva. README.md
 | V21-06 | 2, 3 | Confirmação de retorno | Parcial | O visitante escolhe WhatsApp, ligação ou sem preferência. O escritório ainda precisa definir o prazo de retorno. |
 | V21-07 | 8 | Caixa de entrada | Implementado | Acompanhe canal de entrada, responsável, notas, retorno e assunto no WhatsApp. O canal distingue guia e formulário, sem atribuição de campanha. |
 | V21-08 | 8 | Organização dos pedidos | Implementado | Há filtros de responsável, atrasos e pedidos sem responsável, aviso no início e cartões para celular. Conferir em aparelho físico. |
-| V21-09 | 8 | Alerta de novas solicitações | Parcial | O envio por e-mail está programado. Testar entrega no servidor. |
+| V21-09 | 8 | Alerta de novas solicitações | Parcial | O envio por e-mail está programado. Testar entrega no servidor. V28.1: alerta recebido na HostGator, inicialmente em spam; remetente configurável (mail_from). |
 | V21-10 | 7, 8 | Integrações de atendimento | Parcial | Exportação CSV e arquivo de agenda ICS disponíveis. Faltam sincronização com Google Agenda e conexão direta com Guimoo e LexSync. |
 | V21-11 | 7 | Meta Pixel e API de Conversões | Pendente | Avaliar privacidade e consentimento antes de decidir sobre a integração. |
 
@@ -152,7 +152,7 @@ O pacote de código é a base de trabalho. Extraia em pasta exclusiva. README.md
 | V22-08 | 10 | Preferências de estatísticas | Implementado | Aceitar, recusar e reabrir em Privacidade. Só a opção afirmativa permite contagem futura. |
 | V22-09 | 10 | Aviso e canal de privacidade | Parcial | Definir e-mail de atendimento, validar finalidade, acessos, prazos e redação. |
 | V22-10 | 10 | Retenção de solicitações | Parcial | A rotina existe. Aprovar prazo, simular e programar a limpeza. Não há exclusão automática por padrão. |
-| V22-11 | 10 | Cópia automática | Parcial | Agendar a rotina cifrada de conteúdo e a cópia de infraestrutura. Testar restauração fora da conta. V28.1: backup .sales gerado, verificado e restaurado via /importar em instalação limpa (ambiente local). Falta backup do banco, agendamento no cron e teste fora da conta. |
+| V22-11 | 10 | Cópia automática | Parcial | Agendar a rotina cifrada de conteúdo e a cópia de infraestrutura. Testar restauração fora da conta. V28.1: backup .sales gerado, verificado e restaurado via /importar em instalação limpa (ambiente local). Falta backup do banco, agendamento no cron e teste fora da conta. V28.1: também há dbbackup/dbrestore (banco inteiro, cifrado), testado localmente. |
 | V22-12 | 10 | Antispam e segurança operacional | Parcial | Há campo-armadilha e limites por origem e telefone. Conferir eficácia e revisar contas trimestralmente. |
 | V22-13 | 1, 2, 9 | Identificação profissional | Parcial | Nomes e inscrições podem ser informados nos artigos. Faltam validação e conteúdo institucional para o rodapé. |
 | V22-14 | 1, 2, 6 | Fotos e vídeos da equipe | Fora do escopo | Excluídos por decisão do escritório. Avaliar apenas imagens institucionais sem identificação pessoal. |
@@ -165,13 +165,13 @@ O pacote de código é a base de trabalho. Extraia em pasta exclusiva. README.md
 | V23-01 | 10 | Compatibilidade da hospedagem | Parcial | Plano compartilhado informado. Verificar extensões, reescrita, banco, memória, cron e chamadas externas. V28.1: reproduzido em Ubuntu 24.04, Apache 2.4 (mod_rewrite/headers), PHP 8.3 e MariaDB 10.11. Falta confirmar extensões, limites, cron e mail() no cPanel real. |
 | V23-02 | 10 | Backend próprio | Implementado | PHP, autenticação, banco e biblioteca implementados. Testes locais com MariaDB. |
 | V23-03 | 10 | Transferência de dados | Parcial | Importação de conteúdo e histórico disponível. Planejar separadamente usuários e pedidos necessários. |
-| V23-04 | 10 | Domínio e infraestrutura | Pendente | Validar subdomínio, HTTPS, e-mail profissional, DNS e entrega de alertas na HostGator. |
+| V23-04 | 10 | Domínio e infraestrutura | Pendente | Validar subdomínio, HTTPS, e-mail profissional, DNS e entrega de alertas na HostGator. V28.1: subdomínio, HTTPS e alerta por e-mail validados em teste na HostGator (alerta caiu em spam; mail_from ajudou). Faltam e-mail profissional, SPF/DKIM e o domínio oficial. |
 
 ### V24
 
 | Item | Pág. | Requisito | Situação | Próxima conferência ou ação |
 |---|---|---|---|---|
-| V24-01 | 10, 12 | Homologação | Parcial | Repetir fluxos de acesso, acessibilidade, desempenho, restauração e formulários no servidor real. V28.1: instalação nova, atualização, falha parcial, perfis e restauração testados localmente (EVIDENCIAS-V28.1.md). Falta o servidor real e aparelhos físicos. |
+| V24-01 | 10, 12 | Homologação | Parcial | Repetir fluxos de acesso, acessibilidade, desempenho, restauração e formulários no servidor real. V28.1: instalação nova, atualização, falha parcial, perfis e restauração testados localmente (EVIDENCIAS-V28.1.md). Falta o servidor real e aparelhos físicos. Instalação e fluxos principais repetidos na HostGator (relato do responsável). Faltam cron, restauração fora da conta, acessibilidade, desempenho e aparelhos físicos. |
 | V24-02 | 10, 12 | Publicação e reversão | Pendente | Preparar backup do site atual, ensaiar retorno, conferir DNS e obter autorização para a troca. |
 
 ### Paralelo

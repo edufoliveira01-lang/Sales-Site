@@ -21,5 +21,11 @@
 | Sair por GET não encerra a sessão; POST encerra | OK |
 | 17 falhas de login seguidas | 429 pelo limite por IP |
 
+## Backup do banco (comando `dbbackup` / `dbrestore`)
+Ambiente local. Backup verificado e restauração em banco novo: 12 de 13 tabelas com CHECKSUM idêntico (a 13ª, `sa_activity`, difere por uma linha que o próprio backup registra depois do snapshot). Imagem binária de 1,2 MB restaurada com MD5 idêntico. Arquivo adulterado, truncado e chave errada: recusados sem criar tabelas. Segunda restauração no mesmo banco: recusada. Não testado na HostGator nem no cron.
+
+## HostGator (relatado pelo responsável, 16/12/2026)
+Subdomínio de teste `dev` com pasta própria, PHP 8.3 (ea-php83), banco MySQL novo e usuário dedicado. Instalador concluído na primeira tentativa, pasta privada fora das raízes públicas e instalador removido. Páginas públicas, painel, pedido fictício, perfis, publicação agendada, backup `.sales` e alerta por e-mail funcionaram. O alerta chegou **na caixa de spam**; foi acrescentado `mail_from` e, segundo o responsável, o ajuste funcionou. Observações: não há captura de tela de cada item, os resultados são declarações do responsável, e a entrega por e-mail pode variar com o provedor de destino (SPF/DKIM do domínio não foram alterados nesta etapa).
+
 ## Não testado
-HostGator/cPanel real, entrega de `mail()`, cron, aparelhos físicos, desempenho, acessibilidade assistiva, TLS real, redirecionamento www, restauração do banco em outra conta, o formulário do instalador em navegador real (recebeu a mesma correção de cabeçalho, mas só foi exercitado por script HTTP), layout em celular, Firefox e Safari.
+Cron e `dbbackup` na HostGator, restauração do banco em outra conta, aparelhos físicos, desempenho, acessibilidade assistiva, TLS real, redirecionamento www, restauração do banco em outra conta, o formulário do instalador em navegador real (recebeu a mesma correção de cabeçalho, mas só foi exercitado por script HTTP), layout em celular, Firefox e Safari.

@@ -1,0 +1,204 @@
+# Sales & Associados · Plano de continuidade (V28.2 a V31)
+
+16 de dezembro de 2026 · Atualiza PLANO-SALES-CLAUDE.md com o estado real do repositório e da instalação na HostGator.
+
+Regras desta rodada: **não reinstalar**; preservar banco, mídia, contas, `config.php`, os dois `.htaccess` e o caminho `BASE`; manter azul-marinho e dourado, sem fotos de equipe; uma entrega por vez, com teste, evidência, migração e reversão. Cada item usa quatro estados separados: **código** (escrito), **local** (testado em Apache/MariaDB), **HostGator** (validado no subdomínio de teste) e **escritório** (aprovado). Nenhum item é dado como concluído por ter só uma parte pronta.
+
+## 1. Diagnóstico atualizado
+
+### 1.1 Onde cada coisa está
+
+| Local | Estado |
+|---|---|
+| `main` (`21e75a5`, merge do PR #1) | V28.1: `.htaccess`, instalador com desfazer, `secret_key`, sair por POST, limite de login por e-mail+IP, `Referrer-Policy: same-origin`, `sa_meta` |
+| Branch `claude/intelligent-fermi-p14x9c` (3 commits à frente da `main`) | `mail_from` no alerta, `dbbackup`/`dbrestore` cifrados, notas de validação na HostGator. **Ainda não estão na `main`** |
+| Subdomínio de teste (HostGator) | Instalado com o pacote gerado em `401c1b3`, mais `api.php` e `maintenance.php` copiados à mão da branch. **Diverge da `main`** até o PR dos 3 commits ser mesclado |
+
+O PLANO-SALES-CLAUDE.md cita `21e75a5` como base. Ele não contém `mail_from`, `dbbackup` nem o resultado do teste real. Esses pontos já foram resolvidos ou mudaram de estado (seção 1.2).
+
+### 1.2 O que o plano pedia e já mudou
+
+| Pedido do plano | Estado atual |
+|---|---|
+| A1 versão instalada | V28.1 + 2 arquivos da branch. **Não há marcador de versão visível**: nada no painel diz o que está rodando |
+| A2 PHP, banco, HTTPS, e-mail | HostGator: PHP 8.3, banco novo, HTTPS, alerta por e-mail recebido (caiu em spam; `mail_from` corrigiu, segundo o responsável). Cron, `memory_limit`, `post_max_size` não conferidos |
+| A3 restaurar em outro ambiente | Local: `.sales` e banco restaurados com checksum. HostGator: **pendente** (backup do banco ainda sem pasta, chave e cron no servidor) |
+| B alerta de pedido | Pedido grava antes do e-mail (nunca se perde). Falha só entra em Atividades. **Sem fila, sem reenvio, sem teste de falha** |
+| Segurança de login e perfis | Local: validado. Perfis editor/atendimento/advogado e navegador (Chromium) testados. HostGator: perfis testados pelo responsável |
+
+### 1.3 Lacunas confirmadas no código (o plano estava certo)
+
+| Tema | Evidência | Efeito |
+|---|---|---|
+| Origem do pedido | `api.php:191` registra sempre `action23('/','Pedido enviado')` | Impossível comparar áreas que terminam no mesmo formulário |
+| Eventos | `events.php:14` só aceita WhatsApp, Telefone, Mapa e Triagem | Não há início/conclusão de triagem, nem pedido por origem |
+| Triagem | `contact23.js`: 3 seletores (objetivo, modalidade, período) | Sem situação da decisão, sem data de ciência, sem corrigir resumo |
+| Formulário | `home.html`: botão desativa ao enviar; servidor sem idempotência (só limite de 5 por telefone/hora) | Recarregar ou repetir após erro pode duplicar pedido |
+| PDF | `contact23.js:55` usa `window.print()` | Depende do diálogo de impressão do celular |
+| Lixeira | Só arquivar/restaurar | Sem exclusão definitiva controlada |
+| Revisão editorial | `api.php:96-97` exige data e confirmação do titular, mas o nome do revisor é texto livre | Não prova que a pessoa indicada aprovou |
+| Painel | Sem aviso de "novo há mais de 24 h"; sem tela de saúde do sistema | Administrador não vê backup, alerta nem versão |
+| Pedidos e e-mail | `mail()` sem retorno de entrega | Sem como saber se falhou além do log |
+
+### 1.4 Riscos a tratar antes de crescer
+
+1. **Divergência entre repositório e servidor.** Qualquer correção nova precisa de um caminho de atualização por arquivos, com versão visível e checagem.
+2. **Chave `secret_key` e chave de backup** só existem no servidor. Cópia fora da hospedagem não confirmada.
+3. **E-mail**: SPF/DKIM do domínio não revisados (Titan gerencia o e-mail do domínio). Mexer em DNS só com autorização.
+4. **Aprovação do escritório** (textos, identificação profissional, retenção) não depende de código e trava a publicação.
+
+## 2. Sequência de versões
+
+Ordem de execução. Os blocos A a F do plano original ficam mapeados na seção 4.
+
+| Versão | Tema | Depende de |
+|---|---|---|
+| **V28.2** | Consolidação e saúde do sistema | PR dos 3 commits mesclado; acesso ao cPanel |
+| **V29.0** | Atendimento confiável (triagem, origem, alerta) | V28.2 |
+| **V29.1** | Painel autônomo e controle editorial | V29.0 (migração de esquema) |
+| **V29.2** | Conteúdo, SEO, velocidade e medição | V29.0 |
+| **V30.0** | Pronto para publicar | V29.x e aprovações do escritório |
+| **V31.0** | Central de ferramentas e integrações | Site estável após a troca |
+| **V32+** | Chat e simuladores | Decisão jurídica e piloto sem IA |
+
+### V28.2 · Consolidação e saúde do sistema (sem funcionalidade nova para o visitante)
+
+**Objetivo:** saber o que roda, recuperar o que for preciso e tornar o painel capaz de dizer isso ao administrador.
+
+Checklist
+- [ ] Mesclar os 3 commits da branch na `main` (decisão sua) e gerar `V28.2` com `APP_VERSION` em `core.php`.
+- [ ] Mostrar versão no painel (rodapé de Minha conta e na tela de saúde). Gravar `sa_meta('app','28.2')` no instalador e na migração.
+- [ ] Tela **Saúde do sistema** (somente titular): versão, PHP, extensões, `memory_limit`, `post_max_size`, e-mail de alerta (com botão **Enviar e-mail de teste**), último backup de conteúdo e do banco, retenção, sessão HTTPS. Somente leitura, sem segredos na tela.
+- [ ] Backup do banco na HostGator: pastas e chave fora da raiz pública, execução manual, cron diário, cópia baixada para fora da conta.
+- [ ] Ensaio de restauração na HostGator em **banco novo**, com `dbrestore` e login, mídia, revisão de artigo e pedido fictício.
+- [ ] Cópia da `secret_key` e da chave de backup fora da hospedagem (confirmação do responsável).
+- [ ] Atualização automática da homologação por FTPS (DEPLOY-HOMOLOGACAO.md): conta FTP limitada à pasta privada, segredos no ambiente `homologacao` com aprovação obrigatória, primeiro envio validado na HostGator e uma volta de versão ensaiada.
+- [ ] Migração de banco assistida: a tela de saúde acusa migração pendente e só aplica com confirmação do titular, depois de um `dbbackup` (o FTP não cobre banco).
+
+Aceite
+- O painel informa a versão correta e a saúde sem alterar dados.
+- O e-mail de teste informa sucesso ou falha e não cria pedido.
+- A restauração em banco novo reproduz tabelas e login.
+- Nenhum segredo, e-mail de cliente ou caminho de chave aparece na tela ou nos logs.
+
+Testes
+- Local: unitários da tela (titular vs demais perfis), falha simulada do `mail()`, backup com disco cheio.
+- HostGator: cron real, e-mail de teste, restauração.
+- Mobile: tela de saúde legível em 320 a 430 px.
+
+Migração e reversão: `atualizar-V28.2.sql` só acrescenta chave em `sa_meta` (idempotente). Reversão: restaurar arquivos da V28.1; a chave extra é inerte.
+
+### V29.0 · Atendimento confiável
+
+**Objetivo:** o visitante chega à orientação certa, pede retorno uma vez e a equipe recebe e acompanha.
+
+Checklist
+- [ ] **Triagem ampliada**: manter objetivo, modalidade e período; acrescentar situação (primeiro pedido, negativa, suspensão, outra, não sei) e, em negativa/suspensão, data de ciência opcional com "Não sei". Rejeitar data futura. Máximo de cinco perguntas, progresso, Voltar, Corrigir.
+- [ ] **Resumo editável antes de sair**, copiar resumo, WhatsApp só por ação do visitante, mensagem curta e genérica. Nada de data, relato ou identificação em URL, campanha ou ferramenta de análise.
+- [ ] **Origem preservada**: coluna `origin` no pedido com a rota validada (`/`, área, matéria). Esquema versionado.
+- [ ] **Eventos separados**: triagem iniciada, concluída, clique (WhatsApp, telefone, mapa) e pedido gravado, cada um uma vez por fluxo.
+- [ ] **Idempotência**: token gerado no navegador por pedido; servidor ignora repetição do mesmo token.
+- [ ] **Alerta com fila e reenvio**: pedido grava primeiro; resultado do envio vira estado (`enviado`, `falhou`, `sem e-mail`); botão **Reenviar alerta** por pedido; nunca duplica pedido.
+- [ ] **Prazo de retorno** editável no painel e exibido ao visitante só quando aprovado; sem prometer dia útil automático.
+- [ ] **Painel mobile**: marcação de "novo há mais de 24 h", contador de filtros ativos, botão Limpar, lista priorizada em telas pequenas.
+- [ ] Confirmar o WhatsApp (13) 99705-2730 em todos os botões, rodapé, dados estruturados e verificador.
+
+Aceite (do plano, resumido)
+- Primeiro pedido, negativa sem data, suspensão com data, data futura (recusada), retorno sem WhatsApp, clique duplo, recarga após erro e alerta indisponível: **um** pedido, com origem correta, sem perder o contato.
+- Perfil de edição não vê a caixa de atendimento.
+- Em celular de 320 px, a triagem funciona sem rolagem horizontal e com teclado numérico no telefone.
+
+Testes
+- Local: Playwright em 320, 360, 390, 430, 768 e 1280 px; dados fictícios; HTTP direto para duplicidade e data futura; falha simulada de e-mail.
+- HostGator: pedido fictício, alerta, reenvio, painel no celular real.
+- Segurança: nenhum dado do formulário em URL ou nos eventos.
+
+Migração e reversão: `atualizar-V29.0.sql` com `ALTER TABLE ... ADD` e tabela de tokens, idempotente, sem `DELIMITER`. Reversão: restaurar arquivos e deixar as colunas novas inertes; descartar só com backup.
+
+### V29.1 · Painel autônomo e controle editorial
+
+**Objetivo:** a equipe edita o dia a dia sem desenvolvedor e sem acidentes.
+
+Checklist
+- [ ] **Lixeira** separada de Arquivados: enviar, restaurar, excluir definitivamente (só titular, com confirmação e histórico). Restaurar exige URL livre.
+- [ ] **Revisor vinculado a uma conta** ativa com perfil adequado; revisão aprovada refere-se à versão exata; alteração relevante exige nova revisão.
+- [ ] **Destaque fixo ou carrossel** pelo painel; **faixa antifraude** independente dos slides; pausa e tempo preservados ao rolar.
+- [ ] **Troca de números oficiais** com confirmação do titular, conferida em botões, rodapé, dados estruturados e verificador.
+- [ ] **Ajuda no painel** em linguagem simples (primeiros passos, o que cada perfil pode fazer, como recuperar acesso) e avisos antes de ações irreversíveis.
+- [ ] **Identificação de homologação** discreta no painel quando `live` está desligado.
+- [ ] Acessibilidade: movimento reduzido, teclado, contraste e títulos legíveis entre 320 e 430 px.
+
+Aceite
+- Excluir definitivamente exige perfil autorizado, confirmação e deixa registro.
+- Revisor sem conta ativa não aprova; editor não publica.
+- Mudar um número oficial exige confirmação e aparece igual em todos os pontos.
+- Destaque fixo mantém o aviso antifraude visível.
+
+Testes: perfis distintos (titular, reserva, editor, atendimento, advogado), restauração de URL ocupada, tempo do slide ao rolar, navegação por teclado, 320 a 430 px.
+
+Migração e reversão: acrescenta estado `Lixeira` aos itens (dados, sem esquema) e vínculo do revisor (`reviewer26Code`), com leitura compatível dos artigos antigos. Reversão: artigos na lixeira voltam como arquivados por script.
+
+### V29.2 · Conteúdo, SEO, velocidade e medição
+
+Checklist
+- [ ] Relatório de **links quebrados** e painel de **redirecionamentos** com prevenção de ciclos.
+- [ ] **Variantes menores** para imagens enviadas, com proporção preservada.
+- [ ] **Cache do HTML público** testado com sessão, consentimento e CSP; painel e respostas privadas sempre sem cache; invalidação ao editar.
+- [ ] **PDF direto** das listas por benefício (legível no celular, com data de revisão, sem dados pessoais), mantendo a impressão.
+- [ ] **Qualificação do pedido** pela equipe (critério simples definido pelo escritório) e indicadores da tabela do plano, com "Sem dados" quando o denominador é zero.
+- [ ] Revisão por página: título, descrição, canônica, compartilhamento, descrição de imagens, autor, fonte, data, dados estruturados.
+- [ ] Mapa de URLs do site atual para as novas.
+
+Aceite: após editar, a página pública reflete a mudança em tempo previsto; nenhum cabeçalho de cache vaza conteúdo privado; PDF abre e imprime em celular; indicadores não contam equipe, testes ou recusa de métricas.
+
+Testes: Lighthouse móvel, `curl` de cabeçalhos por rota, Chromium com sessão, consentimento recusado e aceito.
+
+### V30.0 · Pronto para publicar
+
+Checklist
+- [ ] Todos os itens do bloco D do plano (acessos, restauração integral, formulário, antifraude, alertas, móvel, acessibilidade, desempenho) com evidência e responsável.
+- [ ] Textos profissionais, contatos, privacidade e retenção aprovados. Conteúdo de teste separado.
+- [ ] Inventário de páginas, mídia, usuários e pedidos; conferência de totais; 302 na homologação e 301 na produção.
+- [ ] Domínio canônico escolhido, `www` decidido, e-mail preservado, plano de volta com pedidos recebidos durante a troca.
+- [ ] Autorização expressa do titular. Só então: `live`, `origin`, Search Console.
+
+Aceite: um roteiro de troca e volta ensaiado em cópia, assinado pelo titular e pelo responsável técnico.
+
+### V31.0 e seguintes
+
+- **V31.0**: Central de ferramentas (glossário, documentos por benefício, perícias, guia de auxílio-acidente), integração piloto Guimoo, CSV/ICS mantidos, Search Console em leitura. Cada ferramenta tem página própria, revisor e processamento local no navegador.
+- **V32+**: chat de pré-atendimento e simuladores **só** com decisão jurídica, piloto sem IA e validação formal. Meta Pixel, Clarity e API de Conversões continuam desligados.
+
+## 3. Matriz de testes padrão (toda versão)
+
+| Camada | O que rodar |
+|---|---|
+| Sintaxe | `php -l` em todos os arquivos |
+| Pacote | `build.py` e `verificar.py` |
+| Instalação nova | instalador no Apache local com banco vazio |
+| Atualização | migração duas vezes, arquivos novos, login, dados preservados |
+| Falha | usuário sem privilégio, banco ocupado, arquivo adulterado |
+| Perfis | titular, reserva, editor, atendimento, advogado, anônimo |
+| Navegador | Chromium em 320, 360, 390, 430, 768 e 1280 px, sem erros JS, sem rolagem horizontal |
+| HostGator | repetir fluxos novos no subdomínio, sem ligar `live` |
+| Dispositivo real | iPhone e Android, pelo responsável, com roteiro curto |
+
+Cada entrega registra: ID, commit, ambiente, passos, esperado e observado, limitações, migração, reversão. Nada de dado pessoal ou segredo nas evidências.
+
+## 4. Mapa dos itens do anexo do plano
+
+| Versão | Itens |
+|---|---|
+| V28.2 | V23-01, V22-11, V24-01 (parte HostGator), V23-04 (e-mail) |
+| V29.0 | V21-03, V21-04, V21-05, V21-06, V21-09, V22-12, V20-02 (reaberto: origem por página) |
+| V29.1 | V17-04, V18-04, V18-06, V22-09, V22-10, V22-13, V22-15 |
+| V29.2 | V19-01 a V19-06, V20-03, Paralelo-01 |
+| V30.0 | V23-03, V24-02, V24-01 (completo) |
+| V31.0 | V20-05, V20-06, V21-10, Pós-V24-02 |
+| V32+ | V21-11, Paralelo-03, Pós-V24-01, Pós-V24-03 |
+
+V22-14 (fotos de equipe) segue fora do escopo.
+
+## 5. O que depende do escritório
+
+Textos jurídicos e prazos de retorno; identificação profissional, nomes e inscrições autorizados; critério de contato qualificado; política de retenção; e-mail de privacidade; endereço de estacionamento e acesso; decisão sobre domínio canônico; autorização para DNS e para a troca.

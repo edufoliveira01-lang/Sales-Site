@@ -1,0 +1,96 @@
+name: Homologação (FTP)
+
+# Envia o código privado ao SUBDOMÍNIO DE TESTE. Nunca o domínio oficial.
+# Só dispara em push na branch "homologacao" ou manualmente (com opção de voltar a um commit).
+on:
+  push:
+    branches: [homologacao]
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: "Commit ou tag a enviar (para voltar a uma versão anterior). Vazio = último da branch escolhida."
+        required: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: homologacao
+  cancel-in-progress: false
+
+jobs:
+  verificar:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref || github.sha }}
+          fetch-depth: 0
+      - name: Sintaxe do PHP
+        run: |
+          php -v | head -1
+          fail=0
+          for f in public_html/index.php sales-private/*.php installer/assistente.php.in; do
+            case "$f" in *.in) continue;; esac
+            php -l "$f" >/dev/null || { echo "Erro de sintaxe em $f"; fail=1; }
+          done
+          exit $fail
+      - name: Pacote do instalador íntegro
+        run: python3 installer/build.py && python3 installer/verificar.py
+      - name: Aviso sobre arquivos que o envio não cobre
+        run: |
+          before="${{ github.event.before }}"
+          if [ -n "$before" ] && [ "$before" != "0000000000000000000000000000000000000000" ] && git cat-file -e "$before" 2>/dev/null; then
+            changed="$(git diff --name-only "$before" HEAD -- public_html installer sales-private/schema.sql sales-private/atualizar-*.sql || true)"
+          else
+            changed=""
+          fi
+          {
+            echo "### Conferência antes do envio"
+            if [ -n "$changed" ]; then
+              echo "**Atenção — estes arquivos NÃO são enviados por FTP e exigem passo manual:**"
+              echo '```'; echo "$changed"; echo '```'
+              echo "- \`public_html/\`: envie pelo Gerenciador de Arquivos (preserve o caminho BASE do index.php e o .htaccess)."
+              echo "- \`schema.sql\` / \`atualizar-*.sql\`: execute a migração no phpMyAdmin **depois** de um dbbackup."
+            else
+              echo "Nenhuma alteração fora de sales-private/ detectada."
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  enviar:
+    needs: verificar
+    # Configure este ambiente em Settings > Environments com "Required reviewers" (você).
+    # Assim cada envio espera a sua aprovação. Os segredos FTP_* ficam só neste ambiente.
+    environment: homologacao
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref || github.sha }}
+      - name: Instalar lftp
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq lftp
+      - name: Enviar para a homologação
+        env:
+          FTP_HOST: ${{ secrets.FTP_HOST }}
+          FTP_USER: ${{ secrets.FTP_USER }}
+          FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+          FTP_VERIFY_CERT: ${{ vars.FTP_VERIFY_CERT || 'yes' }}
+        run: |
+          if [ -z "$FTP_HOST" ] || [ -z "$FTP_USER" ] || [ -z "$FTP_PASSWORD" ]; then
+            echo "::error::Configure os segredos FTP_HOST, FTP_USER e FTP_PASSWORD no ambiente homologacao."
+            exit 1
+          fi
+          bash deploy/enviar-ftp.sh
+      - name: Resumo
+        if: always()
+        env:
+          REF: ${{ inputs.ref || github.sha }}
+          STATUS: ${{ job.status }}
+        run: |
+          {
+            echo "### Envio para a homologação"
+            echo "Commit: \`$REF\`"
+            echo "Resultado: **$STATUS**"
+            echo "Se falhou no meio do envio, o site pode estar misturado. Reenvie o commit anterior em Run workflow > ref."
+          } >> "$GITHUB_STEP_SUMMARY"

@@ -82,6 +82,15 @@ Atualize os arquivos privados e públicos, incluindo as oito imagens menores. Ac
 - No terminal ou agendador, execute `php /home/CONTA/sales-private/maintenance.php backup` ajustando os caminhos da conta e do PHP. Confira o resultado antes de agendar diariamente e monitore as falhas. São mantidos 14 arquivos por padrão. A cópia .sales de até 64 MB cobre conteúdo, histórico e mídia. Contas, pedidos, conferências e estatísticas dependem da cópia separada do banco. Teste a restauração e mantenha outra cópia fora do servidor.
 - A exclusão de pedidos vem desligada. Após definir retention_days em dias, execute `php /home/CONTA/sales-private/maintenance.php review` para contar os pedidos elegíveis. Somente concluídos com data de encerramento registrada entram na contagem. Reabrir reinicia o ciclo. Registros antigos sem data precisam de revisão manual. O comando `php /home/CONTA/sales-private/maintenance.php cleanup` limpa sessões e limites vencidos e só exclui pedidos elegíveis com purge_enabled em true e prazo positivo. Avalie retenções obrigatórias e cópias anteriores antes de ativar e agendar essa rotina.
 
+## Backup do banco (V28.1)
+
+Complementa a cópia `.sales`, que não cobre contas, pedidos, estatísticas nem conferências. Requer `backup_dir` e `backup_key_file` no config.php, ambos fora da pasta pública e em pastas diferentes. O arquivo gerado (`sales-db-AAAAMMDD-HHMMSS-xxxxxxxx.dbenc`) é compactado e cifrado com AES-256-GCM, usando a chave do arquivo indicado. Contém hashes de senha, segredos do autenticador e dados pessoais dos pedidos: trate como sensível e guarde uma cópia **fora da hospedagem**.
+
+- Gerar: `php /home/CONTA/sales-XXXX/maintenance.php dbbackup`. Ele verifica o arquivo ao final. Mantém `keep_backups` cópias (14 por padrão).
+- Restaurar: `php maintenance.php dbrestore ARQUIVO [banco]`. Só aceita banco **sem tabelas sa_** e valida o arquivo inteiro antes de gravar qualquer coisa. Arquivo adulterado, truncado ou chave errada são recusados sem alterar o banco. Para restaurar sobre um banco em uso, primeiro crie um banco novo (cPanel), restaure nele e aponte o dsn do config.php. O usuário do banco precisa ter privilégios nele.
+- Cron (cPanel > Trabalhos Cron), por exemplo diariamente: `/opt/cpanel/ea-php83/root/usr/bin/php /home/CONTA/sales-XXXX/maintenance.php dbbackup`. Confirme o caminho do PHP na conta e teste uma execução manual antes de agendar. Combine com `backup` (conteúdo e mídia).
+- Limite: a leitura usa streaming, mas a verificação final decifra o arquivo inteiro. Em bancos muito grandes (imagens), confira o tempo de execução do CLI.
+
 ## 1. Preparar o teste em uma instalação nova
 
 1. Faça e confira uma cópia recuperável do site atual, do banco, dos redirecionamentos e dos registros DNS, incluindo os de e-mail. Anote qual pasta atende o domínio oficial.

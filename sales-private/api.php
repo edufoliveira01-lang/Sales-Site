@@ -190,7 +190,11 @@ if($path==='/api/contact'){
  $db->commit();
  if(measure23()&&empty($v['test']))try{action23('/','Pedido enviado');}catch(Throwable $err){error_log('Sales: estatística indisponível');}
  if(filter_var($cfg['notify'],FILTER_VALIDATE_EMAIL)){
- $ok=false;try{$ok=@mail($cfg['notify'],'Novo contato no site','Entre no painel para conferir o novo pedido.');}catch(Throwable $e){}
+ $ok=false;
+ $from=filter_var($cfg['mail_from']??'',FILTER_VALIDATE_EMAIL)?$cfg['mail_from']:'';
+ $headers="MIME-Version: 1.0\r\nContent-Type: text/plain; charset=UTF-8\r\nContent-Transfer-Encoding: 8bit\r\nX-Auto-Response-Suppress: All";
+ if($from)$headers.="\r\nFrom: =?UTF-8?B?".base64_encode('Sales & Associados')."?= <$from>";
+ try{$ok=@mail($cfg['notify'],'=?UTF-8?B?'.base64_encode('Novo contato no site').'?=','Entre no painel para conferir o novo pedido.',$headers,$from?'-f'.$from:'');}catch(Throwable $e){}
  eventLog($ok?'Alerta enviado ao servidor de e-mail':'Falha ao enviar alerta');
  }
  respond(['ok'=>true]);

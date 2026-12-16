@@ -235,7 +235,7 @@
     "pages": "8",
     "status": "Parcial",
     "title": "Alerta de novas solicitações",
-    "action": "O envio por e-mail está programado. Testar entrega no servidor."
+    "action": "O envio por e-mail está programado. Testar entrega no servidor. V28.1: alerta recebido na HostGator, inicialmente em spam; remetente configurável (mail_from)."
   },
   "V21-10": {
     "version": "V21",
@@ -326,7 +326,7 @@
     "pages": "10",
     "status": "Parcial",
     "title": "Cópia automática",
-    "action": "Agendar a rotina cifrada de conteúdo e a cópia de infraestrutura. Testar restauração fora da conta. V28.1: backup .sales gerado, verificado e restaurado via /importar em instalação limpa (ambiente local). Falta backup do banco, agendamento no cron e teste fora da conta."
+    "action": "Agendar a rotina cifrada de conteúdo e a cópia de infraestrutura. Testar restauração fora da conta. V28.1: backup .sales gerado, verificado e restaurado via /importar em instalação limpa (ambiente local). Falta backup do banco, agendamento no cron e teste fora da conta. V28.1: também há dbbackup/dbrestore (banco inteiro, cifrado), testado localmente."
   },
   "V22-12": {
     "version": "V22",
@@ -382,14 +382,14 @@
     "pages": "10",
     "status": "Pendente",
     "title": "Domínio e infraestrutura",
-    "action": "Validar subdomínio, HTTPS, e-mail profissional, DNS e entrega de alertas na HostGator."
+    "action": "Validar subdomínio, HTTPS, e-mail profissional, DNS e entrega de alertas na HostGator. V28.1: subdomínio, HTTPS e alerta por e-mail validados em teste na HostGator (alerta caiu em spam; mail_from ajudou). Faltam e-mail profissional, SPF/DKIM e o domínio oficial."
   },
   "V24-01": {
     "version": "V24",
     "pages": "10, 12",
     "status": "Parcial",
     "title": "Homologação",
-    "action": "Repetir fluxos de acesso, acessibilidade, desempenho, restauração e formulários no servidor real. V28.1: instalação nova, atualização, falha parcial, perfis e restauração testados localmente (EVIDENCIAS-V28.1.md). Falta o servidor real e aparelhos físicos."
+    "action": "Repetir fluxos de acesso, acessibilidade, desempenho, restauração e formulários no servidor real. V28.1: instalação nova, atualização, falha parcial, perfis e restauração testados localmente (EVIDENCIAS-V28.1.md). Falta o servidor real e aparelhos físicos. Instalação e fluxos principais repetidos na HostGator (relato do responsável). Faltam cron, restauração fora da conta, acessibilidade, desempenho e aparelhos físicos."
   },
   "V24-02": {
     "version": "V24",

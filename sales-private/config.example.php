@@ -14,6 +14,8 @@ return [
  // Chave aleatória (32+ caracteres) que cifra os segredos do autenticador no banco. Não perca: sem ela ninguém entra. Guarde cópia fora da hospedagem.
  'secret_key'=>'',
  'notify'=>'',
+ // Remetente dos alertas: use um endereço do próprio domínio (caixa existente no cPanel/Titan), ex.: alertas@seudominio.com.br. Melhora a entrega; exige SPF e DKIM corretos.
+ 'mail_from'=>'',
  'privacy_email'=>'',
  'retention_days'=>0,
  'purge_enabled'=>false,
