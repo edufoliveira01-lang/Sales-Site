@@ -21,7 +21,7 @@ function secretOpen($stored){
  if($plain===false)throw new RuntimeException('Segredo do autenticador ilegível. Confira secret_key.');
  return $plain;
 }
-const APP_VERSION='29.1';
+const APP_VERSION='29.1.1';
 const EXPECTED_SCHEMA='29.1';
 // ---- Migrações versionadas e idempotentes (cada passo confere se já existe).
 const MIGRATIONS28=[
