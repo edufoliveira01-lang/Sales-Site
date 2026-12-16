@@ -58,8 +58,9 @@ Ordem de execução. Os blocos A a F do plano original ficam mapeados na seção
 | **V29.1** | Triagem ampliada e eventos (parte 2 do atendimento) | V29.0 |
 | **V29.2** | Painel autônomo, parte 1: prazo de retorno, lixeira, ajuda e selo de teste *(entregue em código)* | V29.1 |
 | **V29.3** | Comunicados programados (pop-up, faixa e cartão) *(entregue em código e testado localmente)*; destaque fixo do carrossel segue pendente | V29.2 |
-| **V29.4** | Controle editorial (revisor vinculado, nova revisão após aprovação) | V29.2 |
-| **V29.5** | Conteúdo, SEO, velocidade e medição | V29.0 |
+| **V29.4** | Central de segurança reativa e configurável (verde/vermelho, máscara, tudo editável no painel) *(entregue em código e testado localmente)* | V29.3 |
+| **V29.5** | Controle editorial (revisor vinculado, nova revisão após aprovação) | V29.2 |
+| **V29.6** | Conteúdo, SEO, velocidade e medição | V29.0 |
 | **V30.0** | Pronto para publicar | V29.x e aprovações do escritório |
 | **V31.0** | Central de ferramentas e integrações | Site estável após a troca |
 | **V32+** | Chat e simuladores | Decisão jurídica e piloto sem IA |
@@ -167,11 +168,19 @@ Testes: relógio simulado nas bordas do período, frequência com armazenamento 
 
 Migração e reversão: nova tabela `sa_notices` (ou itens `notice-*` nas revisões, a decidir no projeto), idempotente na rotina de migração. Reversão: restaurar os arquivos da V29.2; a tabela fica inerte.
 
-### V29.4 · Controle editorial
+### V29.4 · Central de segurança reativa e configurável *(pedido do responsável; entregue em código e testado localmente)*
+
+Entregue: o bloco "É mesmo o escritório? / Verifique o número" reage ao resultado. **Oficial** (verde): escudo verde com confirmação, borda verde, selo "Contato oficial verificado", número grande, rótulo "Atendimento oficial • tipo do canal", caixa de destaque, botão "Ligar para confirmar", "Verificar outro número" e nota. **Número parecido** e **desconhecido** (vermelho): escudo de alerta, borda vermelha, selo de alerta, título, texto (o parecido cita o número oficial), até 5 passos com ícone, botão principal e botão secundário ("Denunciar", que leva ao formulário já como "Contato suspeito"). **Máscara ao digitar** `(13) 3878-2730` / `(13) 99705-2730` no verificador e nos campos de telefone dos formulários (aceita +55 e colagem, apagar funciona sobre a pontuação). Detecção sem apertar o botão. Menu **Central de segurança** (titular): todos os textos, ícones (16), cores, passos (adicionar, mover, remover), botões (ação: ligar, WhatsApp, denunciar, verificar outro, link, sem botão), sensibilidade de "parecido" (0 a 3) e prévia ao vivo com os mesmos componentes do site; salvar com controle de revisão, restaurar o padrão. Os números oficiais continuam vindo de Editar site.
+
+Migração: tabela `sa_config` (esquema 29.4), idempotente, aplicada em Saúde. Sem migração o site usa os textos padrão e salvar é recusado (409). Reversão: `DROP TABLE sa_config; REPLACE INTO sa_meta VALUES('schema','29.3');` (o código anterior ignora a tabela).
+
+Pendente: aprovação do escritório para os textos padrão (frases como "nunca pedimos PIX urgente" vieram da imagem de referência e são afirmação do escritório); validar em celular físico.
+
+### V29.5 · Controle editorial
 
 Revisor vinculado a uma conta ativa com perfil adequado; revisão aprovada refere-se à versão exata e alteração relevante exige nova revisão; troca de números oficiais com confirmação conferida em todos os pontos; acessibilidade do painel (movimento reduzido, teclado, contraste de 320 a 430 px). Aceite: revisor sem conta ativa não aprova; editor não publica.
 
-### V29.5 · Conteúdo, SEO, velocidade e medição
+### V29.6 · Conteúdo, SEO, velocidade e medição
 
 Checklist
 - [ ] Relatório de **links quebrados** e painel de **redirecionamentos** com prevenção de ciclos.
@@ -227,8 +236,9 @@ Cada entrega registra: ID, commit, ambiente, passos, esperado e observado, limit
 | V29.1 | V21-02 (ampliado), V21-03, V21-05 |
 | V29.2 | V18-04 (lixeira de artigos), V21-06 (prazo de retorno editável) |
 | V29.3 | V17-04 (destaque fixo e faixa antifraude), comunicados programados (novo) |
-| V29.4 | V18-06, V22-09, V22-10, V22-13, V22-15 |
-| V29.5 | V19-01 a V19-06, V20-03, Paralelo-01 |
+| V29.4 | Central de segurança configurável (novo) |
+| V29.5 | V18-06, V22-09, V22-10, V22-13, V22-15 |
+| V29.6 | V19-01 a V19-06, V20-03, Paralelo-01 |
 | V30.0 | V23-03, V24-02, V24-01 (completo) |
 | V31.0 | V20-05, V20-06, V21-10, Pós-V24-02 |
 | V32+ | V21-11, Paralelo-03, Pós-V24-01, Pós-V24-03 |

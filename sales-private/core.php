@@ -21,8 +21,8 @@ function secretOpen($stored){
  if($plain===false)throw new RuntimeException('Segredo do autenticador ilegível. Confira secret_key.');
  return $plain;
 }
-const APP_VERSION='29.3';
-const EXPECTED_SCHEMA='29.3';
+const APP_VERSION='29.4';
+const EXPECTED_SCHEMA='29.4';
 // ---- Migrações versionadas e idempotentes (cada passo confere se já existe).
 const MIGRATIONS28=[
  '29.0'=>[
@@ -41,6 +41,9 @@ const MIGRATIONS28=[
  '29.3'=>[
   ['table','sa_notices','sa_notices',"CREATE TABLE sa_notices(id CHAR(32) PRIMARY KEY,data MEDIUMTEXT NOT NULL,enabled TINYINT NOT NULL DEFAULT 1,updated VARCHAR(30) NOT NULL,actor VARCHAR(190) NOT NULL,revision INT UNSIGNED NOT NULL DEFAULT 0) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4"],
  ],
+ '29.4'=>[
+  ['table','sa_config','sa_config',"CREATE TABLE sa_config(k VARCHAR(40) PRIMARY KEY,data MEDIUMTEXT NOT NULL,revision INT UNSIGNED NOT NULL DEFAULT 0,updated VARCHAR(30) NOT NULL,actor VARCHAR(190) NOT NULL) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4"],
+ ],
 ];
 function schema28(){
  static $v=false;if($v!==false)return $v;
@@ -51,6 +54,7 @@ function has29(){return version_compare(schema28(),'29.0','>=');}
 function has291(){return version_compare(schema28(),'29.1','>=');}
 function has292(){return version_compare(schema28(),'29.2','>=');}
 function has293(){return version_compare(schema28(),'29.3','>=');}
+function has294(){return version_compare(schema28(),'29.4','>=');}
 function setting29($k,$default=''){
  static $cache=null;
  if(!has292())return $default;
@@ -134,6 +138,78 @@ function health28(){
 function measureOn(){
  global $cfg,$live;static $v=null;if($v!==null)return $v;
  return $v=!empty($live)||($cfg['measure']??false)===true||setting29('measure','')==='on';
+}
+const V29_ICONS=['shield-check','shield-alert','shield-question','shield-x','check','alert','info','phone','whatsapp','flag','block','camera','lock','clock','eye','x'];
+const V29_ACTIONS=['none','call','whatsapp','report','again','link'];
+const V29_TONES=['neutral','ok','alert'];
+function verifier29Defaults(){
+ $steps=[['icon'=>'block','text'=>'Não faça PIX nem envie documentos'],['icon'=>'camera','text'=>'Tire um print e bloqueie o contato'],['icon'=>'shield-check','text'=>'Confirme apenas pelo nosso canal oficial']];
+ $bad=fn($body)=>['tone'=>'alert','shield'=>'shield-alert','pill'=>['icon'=>'alert','text'=>'Alerta · número não reconhecido'],'title'=>'Este número não pertence ao escritório','body'=>$body,'label'=>'','tip'=>['icon'=>'info','title'=>'','text'=>''],'steps'=>$steps,'primary'=>['label'=>'Ligar para o escritório: {fixo}','action'=>'call','icon'=>'phone','value'=>''],'secondary'=>['label'=>'Denunciar {numero}','action'=>'report','icon'=>'flag','value'=>''],'again'=>'Verificar outro número','note'=>''];
+ return [
+  'similarity'=>2,'inputLabel'=>'Número com DDD','placeholder'=>'(00) 00000-0000','clear'=>'Limpar','verifyButton'=>'Verificar contato',
+  'idleHint'=>'Digite o número que entrou em contato com você. A consulta acontece neste aparelho.',
+  'incompleteHint'=>'Continue digitando: informe o DDD e o número completo.',
+  'types'=>['fixed'=>'Telefone fixo','whats'=>'WhatsApp oficial','extra'=>'Canal oficial'],
+  'footnote'=>'A consulta acontece neste dispositivo. Um número cadastrado não confirma a identidade do remetente. Em caso de dúvida, ligue para {fixo}.',
+  'reportLink'=>'Relatar contato suspeito',
+  'idle'=>['tone'=>'neutral','shield'=>'shield-check'],
+  'states'=>[
+   'official'=>['tone'=>'ok','shield'=>'shield-check','pill'=>['icon'=>'check','text'=>'Contato oficial verificado'],'title'=>'','body'=>'','label'=>'Atendimento oficial','tip'=>['icon'=>'info','title'=>'Regra de ouro:','text'=>'mesmo com número oficial, nunca pedimos PIX urgente para liberar valores. Confirme qualquer cobrança por ligação.'],'steps'=>[],'primary'=>['label'=>'Ligar para confirmar','action'=>'call','icon'=>'phone','value'=>''],'secondary'=>['label'=>'','action'=>'none','icon'=>'','value'=>''],'again'=>'Verificar outro número','note'=>'Consulta local neste dispositivo.'],
+   'lookalike'=>$bad('Pare a conversa e não transfira nenhum valor. Atenção: este número é muito parecido com nosso oficial {oficial}. Essa é uma tática comum de golpe.'),
+   'unknown'=>$bad('Pare a conversa e não transfira nenhum valor. Não reconhecemos este número como um canal do escritório.'),
+  ],
+ ];
+}
+function verifier29Merge($d,$s){
+ foreach($d as $k=>$v){
+  if(!array_key_exists($k,$s))continue;
+  if(is_array($v)&&array_is_list($v)||!is_array($v))$d[$k]=$s[$k];
+  elseif(is_array($s[$k]))$d[$k]=verifier29Merge($v,$s[$k]);
+ }
+ return $d;
+}
+function verifier29Cfg(){
+ static $c=null;if($c!==null)return $c;
+ $d=verifier29Defaults();
+ if(has294()){
+  try{$row=one("SELECT data FROM sa_config WHERE k='verifier'");if($row){$st=json_decode($row['data'],true);if(is_array($st))$d=verifier29Merge($d,$st);}}catch(Throwable $e){}
+ }
+ return $c=$d;
+}
+function verifier29Clean($in){
+ check(is_array($in),'Confira os dados do verificador.');
+ $d=verifier29Defaults();$t=function($v,$max,$msg,$req=false){
+  $v=trim((string)$v);check(mb_strlen($v)<=$max&&!preg_match('/[\x00-\x1f\x7f]/u',$v),$msg);check(!$req||$v!=='',$msg);
+  check(!preg_match('/\{(?!(?:numero|oficial|tipo|fixo)\})/u',$v),'Use apenas os campos {numero}, {oficial}, {tipo} e {fixo} entre chaves.');return $v;};
+ $out=[];
+ $sim=$in['similarity']??2;check(is_int($sim)&&$sim>=0&&$sim<=3,'A sensibilidade vai de 0 a 3.');$out['similarity']=$sim;
+ foreach(['inputLabel'=>[60,true],'placeholder'=>[30,false],'clear'=>[20,true],'verifyButton'=>[40,true],'idleHint'=>[200,true],'incompleteHint'=>[200,true],'footnote'=>[400,false],'reportLink'=>[60,true]] as $k=>[$max,$req])$out[$k]=$t($in[$k]??'',$max,'Confira o campo "'.$k.'" (até '.$max.' caracteres'.($req?', obrigatório':'').').',$req);
+ $ty=$in['types']??[];check(is_array($ty),'Confira os tipos de canal.');$out['types']=[];foreach(['fixed','whats','extra'] as $k)$out['types'][$k]=$t($ty[$k]??'',40,'Confira o nome do tipo de canal (até 40 caracteres).');
+ $idle=$in['idle']??[];check(is_array($idle)&&in_array($idle['tone']??'',V29_TONES,true)&&in_array($idle['shield']??'',V29_ICONS,true),'Confira o estado inicial.');$out['idle']=['tone'=>$idle['tone'],'shield'=>$idle['shield']];
+ $out['states']=[];
+ foreach(['official','lookalike','unknown'] as $name){
+  $st=$in['states'][$name]??null;check(is_array($st),'Falta o estado "'.$name.'".');
+  check(in_array($st['tone']??'',V29_TONES,true),'Escolha o tom do estado "'.$name.'".');check(in_array($st['shield']??'',V29_ICONS,true),'Escolha o escudo do estado "'.$name.'".');
+  $icon=function($v,$msg)use(&$st){check($v===''||in_array($v,V29_ICONS,true),$msg);return $v;};
+  $btn=function($b,$label)use($t,$icon){
+   check(is_array($b)&&in_array($b['action']??'',V29_ACTIONS,true),'Escolha a ação do botão.');
+   $val=trim((string)($b['value']??''));
+   if($b['action']==='link')check(preg_match('~^(?:/[A-Za-z0-9/_\-#?=&.%]{0,200}|https://[^\s"\'<>()]{4,290})$~D',$val),'Informe uma página (como /noticias) ou um link https para o botão.');else $val='';
+   $l=$t($b['label']??'',70,'Confira o texto do botão (até 70 caracteres).');
+   check($b['action']==='none'||$l!=='','Informe o texto do botão ou escolha "Sem botão".');
+   return ['label'=>$l,'action'=>$b['action'],'icon'=>$icon((string)($b['icon']??''),'Ícone inválido.'),'value'=>$val];
+  };
+  $pill=$st['pill']??[];$tip=$st['tip']??[];$steps=$st['steps']??[];check(is_array($pill)&&is_array($tip)&&is_array($steps)&&array_is_list($steps)&&count($steps)<=5,'Use até 5 passos.');
+  $ns=[];foreach($steps as $s){check(is_array($s),'Passo inválido.');$tx=$t($s['text']??'',120,'Cada passo pode ter até 120 caracteres.',true);$ns[]=['icon'=>$icon((string)($s['icon']??''),'Ícone do passo inválido.'),'text'=>$tx];}
+  $out['states'][$name]=['tone'=>$st['tone'],'shield'=>$st['shield'],
+   'pill'=>['icon'=>$icon((string)($pill['icon']??''),'Ícone inválido.'),'text'=>$t($pill['text']??'',60,'O selo pode ter até 60 caracteres.')],
+   'title'=>$t($st['title']??'',100,'O título pode ter até 100 caracteres.'),'body'=>$t($st['body']??'',400,'O texto pode ter até 400 caracteres.'),
+   'label'=>$t($st['label']??'',40,'O rótulo pode ter até 40 caracteres.'),
+   'tip'=>['icon'=>$icon((string)($tip['icon']??''),'Ícone inválido.'),'title'=>$t($tip['title']??'',40,'O título do destaque pode ter até 40 caracteres.'),'text'=>$t($tip['text']??'',300,'O destaque pode ter até 300 caracteres.')],
+   'steps'=>$ns,'primary'=>$btn($st['primary']??null,'primary'),'secondary'=>$btn($st['secondary']??null,'secondary'),
+   'again'=>$t($st['again']??'',60,'O texto de "verificar outro" pode ter até 60 caracteres.'),'note'=>$t($st['note']??'',200,'A nota pode ter até 200 caracteres.')];
+ }
+ return $out;
 }
 function stamp(){return gmdate('Y-m-d\TH:i:s\Z');}
 function uid(){return bin2hex(random_bytes(16));}

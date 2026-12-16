@@ -84,7 +84,7 @@ Implementado indica recurso presente no pacote. Parcial indica trabalho restante
 | V22-04 | 8 | Administração de emergência | Implementado | O titular pode convidar um segundo administrador com confirmação TOTP. |
 | V22-05 | 8 | Perfil Advogado | Implementado | Confirmar acesso aos pedidos sem edição de canais nem exclusão. |
 | V22-06 | 8, 9 | Equipe e último acesso | Implementado | Testar convite, registro de último login, mudança de perfil e revogação. |
-| V22-07 | 8 | Confirmação de contatos oficiais | Implementado | Antes de salvar confira números e teste a atualização do verificador. |
+| V22-07 | 8 | Confirmação de contatos oficiais | Implementado | Antes de salvar confira números e teste a atualização do verificador. V29.4: máscara, resultado verde/vermelho e textos, ícones e botões editáveis em Central de segurança (migração 29.4); aprovar os textos padrão com o advogado. |
 | V22-08 | 10 | Preferências de estatísticas | Implementado | Aceitar, recusar e reabrir em Privacidade. Só a opção afirmativa permite contagem futura. |
 | V22-09 | 10 | Aviso e canal de privacidade | Parcial | Definir e-mail de atendimento, validar finalidade, acessos, prazos e redação. |
 | V22-10 | 10 | Retenção de solicitações | Parcial | A rotina existe. Aprovar prazo, simular e programar a limpeza. Não há exclusão automática por padrão. |
