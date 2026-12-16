@@ -67,8 +67,8 @@ Ordem de execução. Os blocos A a F do plano original ficam mapeados na seção
 
 Checklist
 - [ ] Mesclar os 3 commits da branch na `main` (decisão sua) e gerar `V28.2` com `APP_VERSION` em `core.php`.
-- [ ] Mostrar versão no painel (rodapé de Minha conta e na tela de saúde). Gravar `sa_meta('app','28.2')` no instalador e na migração.
-- [ ] Tela **Saúde do sistema** (somente titular): versão, PHP, extensões, `memory_limit`, `post_max_size`, e-mail de alerta (com botão **Enviar e-mail de teste**), último backup de conteúdo e do banco, retenção, sessão HTTPS. Somente leitura, sem segredos na tela.
+- [x] Mostrar versão no painel (Minha conta e tela de saúde), com commit e hora do último envio lidos de `VERSAO.txt`. *(código + local + mobile; HostGator pendente)*
+- [x] Tela **Saúde do sistema** (somente titular) *(código + local; HostGator pendente)*: versão, PHP, extensões, `memory_limit`, `post_max_size`, e-mail de alerta (com botão **Enviar e-mail de teste**), último backup de conteúdo e do banco, retenção, sessão HTTPS. Somente leitura, sem segredos na tela.
 - [ ] Backup do banco na HostGator: pastas e chave fora da raiz pública, execução manual, cron diário, cópia baixada para fora da conta.
 - [ ] Ensaio de restauração na HostGator em **banco novo**, com `dbrestore` e login, mídia, revisão de artigo e pedido fictício.
 - [ ] Cópia da `secret_key` e da chave de backup fora da hospedagem (confirmação do responsável).
