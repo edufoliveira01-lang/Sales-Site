@@ -21,5 +21,8 @@
 | Sair por GET não encerra a sessão; POST encerra | OK |
 | 17 falhas de login seguidas | 429 pelo limite por IP |
 
+## Backup do banco (comando `dbbackup` / `dbrestore`)
+Ambiente local. Backup verificado e restauração em banco novo: 12 de 13 tabelas com CHECKSUM idêntico (a 13ª, `sa_activity`, difere por uma linha que o próprio backup registra depois do snapshot). Imagem binária de 1,2 MB restaurada com MD5 idêntico. Arquivo adulterado, truncado e chave errada: recusados sem criar tabelas. Segunda restauração no mesmo banco: recusada. Não testado na HostGator nem no cron.
+
 ## Não testado
 HostGator/cPanel real, entrega de `mail()`, cron, aparelhos físicos, desempenho, acessibilidade assistiva, TLS real, redirecionamento www, restauração do banco em outra conta, o formulário do instalador em navegador real (recebeu a mesma correção de cabeçalho, mas só foi exercitado por script HTTP), layout em celular, Firefox e Safari.

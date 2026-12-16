@@ -88,7 +88,7 @@ Implementado indica recurso presente no pacote. Parcial indica trabalho restante
 | V22-08 | 10 | Preferências de estatísticas | Implementado | Aceitar, recusar e reabrir em Privacidade. Só a opção afirmativa permite contagem futura. |
 | V22-09 | 10 | Aviso e canal de privacidade | Parcial | Definir e-mail de atendimento, validar finalidade, acessos, prazos e redação. |
 | V22-10 | 10 | Retenção de solicitações | Parcial | A rotina existe. Aprovar prazo, simular e programar a limpeza. Não há exclusão automática por padrão. |
-| V22-11 | 10 | Cópia automática | Parcial | Agendar a rotina cifrada de conteúdo e a cópia de infraestrutura. Testar restauração fora da conta. V28.1: backup .sales gerado, verificado e restaurado via /importar em instalação limpa (ambiente local). Falta backup do banco, agendamento no cron e teste fora da conta. |
+| V22-11 | 10 | Cópia automática | Parcial | Agendar a rotina cifrada de conteúdo e a cópia de infraestrutura. Testar restauração fora da conta. V28.1: backup .sales gerado, verificado e restaurado via /importar em instalação limpa (ambiente local). Falta backup do banco, agendamento no cron e teste fora da conta. V28.1: também há dbbackup/dbrestore (banco inteiro, cifrado), testado localmente. |
 | V22-12 | 10 | Antispam e segurança operacional | Parcial | Há campo-armadilha e limites por origem e telefone. Conferir eficácia e revisar contas trimestralmente. |
 | V22-13 | 1, 2, 9 | Identificação profissional | Parcial | Nomes e inscrições podem ser informados nos artigos. Faltam validação e conteúdo institucional para o rodapé. |
 | V22-14 | 1, 2, 6 | Fotos e vídeos da equipe | Fora do escopo | Excluídos por decisão do escritório. Avaliar apenas imagens institucionais sem identificação pessoal. |

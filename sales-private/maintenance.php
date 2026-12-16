@@ -3,8 +3,102 @@ declare(strict_types=1);
 if(PHP_SAPI!=='cli'){http_response_code(404);exit;}
 define('BASE',__DIR__.'/');
 umask(0077);
+set_exception_handler(function(Throwable $e){fwrite(STDERR,'Erro: '.($e instanceof RuntimeException?$e->getMessage():'falha interna ('.get_class($e).'). Confira o registro do servidor.'))."\n";if(!($e instanceof RuntimeException))error_log('Sales: '.get_class($e).' '.$e->getLine());exit(1);});
 require BASE.'core.php';
 function ensure22($ok,$msg){if(!$ok)throw new RuntimeException($msg);}
+
+function dbkey22(){
+ global $cfg;
+ $file=$cfg['backup_key_file']??'';$dir=realpath($cfg['backup_dir']??'');
+ ensure22(!empty($cfg['backup_dir'])&&$dir&&is_dir($dir)&&is_writable($dir)&&is_file($file),'Confira backup_dir e backup_key_file.');
+ $web=realpath(($cfg['public_dir']??'')?:BASE.'../public_html');
+ ensure22($web&&!str_starts_with($dir.'/',$web.'/')&&!str_starts_with(realpath($file),$web.'/')&&dirname(realpath($file))!==$dir,'Mantenha chave e cópias fora da pasta pública e em pastas separadas.');
+ $pwd=trim(file_get_contents($file));ensure22(strlen($pwd)>=32,'Use uma chave aleatória longa.');
+ return [$dir,$pwd];
+}
+function dbchunk22($key,$idx,$plain,$final=false){
+ $iv=random_bytes(12);$aad="SALESDB1\n".pack('J',$idx).($final?'F':'D');
+ $ct=openssl_encrypt($plain,'aes-256-gcm',$key,OPENSSL_RAW_DATA,$iv,$tag,$aad);
+ ensure22($ct!==false,'Falha na criptografia.');
+ return pack('N',strlen($ct)).($final?'F':'D').$iv.$tag.$ct;
+}
+function dbdump22(){
+ global $cfg,$db;
+ [$dir,$pwd]=dbkey22();
+ $salt=random_bytes(16);$key=hash_pbkdf2('sha256',$pwd,$salt,600000,32,true);
+ $dest=$dir.'/sales-db-'.gmdate('Ymd-His').'-'.bin2hex(random_bytes(4)).'.dbenc';$tmp=$dest.'.part';
+ $out=fopen($tmp,'xb');ensure22($out,'Não foi possível criar o arquivo.');
+ fwrite($out,"SALESDB1\n".$salt);
+ $idx=0;$buf='';$sha=hash_init('sha256');$zip=deflate_init(ZLIB_ENCODING_GZIP,['level'=>6]);
+ $emit=function($data,$flush=false)use(&$buf,&$idx,$out,$key,$zip){
+  $buf.=$data===''?'':deflate_add($zip,$data,ZLIB_NO_FLUSH);
+  if($flush)$buf.=deflate_add($zip,'',ZLIB_FINISH);
+  while(strlen($buf)>=1048576||($flush&&$buf!=='')){fwrite($out,dbchunk22($key,$idx++,substr($buf,0,1048576)));$buf=(string)substr($buf,1048576);}
+ };
+ $w=function($line)use($emit,$sha){$line.="\n";hash_update($sha,$line);$emit($line);};
+ try{
+  $db->exec('START TRANSACTION WITH CONSISTENT SNAPSHOT');
+  $tables=$db->query("SHOW FULL TABLES WHERE Table_type='BASE TABLE'")->fetchAll(PDO::FETCH_COLUMN);
+  $tables=array_values(array_filter($tables,fn($t)=>str_starts_with($t,'sa_')));
+  ensure22(count($tables)>=12,'Tabelas sa_ ausentes. Confira o banco configurado.');
+  $w('-- Sales & Associados dump v1 '.stamp());$w('SET FOREIGN_KEY_CHECKS=0;');
+  $rows=0;
+  foreach($tables as $t){
+   $w('DROP TABLE IF EXISTS `'.$t.'`;');
+   $w(str_replace(["\r","\n"],' ',$db->query('SHOW CREATE TABLE `'.$t.'`')->fetch(PDO::FETCH_NUM)[1]).';');
+   $cols=[];foreach($db->query('SHOW COLUMNS FROM `'.$t.'`') as $c)$cols[$c['Field']]=stripos($c['Type'],'blob')!==false;
+   $names='`'.implode('`,`',array_keys($cols)).'`';
+   $db->setAttribute(PDO::MYSQL_ATTR_USE_BUFFERED_QUERY,false);
+   $st=$db->query('SELECT * FROM `'.$t.'`');
+   while($r=$st->fetch(PDO::FETCH_NUM)){
+    $vals=[];$i=0;foreach($cols as $isBlob){$v=$r[$i++];$vals[]=$v===null?'NULL':($isBlob&&$v!==''?'0x'.bin2hex($v):$db->quote((string)$v));}
+    $w('INSERT INTO `'.$t.'` ('.$names.') VALUES ('.implode(',',$vals).');');$rows++;
+   }
+   $st->closeCursor();$db->setAttribute(PDO::MYSQL_ATTR_USE_BUFFERED_QUERY,true);
+  }
+  $w('SET FOREIGN_KEY_CHECKS=1;');$w('-- fim '.$rows.' linhas '.count($tables).' tabelas');
+  $db->exec('COMMIT');
+  $emit('',true);
+  fwrite($out,dbchunk22($key,$idx++,hash_final($sha,true),true));
+  fclose($out);
+  // verificação: decifra tudo e confere o resumo
+  $n=dbread22($tmp,$pwd,function(){});ensure22($n>0,'Verificação falhou.');
+  ensure22(rename($tmp,$dest),'Não foi possível finalizar o arquivo.');
+ }finally{if(is_resource($out))fclose($out);if(is_file($tmp))unlink($tmp);}
+ eventLog('Backup do banco verificado',basename($dest));
+ $files=glob($dir.'/sales-db-*.dbenc');rsort($files);
+ foreach(array_slice($files,max(2,(int)($cfg['keep_backups']??14))) as $old)if(preg_match('/^sales-db-\d{8}-\d{6}-[0-9a-f]{8}\.dbenc$/D',basename($old)))unlink($old);
+ echo "Backup do banco gravado e verificado: ".basename($dest)." ($rows linhas, ".round(filesize($dest)/1024)." KB)\n";
+}
+// Lê o arquivo, valida cada bloco e o resumo final; chama $line para cada instrução. Retorna o nº de linhas.
+function dbread22($file,$pwd,$line){
+ $f=fopen($file,'rb');ensure22($f&&fread($f,9)==="SALESDB1\n",'Formato inválido.');
+ $salt=fread($f,16);$key=hash_pbkdf2('sha256',$pwd,$salt,600000,32,true);
+ $inflate=inflate_init(ZLIB_ENCODING_GZIP);$idx=0;$sha=hash_init('sha256');$pending='';$count=0;$done=false;
+ while(!feof($f)&&($head=fread($f,5))!==''&&$head!==false){
+  ensure22(strlen($head)===5,'Arquivo truncado.');
+  $len=unpack('N',substr($head,0,4))[1];$kind=$head[4];ensure22(in_array($kind,['D','F'],true)&&$len<=1048576+64&&!$done,'Arquivo corrompido.');
+  $iv=fread($f,12);$tag=fread($f,16);$ct=$len?fread($f,$len):'';ensure22(strlen($iv)===12&&strlen($tag)===16&&strlen($ct)===$len,'Arquivo truncado.');
+  $plain=openssl_decrypt($ct,'aes-256-gcm',$key,OPENSSL_RAW_DATA,$iv,$tag,"SALESDB1\n".pack('J',$idx++).$kind);
+  ensure22($plain!==false,'Chave incorreta ou arquivo adulterado.');
+  if($kind==='F'){ensure22(hash_equals($plain,hash_final(hash_copy($sha),true)),'Resumo final divergente.');$done=true;continue;}
+  $text=$pending.inflate_add($inflate,$plain);$parts=explode("\n",$text);$pending=array_pop($parts);
+  foreach($parts as $p){hash_update($sha,$p."\n");$count++;$line($p);}
+ }
+ fclose($f);ensure22($done&&$pending==='','Arquivo incompleto.');return $count;
+}
+function dbrestore22($file,$target){
+ global $cfg;
+ ensure22(is_file($file),'Arquivo não encontrado.');
+ [$dir,$pwd]=dbkey22();
+ $dsn=$cfg['dsn'];if($target!==''){ensure22(preg_match('/^[A-Za-z0-9_-]{1,64}$/D',$target),'Nome de banco inválido.');$dsn=preg_replace('/dbname=[^;]*/','dbname='.$target,$dsn);}
+ $pdo=new PDO($dsn,$cfg['user'],$cfg['password'],[PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION]);
+ ensure22(!$pdo->query("SHOW TABLES LIKE 'sa\\_%'")->fetchColumn(),'O banco de destino precisa estar vazio (sem tabelas sa_). Nada foi alterado.');
+ // 1ª passagem: valida o arquivo inteiro sem tocar no banco
+ dbread22($file,$pwd,function(){});
+ $n=dbread22($file,$pwd,function($sql)use($pdo){if($sql!==''&&!str_starts_with($sql,'--'))$pdo->exec($sql);});
+ echo "Restauração concluída: $n instruções aplicadas no banco ".$pdo->query('SELECT DATABASE()')->fetchColumn().".\n";
+}
 function backup22(){
  global $cfg,$db;
  $dir=realpath($cfg['backup_dir']??'');$file=$cfg['backup_key_file']??'';
@@ -54,7 +148,9 @@ function backup22(){
  echo "Backup de conteúdo gravado e verificado.\n";
 }
 $op=$argv[1]??'review';
-ensure22(in_array($op,['backup','review','cleanup','seal','unseal'],true),'Use review, backup, cleanup, seal ou unseal.');
+ensure22(in_array($op,['backup','review','cleanup','seal','unseal','dbbackup','dbrestore'],true),'Use review, backup, dbbackup, dbrestore, cleanup, seal ou unseal.');
+if($op==='dbbackup'){dbdump22();exit;}
+if($op==='dbrestore'){dbrestore22($argv[2]??'',$argv[3]??'');exit;}
 if($op==='seal'||$op==='unseal'){
  ensure22($op==='unseal'||secretKey28()!=='','Defina secret_key (32+ caracteres) em config.php.');
  $n=0;foreach(dbq('SELECT code,secret FROM sa_users WHERE secret IS NOT NULL')->fetchAll() as $u){

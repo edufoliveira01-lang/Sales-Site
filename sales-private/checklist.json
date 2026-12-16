@@ -326,7 +326,7 @@
     "pages": "10",
     "status": "Parcial",
     "title": "Cópia automática",
-    "action": "Agendar a rotina cifrada de conteúdo e a cópia de infraestrutura. Testar restauração fora da conta. V28.1: backup .sales gerado, verificado e restaurado via /importar em instalação limpa (ambiente local). Falta backup do banco, agendamento no cron e teste fora da conta."
+    "action": "Agendar a rotina cifrada de conteúdo e a cópia de infraestrutura. Testar restauração fora da conta. V28.1: backup .sales gerado, verificado e restaurado via /importar em instalação limpa (ambiente local). Falta backup do banco, agendamento no cron e teste fora da conta. V28.1: também há dbbackup/dbrestore (banco inteiro, cifrado), testado localmente."
   },
   "V22-12": {
     "version": "V22",
