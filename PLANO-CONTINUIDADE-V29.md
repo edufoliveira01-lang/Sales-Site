@@ -176,7 +176,9 @@ Migração: tabela `sa_config` (esquema 29.4), idempotente, aplicada em Saúde. 
 
 Pendente: aprovação do escritório para os textos padrão (frases como "nunca pedimos PIX urgente" vieram da imagem de referência e são afirmação do escritório); validar em celular físico.
 
-### V29.5 · Controle editorial
+### V29.5 · Controle editorial *(parte 1 entregue em código e testada localmente)*
+
+Entregue: **conta do revisor** escolhida em lista de contas ativas (titular, administrador de emergência ou advogado); publicar ou agendar com revisor sem conta ativa é recusado (403); o servidor grava a **aprovação da versão exata** (hash de título, resumo, texto, revisor, inscrição e data); a página pública só mostra o crédito de revisão enquanto o conteúdo for o aprovado (matérias antigas sem aprovação gravada ficam como estavam). Sem mudança de esquema (campos dentro do conteúdo da matéria); reversão: restaurar os arquivos da V29.4. Pendente: confirmação conferida na troca de números oficiais em todos os pontos de edição, acessibilidade do painel de 320 a 430 px, teste com conta de advogado e de editor reais.
 
 Revisor vinculado a uma conta ativa com perfil adequado; revisão aprovada refere-se à versão exata e alteração relevante exige nova revisão; troca de números oficiais com confirmação conferida em todos os pontos; acessibilidade do painel (movimento reduzido, teclado, contraste de 320 a 430 px). Aceite: revisor sem conta ativa não aprova; editor não publica.
 

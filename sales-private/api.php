@@ -94,6 +94,13 @@ function safe21($id,$d,$s,$v){
  $out[$credit.'26']=$name;$out[$credit.'Oab26']=$reg;
  }
  if($out['reviewer26']!==''&&in_array($d['status'],['Publicado','Agendado'],true))check($review!=='','Informe a data da revisão antes de publicar.');
+ $acc=trim((string)($d['reviewerAccount29']??''));$out['reviewerAccount29']='';
+ if($out['reviewer26']!==''){
+  check(preg_match('/^[a-f0-9]{32}$/D',$acc)||$acc==='','Escolha o revisor entre as contas do escritório.');
+  if(in_array($d['status'],['Publicado','Agendado'],true))check(reviewer29Ok($acc),'O revisor precisa ser uma conta ativa de advogado ou administrador. Escolha o revisor na lista.',403);
+  $out['reviewerAccount29']=$acc;
+ }
+ $out['approval29']=($out['reviewer26']!==''&&in_array($d['status'],['Publicado','Agendado'],true)&&$owner&&($v['creditsConfirmed']??false)===true)?approval29Hash($out):(string)($d['approval29']??'');
  if($path==='/api/admin/save'&&in_array($d['status'],['Publicado','Agendado'],true)&&($out['author26']!==''||$out['reviewer26']!==''))check($owner&&($v['creditsConfirmed']??false)===true,'Confirme os créditos antes de publicar.',403);
  }
  if($page){
@@ -199,6 +206,10 @@ if(!$post){
  }
  if($op==='/saude'){check($owner,'Acesso restrito.',403);respond(health28());}
  if($op==='/atendimento'){check($owner,'Acesso restrito.',403);respond(['ready'=>has292(),'return_note'=>setting29('return_note',''),'live'=>$live,'measure'=>measureOn(),'measureByConfig'=>($cfg['measure']??false)===true]);}
+ if($op==='/reviewers'){
+  $rows=dbq("SELECT code,email,role FROM sa_users WHERE role IN ('owner','reserve','lawyer') AND pass IS NOT NULL AND pass<>'' ORDER BY email")->fetchAll();
+  respond(['items'=>$rows]);
+ }
  if($op==='/verifier'){
   check($owner,'Acesso restrito.',403);
   $row=has294()?one("SELECT revision,updated,actor FROM sa_config WHERE k='verifier'"):null;

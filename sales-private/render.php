@@ -186,7 +186,7 @@ function reading21($p,$posts,$c,$article){
  if(!empty($p['review23']))$body.='<p>Revisado em '.esc(date('d/m/Y',strtotime($p['review23']))).'</p>';
  if(!empty($p['source23']))$body.='<p><a class="link" target="_blank" rel="noopener noreferrer" href="'.esc($p['source23']).'">Consultar fonte oficial · '.esc(parse_url($p['source23'],PHP_URL_HOST)).'</a></p>';
  $credits='';
- foreach(['author'=>'Autoria','reviewer'=>'Revisão'] as $credit=>$label)if(trim($p[$credit.'26']??'')!=='')$credits.='<p><b>'.$label.'</b> '.esc($p[$credit.'26']).' · OAB/'.esc($p[$credit.'Oab26']).'</p>';
+ foreach(['author'=>'Autoria','reviewer'=>'Revisão'] as $credit=>$label)if(trim($p[$credit.'26']??'')!==''&&($credit!=='reviewer'||empty($p['approval29'])||hash_equals($p['approval29'],approval29Hash($p))))$credits.='<p><b>'.$label.'</b> '.esc($p[$credit.'26']).' · OAB/'.esc($p[$credit.'Oab26']).'</p>';
  if($credits)$body.='<div class="credits26">'.$credits.'</div>';
  if(($c['seoNoticeOn26']??'no')==='yes')$body.='<div class="note26"><strong>Sobre este conteúdo</strong><p>'.esc($c['seoNotice26']).'</p></div>';
  $body.='<div class="signature">Sales &amp; Associados Advocacia</div>';
