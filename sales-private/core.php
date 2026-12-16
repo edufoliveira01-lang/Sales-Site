@@ -219,6 +219,143 @@ function reviewer29Ok($code){
 function approval29Hash($p){
  return hash('sha256',implode("\x1f",[$p['title']??'',$p['summary']??'',$p['body']??'',$p['reviewer26']??'',$p['reviewerOab26']??'',$p['reviewerAccount29']??'',$p['review23']??'']));
 }
+
+// ---- V29.6: canais de WhatsApp por página (reaproveita sa_config; sem nova migração)
+const CH29_FIXED_RULES=['/','/noticias','/atuacao/*','/noticias/*','/paginas/*'];
+function channels29Cfg(){
+ static $c=null;if($c!==null)return $c;
+ $d=['channels'=>[],'rules'=>[]];
+ if(has294()){try{$row=one("SELECT data FROM sa_config WHERE k='channels'");if($row){$j=json_decode($row['data'],true);if(is_array($j)&&is_array($j['channels']??null)&&is_array($j['rules']??null))$d=['channels'=>array_values($j['channels']),'rules'=>array_values($j['rules'])];}}catch(Throwable $e){}}
+ return $c=$d;
+}
+function channels29Pick($path,$cfg){
+ $best='main';$score=-1;
+ foreach($cfg['rules'] as $r){
+  $m=$r['match'];
+  if($m===$path)$sc=100000;elseif(str_ends_with($m,'/*')&&str_starts_with($path,substr($m,0,-1)))$sc=strlen($m);else continue;
+  if($sc>$score){$score=$sc;$best=$r['channel'];}
+ }
+ return $best;
+}
+function channels29Number($path,$cfg,$main){
+ $id=channels29Pick($path,$cfg);
+ foreach($cfg['channels'] as $ch)if($ch['id']===$id)return $ch['number'];
+ return $main;
+}
+function channels29Name($path,$cfg){
+ $id=channels29Pick($path,$cfg);
+ foreach($cfg['channels'] as $ch)if($ch['id']===$id)return $ch['name'];
+ return 'Principal';
+}
+function channels29Apply($c,$path){
+ $cfg=channels29Cfg();$main=$c['whats'];
+ $c['whats']=channels29Number($path,$cfg,$main);
+ $nums=[];foreach(array_merge([$main],array_column($cfg['channels'],'number')) as $n)if($n!==$c['whats'])$nums[$n]=1;
+ $ex=$c['extra']==='Nenhum'?[]:array_filter(explode(',',$c['extra']));
+ foreach($ex as $n)$nums[$n]=1;unset($nums[$c['whats']]);
+ $c['extra']=$nums?implode(',',array_keys($nums)):'Nenhum';
+ return $c;
+}
+function channels29Clean($in,$main){
+ check(is_array($in),'Confira os canais.');
+ $ch=$in['channels']??[];$ru=$in['rules']??[];
+ check(is_array($ch)&&array_is_list($ch)&&count($ch)<=5,'Use até 5 canais adicionais.');
+ check(is_array($ru)&&array_is_list($ru)&&count($ru)<=40,'Use até 40 regras.');
+ $out=['channels'=>[],'rules'=>[]];$ids=['main'=>1];$names=['principal'=>1];$nums=[$main=>1];
+ foreach($ch as $x){
+  check(is_array($x),'Confira os canais.');
+  $id=(string)($x['id']??'');check(preg_match('/^[a-z0-9]{3,12}$/D',$id)&&!isset($ids[$id]),'Identificador de canal inválido.');
+  $name=trim((string)($x['name']??''));check(mb_strlen($name)>=1&&mb_strlen($name)<=40&&!preg_match('/[\x00-\x1f\x7f]/u',$name),'Dê um nome ao canal (até 40 caracteres).');
+  check(!isset($names[mb_strtolower($name)]),'Dois canais não podem ter o mesmo nome.');
+  $n=preg_replace('/\D/','',(string)($x['number']??''));if(strlen($n)>11&&str_starts_with($n,'55'))$n=substr($n,2);
+  check(preg_match('/^\d{2}9\d{8}$/D',$n),'Informe o WhatsApp com DDD e 9 dígitos (celular). Canal: '.$name);
+  check(!isset($nums[$n]),'Este número já está em uso (principal ou outro canal): '.$name);
+  $ids[$id]=1;$names[mb_strtolower($name)]=1;$nums[$n]=1;$out['channels'][]=['id'=>$id,'name'=>$name,'number'=>$n];
+ }
+ $seen=[];
+ foreach($ru as $r){
+  check(is_array($r),'Confira as regras.');
+  $m=(string)($r['match']??'');$cid=(string)($r['channel']??'');
+  check(in_array($m,CH29_FIXED_RULES,true)||preg_match('~^/(?:atuacao|noticias|paginas)/[a-z0-9-]{1,95}$~D',$m),'Página inválida em uma regra.');
+  check(isset($ids[$cid]),'Escolha um canal existente em cada regra.');
+  check(!isset($seen[$m]),'Cada página só pode ter uma regra: '.$m);$seen[$m]=1;
+  $out['rules'][]=['match'=>$m,'channel'=>$cid];
+ }
+ return $out;
+}
+function channels29Confirm($cfg,$main){return implode('|',array_merge([$main],array_map(fn($c)=>$c['number'],$cfg['channels'])));}
+
+// ---- V29.6: redirecionamentos pelo painel e relatório de links
+const R29_STATIC=['/','/noticias','/buscar','/privacidade','/preferencias','/login','/admin','/sitemap.xml','/robots.txt','/recuperar','/conta','/ativar','/signout'];
+function redirects29List(){
+ static $l=null;if($l!==null)return $l;
+ $l=[];
+ if(has294()){try{$row=one("SELECT data FROM sa_config WHERE k='redirects'");if($row){$j=json_decode($row['data'],true);if(is_array($j))foreach($j as $r)if(is_array($r)&&isset($r['from'],$r['to']))$l[]=['from'=>(string)$r['from'],'to'=>(string)$r['to']];}}catch(Throwable $e){}}
+ return $l;
+}
+function redirect29Dest($path){
+ global $cfg;
+ foreach(redirects29List() as $r)if($r['from']===$path)return $r['to'];
+ $d=$cfg['redirects'][$path]??null;return is_string($d)?$d:null;
+}
+function redirects29Clean($in,$routes){
+ check(is_array($in)&&array_is_list($in)&&count($in)<=100,'Use até 100 redirecionamentos.');
+ $valid=array_flip($routes);$out=[];$from=[];
+ foreach($in as $r){
+  check(is_array($r),'Confira os redirecionamentos.');
+  $f=trim((string)($r['from']??''));$t=trim((string)($r['to']??''));
+  if(!str_starts_with($f,'/')&&$f!=='')$f='/'.$f;
+  check(preg_match('~^/[A-Za-z0-9._/%-]{1,150}$~D',$f)&&!str_contains($f,'//')&&!str_contains($f,'..'),'Endereço antigo inválido (use algo como /noticias/artigo-antigo).');
+  $f=rtrim($f,'/')?:'/';
+  check(!in_array($f,R29_STATIC,true)&&!preg_match('~^/(?:api|media|admin|login)(?:/|$)~',$f),'Este endereço é do sistema e não pode ser redirecionado: '.$f);
+  check(!isset($valid[$f]),'Este endereço ainda existe no site; um redirecionamento aqui nunca seria usado: '.$f);
+  check(!isset($from[$f]),'Endereço repetido: '.$f);
+  check(isset($valid[$t]),'O destino precisa ser uma página que existe no site: '.$t);
+  check($t!==$f,'Origem e destino não podem ser iguais.');
+  $from[$f]=1;$out[]=['from'=>$f,'to'=>$t];
+ }
+ // prevenção de ciclos e cadeias: o destino nunca pode ser uma origem
+ foreach($out as $r)check(!isset($from[$r['to']]),'Cadeia ou ciclo de redirecionamentos: '.$r['from'].' → '.$r['to']);
+ return $out;
+}
+function links29Scan($s,$routes){
+ $paths=array_flip(array_column($routes,'path'));$red=[];foreach(redirects29List() as $r)$red[$r['from']]=$r['to'];
+ $broken=[];$via=[];$ext=0;$seo=[];$checked=0;
+ $norm=function($u){$u=preg_replace('/[?#].*$/','',$u);return strlen($u)>1?rtrim($u,'/'):$u;};
+ $titles=[];foreach($routes as $r)$titles[$r['path']]=$r['label'];
+ foreach($s as $id=>$p){
+  if(!is_array($p))continue;
+  $raw=json_encode($p,JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES);
+  preg_match_all('~\]\((/[^)\s]*)\)|"(?:target|url|href|value|link)":"(/[^"]*)"|href=\\\\?"(/[^"\\\\]*)~',$raw,$m,PREG_SET_ORDER);
+  $label=$id==='home'?'Página inicial e áreas':($p['title']??$id);
+  foreach($m as $x){
+   $u=($x[1]??'')!==''?$x[1]:((($x[2]??'')!=='')?$x[2]:($x[3]??''));if($u===''||$u[0]!=='/'||str_starts_with($u,'//'))continue;
+   $path=$norm($u);$checked++;
+   if(in_array($path,R29_STATIC,true)||str_starts_with($path,'/media/'))continue;
+   if(!preg_match('~^/(?:atuacao|noticias|paginas)/~',$path)&&!isset($red[$path])){$broken[]=['item'=>$id,'where'=>$label,'link'=>$u];continue;}
+   if(isset($paths[$path]))continue;
+   if(isset($red[$path]))$via[]=['item'=>$id,'where'=>$label,'link'=>$u,'to'=>$red[$path]];
+   else $broken[]=['item'=>$id,'where'=>$label,'link'=>$u];
+  }
+  preg_match_all('~\]\((https?://[^)\s]+)\)~',$raw,$e);$ext+=count($e[0]);
+ }
+ foreach($routes as $r){
+  $pid=null;$p=null;
+  if(str_starts_with($r['path'],'/noticias/')){$pid='post-'.substr($r['path'],10);}elseif(str_starts_with($r['path'],'/paginas/'))$pid='page-'.substr($r['path'],9);
+  if($pid&&isset($s[$pid])){
+   $p=$s[$pid];$t=trim($p['seoTitle']??'')?:($p['title']??'');$d=trim($p['seoDescription']??'')?:trim($p['summary']??'');
+   $notes=[];
+   if(mb_strlen($t)>65)$notes[]='Título longo (mais de 65 caracteres)';
+   if(mb_strlen($t)<20)$notes[]='Título curto (menos de 20)';
+   if(trim($p['seoDescription']??'')==='')$notes[]='Sem descrição própria (usa o resumo)';
+   if(mb_strlen($d)>160)$notes[]='Descrição longa (mais de 160)';
+   if(mb_strlen($d)<50)$notes[]='Descrição curta (menos de 50)';
+   if($pid[0]==='p'&&$pid[1]==='o'){ if(trim($p['source23']??'')==='')$notes[]='Sem fonte oficial'; if(trim($p['review23']??'')==='')$notes[]='Sem data de revisão'; }
+   $seo[]=['path'=>$r['path'],'label'=>$r['label'],'title'=>mb_strlen($t),'description'=>mb_strlen($d),'notes'=>$notes];
+  }
+ }
+ return ['broken'=>$broken,'via'=>$via,'external'=>$ext,'checked'=>$checked,'seo'=>$seo];
+}
 function stamp(){return gmdate('Y-m-d\TH:i:s\Z');}
 function uid(){return bin2hex(random_bytes(16));}
 function eventLog($action,$target=''){global $user;dbq('INSERT INTO sa_activity(stamp,actor,action,target) VALUES(?,?,?,?)',stamp(),$user['email']??'Sistema',$action,$target);}

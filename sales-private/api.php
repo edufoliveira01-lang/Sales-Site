@@ -126,6 +126,17 @@ function safe21($id,$d,$s,$v){
  }
  check(text21($out['body']??'',24000),'Confira o conteúdo.');return $out;
 }
+function channels29View($v){
+ $preview=$v!==null;
+ $st0=state();$main=$st0['home']['whats'];$routes=routes29($st0);
+ $cfg=channels29Cfg();$rev=0;
+ if($preview){$cfg=['channels'=>[],'rules'=>[]];$in=$v['config']??null;if(is_array($in)){
+   foreach(($in['channels']??[]) as $x)if(is_array($x)&&isset($x['id']))$cfg['channels'][]=['id'=>(string)$x['id'],'name'=>(string)($x['name']??''),'number'=>preg_replace('/\D/','',(string)($x['number']??''))];
+   foreach(($in['rules']??[]) as $x)if(is_array($x))$cfg['rules'][]=['match'=>(string)($x['match']??''),'channel'=>(string)($x['channel']??'')];}}
+ else{$row=has294()?one("SELECT revision FROM sa_config WHERE k='channels'"):null;$rev=$row?(int)$row['revision']:0;}
+ $table=array_map(fn($r)=>['path'=>$r['path'],'label'=>$r['label'],'channel'=>channels29Name($r['path'],$cfg),'number'=>channels29Number($r['path'],$cfg,$main)],$routes);
+ return ['ready'=>has294(),'main'=>$main,'config'=>$cfg,'revision'=>$rev,'routes'=>$routes,'table'=>$table];
+}
 function notice29Clean($d){
  check(is_array($d),'Confira os dados do comunicado.');
  $o=[];$s=fn($k,$min,$max,$msg)=>(function()use($d,$k,$min,$max,$msg){$v=trim((string)($d[$k]??''));check(mb_strlen($v)>=$min&&mb_strlen($v)<=$max&&!preg_match('/[\x00-\x08\x0b-\x1f\x7f]/u',$v),$msg);return $v;})();
@@ -211,11 +222,18 @@ if(!$post){
   $rows=dbq("SELECT code,email,role FROM sa_users WHERE role IN ('owner','reserve','lawyer') AND pass IS NOT NULL AND pass<>'' ORDER BY email")->fetchAll();
   respond(['items'=>$rows]);
  }
- if($op==='/verifier'){
+ if($op==='/links29'){
+  check($owner,'Acesso restrito.',403);
+  $st0=state();$routes=routes29($st0);$rep=links29Scan($st0,$routes);
+  $row=has294()?one("SELECT revision FROM sa_config WHERE k='redirects'"):null;
+  respond($rep+['ready'=>has294(),'redirects'=>redirects29List(),'revision'=>$row?(int)$row['revision']:0,'routes'=>$routes,'fromConfig'=>array_map(fn($f,$t)=>['from'=>$f,'to'=>$t],array_keys($cfg['redirects']??[]),array_values($cfg['redirects']??[]))]);
+ }
+ if($op==='/channels'){check($owner,'Acesso restrito.',403);respond(channels29View(null));}
+  if($op==='/verifier'){
   check($owner,'Acesso restrito.',403);
   $row=has294()?one("SELECT revision,updated,actor FROM sa_config WHERE k='verifier'"):null;
   $o=$s0=null;$st=state()['home'];
-  respond(['ready'=>has294(),'config'=>verifier29Cfg(),'defaults'=>verifier29Defaults(),'saved'=>!!$row,'revision'=>$row?(int)$row['revision']:0,'official'=>['fixed'=>$st['fixed'],'whats'=>$st['whats'],'extra'=>array_values(array_filter(array_map('trim',explode(',',(string)$st['extra']))))]]);
+  respond(['ready'=>has294(),'config'=>verifier29Cfg(),'defaults'=>verifier29Defaults(),'saved'=>!!$row,'revision'=>$row?(int)$row['revision']:0,'official'=>['fixed'=>$st['fixed'],'whats'=>$st['whats'],'extra'=>array_values(array_filter(array_map('trim',explode(',',channels29Apply($st,'/')['extra']==='Nenhum'?'':channels29Apply($st,'/')['extra']))))]]);
  }
  if($op==='/notices'){
   check($owner,'Acesso restrito.',403);
@@ -305,6 +323,34 @@ if($op==='/atendimento'){
  }
  eventLog('Configuração de atendimento atualizada','prazo de retorno');
  respond(['ok'=>true,'return_note'=>$note]);
+}
+if($op==='/redirects-save'){
+ check($owner,'Acesso restrito.',403);check(has294(),'Aplique a migração em Saúde antes de salvar.',409);
+ limitHits('redirects'.$user['code'],60,3600);
+ $routes=array_column(routes29(state()),'path');
+ $db->beginTransaction();
+ $row=one("SELECT revision FROM sa_config WHERE k='redirects' FOR UPDATE");
+ $clean=redirects29Clean($v['redirects']??null,$routes);
+ check((int)($row['revision']??0)===(int)($v['revision']??-1),'Outra pessoa alterou os redirecionamentos. Atualize a tela.',409);
+ dbq("REPLACE INTO sa_config(k,data,revision,updated,actor) VALUES('redirects',?,?,?,?)",encode($clean),(int)($row['revision']??0)+1,stamp(),$user['email']);
+ eventLog('Redirecionamentos atualizados',count($clean).' regra(s)');$db->commit();
+ respond(['ok'=>true,'revision'=>(int)($row['revision']??0)+1]);
+}
+if($op==='/channels-preview'){check($owner,'Acesso restrito.',403);respond(channels29View($v));}
+if($op==='/channels-save'){
+ check($owner,'Acesso restrito.',403);check(has294(),'Aplique a migração em Saúde antes de salvar.',409);
+ limitHits('channels'.$user['code'],60,3600);
+ $main=state()['home']['whats'];
+ $db->beginTransaction();
+ $row=one("SELECT revision,data FROM sa_config WHERE k='channels' FOR UPDATE");
+ $clean=channels29Clean($v['config']??null,$main);
+ check((int)($row['revision']??0)===(int)($v['revision']??-1),'Outra pessoa alterou os canais. Atualize a tela.',409);
+ $old=$row?json_decode($row['data'],true):['channels'=>[]];
+ $oldNums=array_column($old['channels']??[],'number');$newNums=array_column($clean['channels'],'number');
+ if($oldNums!==$newNums)check(($v['confirm']??'')===channels29Confirm($clean,$main),'Confirme os números dos canais.',403);
+ dbq("REPLACE INTO sa_config(k,data,revision,updated,actor) VALUES('channels',?,?,?,?)",encode($clean),(int)($row['revision']??0)+1,stamp(),$user['email']);
+ eventLog('Canais de WhatsApp por página atualizados',count($clean['channels']).' canal(is), '.count($clean['rules']).' regra(s)');$db->commit();
+ respond(['ok'=>true,'revision'=>(int)($row['revision']??0)+1]);
 }
 if($op==='/verifier-save'){
  check($owner,'Acesso restrito.',403);check(has294(),'Aplique a migração em Saúde antes de salvar.',409);
