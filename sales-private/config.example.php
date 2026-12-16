@@ -4,6 +4,8 @@ return [
  'live'=>false,
  'redirects'=>[],
  'campaigns'=>[],
+ // Em homologação, liga estatísticas e campanhas sem liberar a indexação (também pode ser ligado em Atendimento).
+ 'measure'=>false,
  'import'=>false,
  'dsn'=>'mysql:host=localhost;dbname=CONTA_sales;charset=utf8mb4',
  'user'=>'CONTA_usuario',

@@ -21,7 +21,7 @@ function secretOpen($stored){
  if($plain===false)throw new RuntimeException('Segredo do autenticador ilegível. Confira secret_key.');
  return $plain;
 }
-const APP_VERSION='29.2';
+const APP_VERSION='29.2.1';
 const EXPECTED_SCHEMA='29.2';
 // ---- Migrações versionadas e idempotentes (cada passo confere se já existe).
 const MIGRATIONS28=[
@@ -107,7 +107,7 @@ function health28(){
  $add('limits','Limites do servidor',$lim?'ok':'warn','memory_limit '.ini_get('memory_limit').' · post_max_size '.ini_get('post_max_size').' · upload_max_filesize '.ini_get('upload_max_filesize').' · max_execution_time '.ini_get('max_execution_time').'s'.($lim?'':' (recomendado: 128M, 2M e 2M ou mais)'));
  $https=in_array(strtolower($_SERVER['HTTPS']??''),['on','1'],true);
  $add('https','HTTPS',$https?'ok':'warn',$https?'Conexão segura.':'Esta requisição não chegou por HTTPS.');
- $add('mode','Modo do site',$live?'info':'ok',$live?'Domínio oficial (live ativo).':'Homologação: indexação bloqueada e estatísticas desligadas.');
+ $add('mode','Modo do site',$live?'info':'ok',$live?'Domínio oficial (live ativo).':(measureOn()?'Homologação com medição ativa: indexação bloqueada; estatísticas e campanhas funcionam para quem aceitar.':'Homologação: indexação bloqueada e estatísticas desligadas. Ligue a medição em Atendimento.'));
  $notify=filter_var($cfg['notify']??'',FILTER_VALIDATE_EMAIL);$from=filter_var($cfg['mail_from']??'',FILTER_VALIDATE_EMAIL);
  $add('mail','Alerta de novos pedidos por e-mail',$notify?($from?'ok':'warn'):'warn',!$notify?'Desativado: defina notify em config.php.':($from?'Ativo para '.preg_replace('/^[^@]{1,2}\K[^@]*/','***',(string)$notify).', remetente '.$from.'. Use o botão de teste para conferir a entrega.':'Ativo, mas sem mail_from: tende a cair no spam.'));
  $bk=['Backup automático verificado'=>'Backup de conteúdo','Backup do banco verificado'=>'Backup do banco'];
@@ -124,6 +124,12 @@ function health28(){
  $add('maint','Atualização em andamento',is_file($flag)&&filemtime($flag)>time()-600?'warn':'ok',is_file($flag)&&filemtime($flag)>time()-600?'Há uma atualização em curso; o site mostra aviso de manutenção.':'Nenhuma.');
  $bk=one("SELECT stamp FROM sa_activity WHERE action='Backup do banco verificado' ORDER BY id DESC LIMIT 1")['stamp']??null;
  return ['version'=>$ver,'checks'=>$c,'generated'=>stamp(),'migration'=>$pend?['from'=>$schema,'to'=>array_key_last($pend),'recentBackup'=>$bk&&(time()-strtotime($bk))<172800]:null];
+}
+// Medição (visitas, ações, campanhas): ligada no domínio oficial (live) ou, em homologação, por 'measure'=>true
+// no config.php ou pelo interruptor em Atendimento. Não libera a indexação, que continua restrita ao domínio oficial.
+function measureOn(){
+ global $cfg,$live;static $v=null;if($v!==null)return $v;
+ return $v=!empty($live)||($cfg['measure']??false)===true||setting29('measure','')==='on';
 }
 function stamp(){return gmdate('Y-m-d\TH:i:s\Z');}
 function uid(){return bin2hex(random_bytes(16));}

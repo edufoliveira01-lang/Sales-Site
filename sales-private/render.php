@@ -319,8 +319,8 @@ function renderSite($s,$path,$preview=null){
  $faq=[];foreach($blocks as $b)if($b['id']==='duvidas')foreach($b['items'] as $q)if($q['on'])$faq[]=['@type'=>'Question','name'=>$q['title'],'acceptedAnswer'=>['@type'=>'Answer','text'=>$q['body']]];
  if($faq)$head.='<script type="application/ld+json">'.encode(['@context'=>'https://schema.org','@type'=>'FAQPage','@id'=>$origin.'/#duvidas','mainEntity'=>$faq]).'</script>';
  }
- if($live&&!$preview){
- header_remove('X-Robots-Tag');
+ if($live&&!$preview)header_remove('X-Robots-Tag');
+ if(measureOn()&&!$preview){
  if(($_COOKIE['sales_choice24']??'')==='yes'&&!$user&&$method==='GET'&&!isset($_GET['teste'])&&!preg_match('/bot|spider|crawl|preview|headless/i',$_SERVER['HTTP_USER_AGENT']??'')&&!str_contains($_SERVER['HTTP_SEC_PURPOSE']??'','prefetch'))
  dbq('INSERT INTO sa_views VALUES(?,?,1) ON DUPLICATE KEY UPDATE total=total+1',date('Y-m-d'),$path);
  }
