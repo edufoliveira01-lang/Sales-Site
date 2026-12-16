@@ -90,6 +90,13 @@ Atualize os arquivos privados e públicos, incluindo as oito imagens menores. Ac
 - **Migração de banco assistida.** O código da V29.0 funciona também antes da migração (modo compatível), então o envio automático por FTP não derruba o site. Depois do envio, abra **Saúde**: se houver migração pendente, informe o código do autenticador e confirme que tem uma cópia recente (o painel dispensa a confirmação se houver `dbbackup` verificado nas últimas 48 h). A migração só acrescenta colunas, confere cada passo antes de aplicar e pode ser repetida. Alternativa manual: `atualizar-V29.0.sql`, uma única vez, depois de um backup. Instalações novas já nascem no esquema 29.0.
 - **Reversão.** Restaurar os arquivos da V28.4: o código antigo ignora as colunas novas. Para remover as colunas, só depois de um backup, use `DROP INDEX sa_token` e `ALTER TABLE sa_inbox DROP COLUMN origin, DROP COLUMN token, DROP COLUMN alert`, e `REPLACE INTO sa_meta VALUES('schema','28.1')`.
 
+## Painel autônomo, parte 1 (V29.2)
+
+- **Atendimento** (titular): define a frase de prazo de retorno mostrada ao visitante na confirmação do pedido. Escreva só o que a equipe cumpre. Até 160 caracteres, sem quebra de linha nem `<` `>`; vazio usa a mensagem padrão. A frase é gravada na tabela `sa_settings` e sempre escapada no site.
+- **Lixeira de artigos**: em um artigo, **Mover para a lixeira** (titular). Na aba **Lixeira** de Publicações, **Restaurar como rascunho** ou **Excluir definitivamente** (só titular, com confirmação e registro em Atividades). A exclusão definitiva apaga o texto e todo o histórico do artigo; as imagens da biblioteca não são afetadas. Artigos na lixeira saem do site, do mapa e da busca. Páginas continuam só com arquivo.
+- **Ajuda** no menu, com o guia rápido de cada perfil, e o selo **Ambiente de teste** no cabeçalho enquanto `live` estiver desligado.
+- **Migração 29.2** (tabela `sa_settings`): aplicar em Saúde. Antes dela tudo funciona; só a tela Atendimento avisa que precisa da migração. Alternativa manual: `atualizar-V29.2.sql`. Reversão: `DROP TABLE sa_settings` e `REPLACE INTO sa_meta VALUES('schema','29.1')`, depois de um backup.
+
 ## Correção do menu Páginas (V29.1.1)
 
 Ao abrir **Páginas** a partir de telas sem o elemento `.row` (Saúde, Estatísticas, Equipe, Atividades, Backups, Editar site e outras), o painel mostrava `Cannot read properties of null (reading 'insertAdjacentHTML')`. A lista de rascunhos recuperáveis era inserida na tela anterior, antes de a nova ser desenhada. Agora é inserida depois, com verificação. Teste de regressão: `tests/painel-navegacao.test.js` percorre todas as transições entre menus (306 no teste local, 0 erros).

@@ -69,7 +69,7 @@ function safe21($id,$d,$s,$v){
  $page=str_starts_with($id,'page-');
  check($owner||in_array($d['status']??'',['Rascunho','Em revisão'],true)&&(!isset($s[$id])||in_array($s[$id]['status'],['Rascunho','Em revisão'],true)),'Acesso restrito.',403);
  check(($d['slug']??'')===substr($id,5)&&text21($d['title']??'')&&text21($d['summary']??'')&&cover21($d['art']??null),'Confira título, resumo, endereço e capa.');
- check(in_array($d['status']??'',['Rascunho','Em revisão','Agendado','Publicado','Arquivado'],true)&&is_string($d['date']??null)&&preg_match('/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d+)?Z$/D',$d['date'])&&strtotime($d['date'])!==false,'Confira a data e a situação.');
+ check(in_array($d['status']??'',['Rascunho','Em revisão','Agendado','Publicado','Arquivado','Lixeira'],true)&&is_string($d['date']??null)&&preg_match('/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d+)?Z$/D',$d['date'])&&strtotime($d['date'])!==false,'Confira a data e a situação.');
  $out=array_intersect_key($d,array_flip(['title','summary','category','slug','date','body','status','art','seoTitle','seoDescription']));
  if(!$page){
  $tags=$d['tags24']??'';
@@ -153,6 +153,7 @@ if(!$post){
  respond(['campaigns'=>dbq('SELECT * FROM sa_campaigns WHERE day>=? ORDER BY day DESC',date('Y-m-d',strtotime('-59 days')))->fetchAll(),'actions'=>dbq('SELECT day,path,kind,total FROM sa_actions WHERE day>=? ORDER BY day DESC',$since)->fetchAll(),'days'=>(object)$days,'paths'=>$pairs,'today'=>date('Y-m-d'),'since'=>$since,'mail'=>!!$cfg['notify'],'staging'=>!$live,'team'=>dbq("SELECT code,email,role,stamp,last_login FROM sa_users WHERE role<>'owner' ORDER BY email")->fetchAll(),'events'=>dbq('SELECT stamp,actor,action,target FROM sa_activity ORDER BY id DESC LIMIT 100')->fetchAll()]);
  }
  if($op==='/saude'){check($owner,'Acesso restrito.',403);respond(health28());}
+ if($op==='/atendimento'){check($owner,'Acesso restrito.',403);respond(['ready'=>has292(),'return_note'=>setting29('return_note','')]);}
  if($op==='/edits')respond(dbq('SELECT seq,item,stamp FROM sa_revisions ORDER BY seq DESC LIMIT 30')->fetchAll());
  $s=state();
  if($op==='/history'){
@@ -163,7 +164,7 @@ if(!$post){
  check($op==='','Rota indisponível.',404);
  $out=$owner?$s:['home'=>['logo'=>$s['home']['logo']]];
  if($role==='editor')foreach($s as $id=>$p)if(in_array($p['status']??'',['Rascunho','Em revisão'],true))$out[$id]=$p;
- respond(['agents'=>$role==='editor'?[]:dbq("SELECT code,email FROM sa_users WHERE pass IS NOT NULL AND role IN ('owner','reserve','lawyer','service') ORDER BY email")->fetchAll(),'role'=>$owner?'owner':$role,'primary'=>$role==='owner','code'=>$user['code'],'state'=>$out,'categories'=>$seed['categories'],'library'=>in_array($role,['service','lawyer'])?[]:library21(),'inbox'=>$role==='editor'?[]:dbq('SELECT * FROM sa_inbox ORDER BY stamp DESC')->fetchAll()]+($owner?['info22'=>($live?'Domínio oficial':'Homologação · indexação bloqueada').' · '.(empty($cfg['privacy_email'])?'Canal de privacidade por telefone':'E-mail de privacidade configurado').' · '.(empty($cfg['retention_days'])?'Prazo de retenção pendente':((int)$cfg['retention_days']).' dias após a conclusão').' · '.(empty($cfg['purge_enabled'])?'Exclusão automática desativada':'Exclusão habilitada via tarefa agendada').' · '.(empty($cfg['backup_dir'])?'Backup automático sem configuração':'Última cópia automática registrada em '.(one("SELECT stamp FROM sa_activity WHERE action='Backup automático verificado' ORDER BY id DESC LIMIT 1")['stamp']??'nenhuma execução')),'services'=>array_keys(areas21($s['home'])),'blockNames'=>$seed['blockNames'],'defaults'=>$seed['state']['home']]:[]));
+ respond(['agents'=>$role==='editor'?[]:dbq("SELECT code,email FROM sa_users WHERE pass IS NOT NULL AND role IN ('owner','reserve','lawyer','service') ORDER BY email")->fetchAll(),'role'=>$owner?'owner':$role,'staging'=>!$live,'primary'=>$role==='owner','code'=>$user['code'],'state'=>$out,'categories'=>$seed['categories'],'library'=>in_array($role,['service','lawyer'])?[]:library21(),'inbox'=>$role==='editor'?[]:dbq('SELECT * FROM sa_inbox ORDER BY stamp DESC')->fetchAll()]+($owner?['info22'=>($live?'Domínio oficial':'Homologação · indexação bloqueada').' · '.(empty($cfg['privacy_email'])?'Canal de privacidade por telefone':'E-mail de privacidade configurado').' · '.(empty($cfg['retention_days'])?'Prazo de retenção pendente':((int)$cfg['retention_days']).' dias após a conclusão').' · '.(empty($cfg['purge_enabled'])?'Exclusão automática desativada':'Exclusão habilitada via tarefa agendada').' · '.(empty($cfg['backup_dir'])?'Backup automático sem configuração':'Última cópia automática registrada em '.(one("SELECT stamp FROM sa_activity WHERE action='Backup automático verificado' ORDER BY id DESC LIMIT 1")['stamp']??'nenhuma execução')),'services'=>array_keys(areas21($s['home'])),'blockNames'=>$seed['blockNames'],'defaults'=>$seed['state']['home']]:[]));
 }
 if($op==='/media'){
  $name=trim($_GET['nome']??'');$raw=file_get_contents('php://input',false,null,0,1250001);
@@ -218,6 +219,28 @@ if($path==='/api/contact'){
  }
  if($new)try{dbq('UPDATE sa_inbox SET alert=? WHERE id=?',$alert,$id);}catch(Throwable $err){error_log('Sales: estado do alerta indisponível');}
  respond(['ok'=>true]);
+}
+if($op==='/atendimento'){
+ check($owner,'Acesso restrito.',403);
+ check(has292(),'Aplique a migração em Saúde antes de salvar esta configuração.',409);
+ limitHits('atendimento'.$user['code'],30,3600);
+ $note=$v['return_note']??'';
+ check(is_string($note)&&mb_strlen(trim($note))<=160&&!preg_match('/[\x00-\x1f\x7f<>]/u',$note),'Use até 160 caracteres, sem quebras de linha nem sinais < >.');
+ $note=trim($note);
+ if($note==='')dbq("DELETE FROM sa_settings WHERE k='return_note'");
+ else dbq("REPLACE INTO sa_settings VALUES('return_note',?,?)",$note,stamp());
+ eventLog('Configuração de atendimento atualizada','prazo de retorno');
+ respond(['ok'=>true,'return_note'=>$note]);
+}
+if($op==='/purge'){
+ check($owner,'Acesso restrito.',403);
+ limitHits('purge'.$user['code'],30,3600);
+ $it=$v['item']??'';$st=state();
+ check(is_string($it)&&str_starts_with($it,'post-')&&validItem($it)&&isset($st[$it])&&($st[$it]['status']??'')==='Lixeira','Só artigos que estão na lixeira podem ser excluídos definitivamente.',409);
+ $db->beginTransaction();
+ $n=dbq('DELETE FROM sa_revisions WHERE item=?',$it)->rowCount();
+ eventLog('Artigo excluído definitivamente',$it.' · '.$n.' versões');$db->commit();
+ respond(['ok'=>true,'removed'=>$n]);
 }
 if($op==='/migrar'){
  check($owner,'Acesso restrito.',403);

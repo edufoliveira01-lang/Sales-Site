@@ -56,8 +56,10 @@ Ordem de execução. Os blocos A a F do plano original ficam mapeados na seção
 | **V28.2** | Consolidação e saúde do sistema | PR dos 3 commits mesclado; acesso ao cPanel |
 | **V29.0** | Atendimento confiável (triagem, origem, alerta) | V28.2 |
 | **V29.1** | Triagem ampliada e eventos (parte 2 do atendimento) | V29.0 |
-| **V29.2** | Painel autônomo, prazo de retorno editável e controle editorial | V29.1 |
-| **V29.3** | Conteúdo, SEO, velocidade e medição | V29.0 |
+| **V29.2** | Painel autônomo, parte 1: prazo de retorno, lixeira, ajuda e selo de teste *(entregue em código)* | V29.1 |
+| **V29.3** | Comunicados programados (pop-up, faixa e cartão), faixa antifraude e destaque fixo | V29.2 |
+| **V29.4** | Controle editorial (revisor vinculado, nova revisão após aprovação) | V29.2 |
+| **V29.5** | Conteúdo, SEO, velocidade e medição | V29.0 |
 | **V30.0** | Pronto para publicar | V29.x e aprovações do escritório |
 | **V31.0** | Central de ferramentas e integrações | Site estável após a troca |
 | **V32+** | Chat e simuladores | Decisão jurídica e piloto sem IA |
@@ -130,30 +132,44 @@ Migração e reversão: `atualizar-V29.0.sql` com `ALTER TABLE ... ADD` e tabela
 
 Guia com quarta pergunta opcional (situação com o INSS) e data da decisão só para negativa ou suspensão, com "não sei a data" e recusa de data futura; resumo com botão Copiar; a data **nunca** vai para a URL do WhatsApp nem para a medição e só segue se o visitante pedir retorno pelo formulário. Formulário com situação e data opcionais; pedido grava situação e data (migração 29.1, `atualizar-V29.1.sql`). Eventos separados: Triagem iniciada (primeira resposta) e Triagem concluída (clique em Revisar no WhatsApp ou Solicitar retorno depois do guia), uma vez por visita. Painel: situação e data no pedido, no CSV, contador de filtros ativos com Limpar. Aviso de privacidade atualizado. **Adiado para a V29.2:** prazo de retorno editável (precisa de tela de configurações) e comparação das ferramentas por origem.
 
-### V29.2 · Painel autônomo, prazo de retorno editável e controle editorial
+### V29.2 · Painel autônomo, parte 1 *(entregue em código e testada localmente)*
 
-**Objetivo:** a equipe edita o dia a dia sem desenvolvedor e sem acidentes.
+Entregue: **Atendimento** (titular define a frase de prazo de retorno exibida na confirmação do pedido; vazio usa a mensagem padrão; texto escapado, até 160 caracteres), **Lixeira** de artigos (mover, restaurar como rascunho e excluir definitivamente só pelo titular, com confirmação e registro; a exclusão apaga o histórico do artigo, as imagens da biblioteca não são afetadas), **Ajuda** no painel por perfil, **selo "Ambiente de teste"** quando `live` está desligado, correção do menu Páginas (V29.1.1). Migração 29.2 cria `sa_settings`. Páginas continuam só com arquivo (a lixeira vale para artigos). Pendente de teste na HostGator e de aprovação do texto da Ajuda.
+
+### V29.3 · Comunicados programados *(pedido do responsável)*
+
+**Objetivo:** o administrador cria, programa e retira avisos (alerta, advertência, comunicado) que aparecem no site do jeito, na hora e pelo tempo que ele definir, sem desenvolvedor.
 
 Checklist
-- [ ] **Lixeira** separada de Arquivados: enviar, restaurar, excluir definitivamente (só titular, com confirmação e histórico). Restaurar exige URL livre.
-- [ ] **Revisor vinculado a uma conta** ativa com perfil adequado; revisão aprovada refere-se à versão exata; alteração relevante exige nova revisão.
-- [ ] **Destaque fixo ou carrossel** pelo painel; **faixa antifraude** independente dos slides; pausa e tempo preservados ao rolar.
-- [ ] **Troca de números oficiais** com confirmação do titular, conferida em botões, rodapé, dados estruturados e verificador.
-- [ ] **Ajuda no painel** em linguagem simples (primeiros passos, o que cada perfil pode fazer, como recuperar acesso) e avisos antes de ações irreversíveis.
-- [ ] **Identificação de homologação** discreta no painel quando `live` está desligado.
-- [ ] Acessibilidade: movimento reduzido, teclado, contraste e títulos legíveis entre 320 e 430 px.
+- [ ] **Tela Comunicados** (titular, e perfil que o titular autorizar): lista com situação (rascunho, agendado, no ar, encerrado, pausado), criar, editar, duplicar, pausar, encerrar e excluir, com histórico e registro de quem alterou (mesmo mecanismo de revisões dos artigos).
+- [ ] **Conteúdo:** título curto, texto (negrito, itálico e links seguros, sem HTML livre), tipo (**Informação**, **Atenção**, **Advertência**, **Urgente / antifraude**) que define ícone e cor dentro da identidade azul-marinho e dourado, botão de ação opcional (texto e destino validado: página do site, WhatsApp oficial, telefone ou link https).
+- [ ] **Formato de exibição:** pop-up central, faixa no topo ou cartão no canto; no celular o pop-up vira painel inferior que não cobre o conteúdo todo.
+- [ ] **Quando:** início e fim em data e hora de Brasília (ou sem fim); **atraso** para aparecer (ao carregar, após N segundos ou após rolar X% da página); **por quanto tempo** fica na tela (até o visitante fechar ou fecha sozinho após N segundos); dias da semana e faixa de horário opcionais.
+- [ ] **Frequência:** a cada visita, uma vez por sessão, uma vez a cada N dias ou sempre que houver nova versão do comunicado. A escolha do visitante de fechar fica **somente no navegador** (armazenamento local com código e versão), sem envio ao servidor.
+- [ ] **Onde:** todas as páginas, só o início, só as áreas de atuação, só o blog ou páginas escolhidas; **dispositivo:** todos, celular ou computador.
+- [ ] **Prioridade e limite:** mostrar no máximo um pop-up por vez; urgente tem prioridade e pode ser configurado para não poder ser fechado antes de N segundos (nunca impede a navegação).
+- [ ] **Prévia** no painel em computador e celular, com os mesmos tempos simulados, e **teste agora** sem publicar.
+- [ ] **Acessibilidade:** diálogo com foco gerenciado, fecha com Esc e com botão de 44 px, texto legível, respeita movimento reduzido, não trava a leitura nem a rolagem, anúncio para leitor de tela por `role`.
+- [ ] **Faixa antifraude independente** do carrossel (reaproveita este mecanismo) e **destaque fixo** opcional no lugar do carrossel.
+- [ ] **Segurança e privacidade:** texto sempre escapado, destinos validados no servidor, nada de rastreador; contagem de exibições só se o visitante aceitou estatísticas.
 
 Aceite
-- Excluir definitivamente exige perfil autorizado, confirmação e deixa registro.
-- Revisor sem conta ativa não aprova; editor não publica.
-- Mudar um número oficial exige confirmação e aparece igual em todos os pontos.
-- Destaque fixo mantém o aviso antifraude visível.
+- Um comunicado agendado não aparece antes do início nem depois do fim (testado nas bordas, horário de Brasília).
+- Frequência, atraso, duração, página e dispositivo se comportam como configurados; fechar respeita a frequência.
+- Em 320 a 430 px o comunicado é legível, fecha com um toque e não cobre o botão de WhatsApp de forma permanente.
+- Navegação por teclado e leitor de tela funcionam; movimento reduzido remove animações.
+- Comunicado encerrado ou pausado some sem recarregar o painel.
+- Conteúdo jurídico (advertências, prazos) só vai ao ar depois da aprovação do escritório.
 
-Testes: perfis distintos (titular, reserva, editor, atendimento, advogado), restauração de URL ocupada, tempo do slide ao rolar, navegação por teclado, 320 a 430 px.
+Testes: relógio simulado nas bordas do período, frequência com armazenamento limpo e preenchido, 6 larguras, teclado, `prefers-reduced-motion`, CSP com nonce, conteúdo malicioso nos campos (deve sair escapado), perfis sem permissão (403).
 
-Migração e reversão: acrescenta estado `Lixeira` aos itens (dados, sem esquema) e vínculo do revisor (`reviewer26Code`), com leitura compatível dos artigos antigos. Reversão: artigos na lixeira voltam como arquivados por script.
+Migração e reversão: nova tabela `sa_notices` (ou itens `notice-*` nas revisões, a decidir no projeto), idempotente na rotina de migração. Reversão: restaurar os arquivos da V29.2; a tabela fica inerte.
 
-### V29.3 · Conteúdo, SEO, velocidade e medição
+### V29.4 · Controle editorial
+
+Revisor vinculado a uma conta ativa com perfil adequado; revisão aprovada refere-se à versão exata e alteração relevante exige nova revisão; troca de números oficiais com confirmação conferida em todos os pontos; acessibilidade do painel (movimento reduzido, teclado, contraste de 320 a 430 px). Aceite: revisor sem conta ativa não aprova; editor não publica.
+
+### V29.5 · Conteúdo, SEO, velocidade e medição
 
 Checklist
 - [ ] Relatório de **links quebrados** e painel de **redirecionamentos** com prevenção de ciclos.
@@ -207,8 +223,10 @@ Cada entrega registra: ID, commit, ambiente, passos, esperado e observado, limit
 | V28.2 | V23-01, V22-11, V24-01 (parte HostGator), V23-04 (e-mail) |
 | V29.0 | V21-09, V22-12, V20-02 (reaberto: origem por página), V21-04 |
 | V29.1 | V21-02 (ampliado), V21-03, V21-05 |
-| V29.2 | V17-04, V18-04, V18-06, V21-06 (prazo de retorno), V22-09, V22-10, V22-13, V22-15 |
-| V29.3 | V19-01 a V19-06, V20-03, Paralelo-01 |
+| V29.2 | V18-04 (lixeira de artigos), V21-06 (prazo de retorno editável) |
+| V29.3 | V17-04 (destaque fixo e faixa antifraude), comunicados programados (novo) |
+| V29.4 | V18-06, V22-09, V22-10, V22-13, V22-15 |
+| V29.5 | V19-01 a V19-06, V20-03, Paralelo-01 |
 | V30.0 | V23-03, V24-02, V24-01 (completo) |
 | V31.0 | V20-05, V20-06, V21-10, Pós-V24-02 |
 | V32+ | V21-11, Paralelo-03, Pós-V24-01, Pós-V24-03 |
