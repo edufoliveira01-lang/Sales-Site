@@ -211,6 +211,14 @@ function verifier29Clean($in){
  }
  return $out;
 }
+function reviewer29Ok($code){
+ if(!is_string($code)||!preg_match('/^[a-f0-9]{32}$/D',$code))return false;
+ $r=one("SELECT 1 FROM sa_users WHERE code=? AND role IN ('owner','reserve','lawyer') AND pass IS NOT NULL AND pass<>''",$code);
+ return (bool)$r;
+}
+function approval29Hash($p){
+ return hash('sha256',implode("\x1f",[$p['title']??'',$p['summary']??'',$p['body']??'',$p['reviewer26']??'',$p['reviewerOab26']??'',$p['reviewerAccount29']??'',$p['review23']??'']));
+}
 function stamp(){return gmdate('Y-m-d\TH:i:s\Z');}
 function uid(){return bin2hex(random_bytes(16));}
 function eventLog($action,$target=''){global $user;dbq('INSERT INTO sa_activity(stamp,actor,action,target) VALUES(?,?,?,?)',stamp(),$user['email']??'Sistema',$action,$target);}
