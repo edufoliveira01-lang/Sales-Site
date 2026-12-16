@@ -21,8 +21,8 @@ function secretOpen($stored){
  if($plain===false)throw new RuntimeException('Segredo do autenticador ilegível. Confira secret_key.');
  return $plain;
 }
-const APP_VERSION='29.4';
-const EXPECTED_SCHEMA='29.4';
+const APP_VERSION='29.6';
+const EXPECTED_SCHEMA='29.6';
 // ---- Migrações versionadas e idempotentes (cada passo confere se já existe).
 const MIGRATIONS28=[
  '29.0'=>[
@@ -44,6 +44,10 @@ const MIGRATIONS28=[
  '29.4'=>[
   ['table','sa_config','sa_config',"CREATE TABLE sa_config(k VARCHAR(40) PRIMARY KEY,data MEDIUMTEXT NOT NULL,revision INT UNSIGNED NOT NULL DEFAULT 0,updated VARCHAR(30) NOT NULL,actor VARCHAR(190) NOT NULL) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4"],
  ],
+ '29.6'=>[
+  ['table','sa_variants','sa_variants',"CREATE TABLE sa_variants(id CHAR(37) NOT NULL,w SMALLINT UNSIGNED NOT NULL,mime VARCHAR(20) NOT NULL,content MEDIUMBLOB NOT NULL,PRIMARY KEY(id,w)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4"],
+  ['col','sa_inbox','qualification',"ALTER TABLE sa_inbox ADD COLUMN qualification VARCHAR(12) NULL"],
+ ],
 ];
 function schema28(){
  static $v=false;if($v!==false)return $v;
@@ -54,6 +58,7 @@ function has29(){return version_compare(schema28(),'29.0','>=');}
 function has291(){return version_compare(schema28(),'29.1','>=');}
 function has292(){return version_compare(schema28(),'29.2','>=');}
 function has293(){return version_compare(schema28(),'29.3','>=');}
+function has296(){return version_compare(schema28(),'29.6','>=');}
 function has294(){return version_compare(schema28(),'29.4','>=');}
 function setting29($k,$default=''){
  static $cache=null;
@@ -383,6 +388,86 @@ function gate29Handle($path,$post){
  $next=$_SERVER['REQUEST_METHOD']==='GET'&&preg_match('~^/[A-Za-z0-9._/%-]{0,150}$~D',$path)?$path:'/';
  gate29Page('',$next);
 }
+
+// ---- V29.6: variantes menores das imagens enviadas (proporção preservada)
+const VAR29_WIDTHS=[480,840];
+function variants29Make($raw){
+ if(!function_exists('imagecreatefromstring')||!function_exists('imagescale'))return [];
+ $img=@imagecreatefromstring($raw);if(!$img)return [];
+ $w0=imagesx($img);$h0=imagesy($img);$out=[];
+ foreach(VAR29_WIDTHS as $w){
+  if($w>=$w0)continue;
+  $dst=imagescale($img,$w,(int)round($h0*$w/$w0),IMG_BICUBIC);if(!$dst)continue;
+  $b='';$m='image/webp';
+  if(function_exists('imagewebp')){ob_start();imagewebp($dst,null,80);$b=(string)ob_get_clean();}
+  if($b===''){ob_start();imagejpeg($dst,null,82);$b=(string)ob_get_clean();$m='image/jpeg';}
+  imagedestroy($dst);if($b!=='')$out[$w]=[$m,$b];
+ }
+ imagedestroy($img);return $out;
+}
+function variants29Store($id,$raw){
+ if(!has296())return 0;$n=0;
+ foreach(variants29Make($raw) as $w=>$mb){dbq('REPLACE INTO sa_variants VALUES(?,?,?,?)',$id,$w,$mb[0],$mb[1]);$n++;}
+ return $n;
+}
+function variants29Index(){
+ static $x=null;if($x!==null)return $x;$x=[];
+ if(has296()){try{foreach(dbq('SELECT id,w FROM sa_variants WHERE w>1') as $r)$x[$r['id']][]=(int)$r['w'];}catch(Throwable $e){}}
+ return $x;
+}
+
+// ---- V29.6: PDF simples (texto, A4, fonte Helvetica padrão) sem biblioteca externa
+function pdf29Wrap($text,$size,$maxW){
+ static $W=null;
+ if($W===null){$W=[278,278,355,556,556,889,667,191,333,333,389,584,278,333,278,278,556,556,556,556,556,556,556,556,556,556,278,278,584,584,584,556,1015,667,667,722,722,667,611,778,722,278,500,667,556,833,722,778,667,778,722,667,611,722,667,944,667,667,611,278,278,278,469,556,333,556,556,500,556,556,278,556,556,222,222,500,222,833,556,556,556,556,333,500,278,556,500,722,500,500,500,334,260,334,584];}
+ $w=function($s)use($W,$size){$t=0;$n=strlen($s);for($i=0;$i<$n;$i++){$o=ord($s[$i]);$t+=($o>=32&&$o<=126)?$W[$o-32]:600;}return $t*$size/1000;};
+ $lines=[];$cur='';
+ foreach(preg_split('/\s+/',trim($text)) as $word){
+  $try=$cur===''?$word:$cur.' '.$word;
+  if($w($try)<=$maxW||$cur===''){$cur=$try;}else{$lines[]=$cur;$cur=$word;}
+ }
+ if($cur!=='')$lines[]=$cur;
+ return $lines;
+}
+function pdf29Esc($s){return str_replace(['\\','(',')',"\r"],['\\\\','\\(','\\)',''],$s);}
+function pdf29Enc($s){$t=@mb_convert_encoding($s,'Windows-1252','UTF-8');return $t===false?$s:$t;}
+// $blocks: [['h1',texto],['p',texto],['check',texto],['h2',texto],['note',texto],['small',texto]]
+function pdf29($title,$blocks){
+ $pw=595;$ph=842;$mx=56;$top=$ph-64;$bottom=64;$maxW=$pw-2*$mx;
+ $pages=[];$ops='';$y=$top;
+ $newPage=function()use(&$pages,&$ops,&$y,$top){if($ops!=='')$pages[]=$ops;$ops='';$y=$top;};
+ $style=['h1'=>['F2',22,28,0,0.043,0.137,0.286],'h2'=>['F2',15,20,10,0.043,0.137,0.286],'p'=>['F1',13,18,4,0.15,0.2,0.3],'check'=>['F1',13,18,6,0.1,0.15,0.25],'note'=>['F1',12.5,17,8,0.45,0.1,0.1],'small'=>['F1',10,14,10,0.35,0.4,0.5]];
+ foreach($blocks as [$kind,$text]){
+  [$f,$sz,$lh,$gap,$r,$g,$b]=$style[$kind];$indent=$kind==='check'?24:0;
+  $lines=pdf29Wrap(pdf29Enc($text),$sz,$maxW-$indent);
+  $need=count($lines)*$lh+$gap;
+  if($y-$need<$bottom&&$ops!=='')$newPage();
+  $y-=$gap;
+  foreach($lines as $i=>$ln){
+   $y-=$lh;
+   if($kind==='check'&&$i===0)$ops.=sprintf("0.74 0.55 0.27 RG 1.2 w %d %.1f 12 12 re S\n",$mx,$y-2);
+   $ops.=sprintf("BT /%s %.1f Tf %.3f %.3f %.3f rg %d %.1f Td (%s) Tj ET\n",$f,$sz,$r,$g,$b,$mx+$indent,$y,pdf29Esc($ln));
+  }
+ }
+ if($ops!=='')$pages[]=$ops;
+ $n=count($pages);$objs=[];
+ $objs[1]="<< /Type /Catalog /Pages 2 0 R >>";
+ $kids=[];for($i=0;$i<$n;$i++)$kids[]=(5+2*$i).' 0 R';
+ $objs[2]="<< /Type /Pages /Kids [".implode(' ',$kids)."] /Count $n >>";
+ $objs[3]="<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>";
+ $objs[4]="<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>";
+ foreach($pages as $i=>$content){
+  $objs[5+2*$i]="<< /Type /Page /Parent 2 0 R /MediaBox [0 0 $pw $ph] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents ".(6+2*$i)." 0 R >>";
+  $objs[6+2*$i]="<< /Length ".strlen($content)." >>\nstream\n".$content."endstream";
+ }
+ $infoId=5+2*$n;$objs[$infoId]="<< /Title (".pdf29Esc(pdf29Enc($title)).") /Producer (Sales & Associados) >>";
+ $out="%PDF-1.4\n";$off=[];
+ foreach($objs as $id=>$body){$off[$id]=strlen($out);$out.="$id 0 obj\n$body\nendobj\n";}
+ $x=strlen($out);$out.="xref\n0 ".(count($objs)+1)."\n0000000000 65535 f \n";
+ foreach($off as $o)$out.=sprintf("%010d 00000 n \n",$o);
+ $out.="trailer\n<< /Size ".(count($objs)+1)." /Root 1 0 R /Info $infoId 0 R >>\nstartxref\n$x\n%%EOF";
+ return $out;
+}
 function stamp(){return gmdate('Y-m-d\TH:i:s\Z');}
 function uid(){return bin2hex(random_bytes(16));}
 function eventLog($action,$target=''){global $user;dbq('INSERT INTO sa_activity(stamp,actor,action,target) VALUES(?,?,?,?)',stamp(),$user['email']??'Sistema',$action,$target);}
@@ -408,9 +493,16 @@ function publicItems($state,$prefix){
  $items=[];foreach($state as $k=>$p)if(str_starts_with($k,$prefix)&&online($p))$items[$p['slug']]=$p;
  uasort($items,fn($a,$b)=>strtotime($b['date'])<=>strtotime($a['date']));return $items;
 }
-function sendHtml($html,$status=200){
- global $nonce;
- header('Content-Type: text/html; charset=utf-8');http_response_code($status);
+function sendHtml($html,$status=200,$revalidate=false){
+ global $nonce,$user;
+ header('Content-Type: text/html; charset=utf-8');
+ // V29.6: página pública anônima é sempre revalidada (sem cache velho); 304 quando o conteúdo é idêntico.
+ if($revalidate&&$status===200&&!$user&&in_array($_SERVER['REQUEST_METHOD']??'',['GET','HEAD'],true)&&!isset($_GET['aviso'],$_GET['teste'])){
+  $etag='"'.substr(hash('sha256',$html),0,32).'"';
+  header('Cache-Control: no-cache');header('ETag: '.$etag);header('Vary: Cookie');
+  if(trim(preg_replace('/-(?:gzip|br|deflate)(?=")/','',(string)($_SERVER['HTTP_IF_NONE_MATCH']??'')),'W/ ')===$etag){http_response_code(304);exit;}
+ }
+ http_response_code($status);
  exit(str_replace(['<script>','<script type="application/ld+json">'],['<script nonce="'.$nonce.'">','<script nonce="'.$nonce.'" type="application/ld+json">'],$html));
 }
 $cfg=require BASE.'config.php';

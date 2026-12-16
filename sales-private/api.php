@@ -183,6 +183,10 @@ function notice29Clean($d){
  return $o;
 }
 if($path==='/importar'){require BASE.'import.php';exit;}
+if(preg_match('~^/media/(foto-[a-f0-9]{32})-(480|840)\.webp$~D',$path,$m)){
+ $key=$m[1];check($owner||$role==='editor'||publicFile($key),'Imagem indisponível.',404);
+ $f=has296()?one('SELECT mime,content FROM sa_variants WHERE id=? AND w=?',$key,(int)$m[2]):null;check($f,'Imagem indisponível.',404);header('Content-Type: '.$f['mime']);exit($f['content']);
+}
 if(preg_match('~^/media/(foto-[a-f0-9]{32})\.webp$~D',$path,$m)){
  $key=$m[1];check($owner||$role==='editor'||publicFile($key),'Imagem indisponível.',404);
  $f=one('SELECT mime,content FROM sa_files WHERE id=?',$key);check($f,'Imagem indisponível.',404);header('Content-Type: '.$f['mime']);exit($f['content']);
@@ -217,7 +221,7 @@ if(!$post){
  respond(['campaigns'=>dbq('SELECT * FROM sa_campaigns WHERE day>=? ORDER BY day DESC',date('Y-m-d',strtotime('-59 days')))->fetchAll(),'actions'=>dbq('SELECT day,path,kind,total FROM sa_actions WHERE day>=? ORDER BY day DESC',$since)->fetchAll(),'days'=>(object)$days,'paths'=>$pairs,'today'=>date('Y-m-d'),'since'=>$since,'mail'=>!!$cfg['notify'],'staging'=>!measureOn(),'team'=>dbq("SELECT code,email,role,stamp,last_login FROM sa_users WHERE role<>'owner' ORDER BY email")->fetchAll(),'events'=>dbq('SELECT stamp,actor,action,target FROM sa_activity ORDER BY id DESC LIMIT 100')->fetchAll()]);
  }
  if($op==='/saude'){check($owner,'Acesso restrito.',403);respond(health28());}
- if($op==='/atendimento'){check($owner,'Acesso restrito.',403);respond(['ready'=>has292(),'gate'=>gate29Hash()!==''&&!$live,'gateByConfig'=>($cfg['gate_off']??false)===true,'return_note'=>setting29('return_note',''),'live'=>$live,'measure'=>measureOn(),'measureByConfig'=>($cfg['measure']??false)===true]);}
+ if($op==='/atendimento'){check($owner,'Acesso restrito.',403);respond(['ready'=>has292(),'qualify_rule'=>setting29('qualify_rule',''),'gate'=>gate29Hash()!==''&&!$live,'gateByConfig'=>($cfg['gate_off']??false)===true,'return_note'=>setting29('return_note',''),'live'=>$live,'measure'=>measureOn(),'measureByConfig'=>($cfg['measure']??false)===true]);}
  if($op==='/reviewers'){
   $rows=dbq("SELECT code,email,role FROM sa_users WHERE role IN ('owner','reserve','lawyer') AND pass IS NOT NULL AND pass<>'' ORDER BY email")->fetchAll();
   respond(['items'=>$rows]);
@@ -226,9 +230,27 @@ if(!$post){
   check($owner,'Acesso restrito.',403);
   $st0=state();$routes=routes29($st0);$rep=links29Scan($st0,$routes);
   $row=has294()?one("SELECT revision FROM sa_config WHERE k='redirects'"):null;
-  respond($rep+['ready'=>has294(),'redirects'=>redirects29List(),'revision'=>$row?(int)$row['revision']:0,'routes'=>$routes,'fromConfig'=>array_map(fn($f,$t)=>['from'=>$f,'to'=>$t],array_keys($cfg['redirects']??[]),array_values($cfg['redirects']??[]))]);
+  $tot=(int)one('SELECT COUNT(*) c FROM sa_files')['c'];$done=has296()?(int)one('SELECT COUNT(DISTINCT id) c FROM sa_variants')['c']:0;
+  respond($rep+['variants'=>['ready'=>has296(),'gd'=>function_exists('imagescale'),'total'=>$tot,'done'=>$done],'ready'=>has294(),'redirects'=>redirects29List(),'revision'=>$row?(int)$row['revision']:0,'routes'=>$routes,'fromConfig'=>array_map(fn($f,$t)=>['from'=>$f,'to'=>$t],array_keys($cfg['redirects']??[]),array_values($cfg['redirects']??[]))]);
  }
- if($op==='/channels'){check($owner,'Acesso restrito.',403);respond(channels29View(null));}
+ if($op==='/indicators'){
+ check($owner,'Acesso restrito.',403);
+ $q=has296();$since=gmdate('Y-m-d\TH:i:s\Z',time()-30*86400);$prev=gmdate('Y-m-d\TH:i:s\Z',time()-60*86400);
+ $rows=dbq('SELECT stamp,status,closed_at,origin,'.($q?'qualification':'NULL AS qualification').' FROM sa_inbox WHERE stamp>=?',$prev)->fetchAll();
+ $calc=function($set){
+  $set=array_values(array_filter($set,fn($r)=>($r['qualification']??'')!=='test'));$n=count($set);
+  $att=count(array_filter($set,fn($r)=>$r['status']!=='Novo'));
+  $qy=count(array_filter($set,fn($r)=>($r['qualification']??'')==='qualified'));$qn=count(array_filter($set,fn($r)=>($r['qualification']??'')==='not'));
+  $late=count(array_filter($set,fn($r)=>$r['status']==='Novo'&&strtotime($r['stamp'])<time()-86400));
+  $d=[];foreach($set as $r)if($r['status']==='Concluído'&&$r['closed_at'])$d[]=(int)$r['closed_at']-strtotime($r['stamp']);sort($d);
+  $med=$d?$d[intdiv(count($d),2)]:null;$org=[];foreach($set as $r){$o=trim((string)$r['origin'])?:'Sem origem';$org[$o]=($org[$o]??0)+1;}arsort($org);
+  return ['requests'=>$n,'attended'=>$att,'attendedPct'=>$n?round(100*$att/$n):null,'qualified'=>$qy,'notQualified'=>$qn,'evaluated'=>$qy+$qn,'qualifiedPct'=>($qy+$qn)?round(100*$qy/($qy+$qn)):null,'newOver24h'=>$late,'medianCloseHours'=>$med!==null?round($med/3600,1):null,'origins'=>array_slice($org,0,6,true)];
+ };
+ $cur=array_filter($rows,fn($r)=>$r['stamp']>=$since);$old=array_filter($rows,fn($r)=>$r['stamp']<$since);
+ $tests=count(array_filter($rows,fn($r)=>($r['qualification']??'')==='test'));
+ respond(['ready'=>$q,'current'=>$calc($cur),'previous'=>$calc($old),'excludedTests'=>$tests,'rule'=>setting29('qualify_rule','')]);
+}
+if($op==='/channels'){check($owner,'Acesso restrito.',403);respond(channels29View(null));}
   if($op==='/verifier'){
   check($owner,'Acesso restrito.',403);
   $row=has294()?one("SELECT revision,updated,actor FROM sa_config WHERE k='verifier'"):null;
@@ -251,7 +273,7 @@ if(!$post){
  check($op==='','Rota indisponível.',404);
  $out=$owner?$s:['home'=>['logo'=>$s['home']['logo']]];
  if($role==='editor')foreach($s as $id=>$p)if(in_array($p['status']??'',['Rascunho','Em revisão'],true))$out[$id]=$p;
- respond(['agents'=>$role==='editor'?[]:dbq("SELECT code,email FROM sa_users WHERE pass IS NOT NULL AND role IN ('owner','reserve','lawyer','service') ORDER BY email")->fetchAll(),'role'=>$owner?'owner':$role,'staging'=>!$live&&($cfg['staging_badge']??true)!==false,'measure'=>measureOn(),'primary'=>$role==='owner','code'=>$user['code'],'state'=>$out,'categories'=>$seed['categories'],'library'=>in_array($role,['service','lawyer'])?[]:library21(),'inbox'=>$role==='editor'?[]:dbq('SELECT * FROM sa_inbox ORDER BY stamp DESC')->fetchAll()]+($owner?['info22'=>($live?'Domínio oficial':'Homologação · indexação bloqueada').' · '.(empty($cfg['privacy_email'])?'Canal de privacidade por telefone':'E-mail de privacidade configurado').' · '.(empty($cfg['retention_days'])?'Prazo de retenção pendente':((int)$cfg['retention_days']).' dias após a conclusão').' · '.(empty($cfg['purge_enabled'])?'Exclusão automática desativada':'Exclusão habilitada via tarefa agendada').' · '.(empty($cfg['backup_dir'])?'Backup automático sem configuração':'Última cópia automática registrada em '.(one("SELECT stamp FROM sa_activity WHERE action='Backup automático verificado' ORDER BY id DESC LIMIT 1")['stamp']??'nenhuma execução')),'services'=>array_keys(areas21($s['home'])),'blockNames'=>$seed['blockNames'],'defaults'=>$seed['state']['home']]:[]));
+ respond(['agents'=>$role==='editor'?[]:dbq("SELECT code,email FROM sa_users WHERE pass IS NOT NULL AND role IN ('owner','reserve','lawyer','service') ORDER BY email")->fetchAll(),'role'=>$owner?'owner':$role,'staging'=>!$live&&($cfg['staging_badge']??true)!==false,'measure'=>measureOn(),'primary'=>$role==='owner','qualifyRule'=>setting29('qualify_rule',''),'code'=>$user['code'],'state'=>$out,'categories'=>$seed['categories'],'library'=>in_array($role,['service','lawyer'])?[]:library21(),'inbox'=>$role==='editor'?[]:dbq('SELECT * FROM sa_inbox ORDER BY stamp DESC')->fetchAll()]+($owner?['info22'=>($live?'Domínio oficial':'Homologação · indexação bloqueada').' · '.(empty($cfg['privacy_email'])?'Canal de privacidade por telefone':'E-mail de privacidade configurado').' · '.(empty($cfg['retention_days'])?'Prazo de retenção pendente':((int)$cfg['retention_days']).' dias após a conclusão').' · '.(empty($cfg['purge_enabled'])?'Exclusão automática desativada':'Exclusão habilitada via tarefa agendada').' · '.(empty($cfg['backup_dir'])?'Backup automático sem configuração':'Última cópia automática registrada em '.(one("SELECT stamp FROM sa_activity WHERE action='Backup automático verificado' ORDER BY id DESC LIMIT 1")['stamp']??'nenhuma execução')),'services'=>array_keys(areas21($s['home'])),'blockNames'=>$seed['blockNames'],'defaults'=>$seed['state']['home']]:[]));
 }
 if($op==='/media'){
  $name=trim($_GET['nome']??'');$raw=file_get_contents('php://input',false,null,0,1250001);
@@ -259,7 +281,8 @@ if($op==='/media'){
  check($info&&in_array($info['mime'],['image/jpeg','image/webp'],true)&&$info[0]===1440&&$info[1]===720,'Confira a imagem de 1440 × 720.');
  $key='foto-'.uid();$stamp=stamp();$size=strlen($raw);
  dbq('INSERT INTO sa_files VALUES(?,?,?,?,0,?,?,?)',$key,$name,'',$stamp,$info['mime'],$size,$raw);
- eventLog('Imagem adicionada',$key);respond(['key'=>$key,'title'=>$name,'stamp'=>$stamp,'size'=>$size]);
+ $vars=variants29Store($key,$raw);
+ eventLog('Imagem adicionada',$key);respond(['key'=>$key,'title'=>$name,'stamp'=>$stamp,'size'=>$size,'variants'=>$vars]);
 }
 check(str_starts_with($_SERVER['CONTENT_TYPE']??'','application/json'),'Use JSON.',415);
 $raw=file_get_contents('php://input',false,null,0,900001);
@@ -324,6 +347,7 @@ if($op==='/atendimento'){
  $note=$v['return_note']??'';
  check(is_string($note)&&mb_strlen(trim($note))<=160&&!preg_match('/[\x00-\x1f\x7f<>]/u',$note),'Use até 160 caracteres, sem quebras de linha nem sinais < >.');
  $note=trim($note);
+ if(array_key_exists('qualify_rule',$v)){$qr=trim((string)$v['qualify_rule']);check(mb_strlen($qr)<=300&&!preg_match('/[\x00-\x1f\x7f<>]/u',$qr),'O critério pode ter até 300 caracteres, sem quebras de linha nem sinais < >.');if($qr==='')dbq("DELETE FROM sa_settings WHERE k='qualify_rule'");else dbq("REPLACE INTO sa_settings VALUES('qualify_rule',?,?)",$qr,stamp());eventLog('Critério de contato qualificado atualizado');}
  if($note==='')dbq("DELETE FROM sa_settings WHERE k='return_note'");
  else dbq("REPLACE INTO sa_settings VALUES('return_note',?,?)",$note,stamp());
  if(array_key_exists('measure',$v)){
@@ -333,6 +357,15 @@ if($op==='/atendimento'){
  }
  eventLog('Configuração de atendimento atualizada','prazo de retorno');
  respond(['ok'=>true,'return_note'=>$note]);
+}
+if($op==='/variants-build'){
+ check($owner,'Acesso restrito.',403);check(has296(),'Aplique a migração em Saúde antes de gerar as variantes.',409);check(function_exists('imagescale'),'A hospedagem não tem a biblioteca de imagens (GD).',409);
+ limitHits('variants'.$user['code'],60,3600);
+ $made=0;$rows=dbq('SELECT id FROM sa_files WHERE id NOT IN (SELECT id FROM sa_variants) ORDER BY stamp DESC LIMIT 8')->fetchAll();
+ foreach($rows as $r){$f=one('SELECT content FROM sa_files WHERE id=?',$r['id']);if($f&&variants29Store($r['id'],$f['content'])===0)dbq('REPLACE INTO sa_variants VALUES(?,?,?,?)',$r['id'],1,'image/none','');$made++;}
+ $left=(int)one('SELECT COUNT(*) c FROM sa_files WHERE id NOT IN (SELECT id FROM sa_variants)')['c'];
+ if($made)eventLog('Variantes de imagem geradas',$made.' imagem(ns)');
+ respond(['ok'=>true,'made'=>$made,'left'=>$left]);
 }
 if($op==='/redirects-save'){
  check($owner,'Acesso restrito.',403);check(has294(),'Aplique a migração em Saúde antes de salvar.',409);
@@ -471,6 +504,11 @@ if($op==='/inbox'){
  check(!$who||one("SELECT code FROM sa_users WHERE code=? AND pass IS NOT NULL AND role IN ('owner','reserve','service','lawyer')",$who),'Escolha um responsável ativo.');
  check($when===''||(preg_match('/^20[0-9]{2}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}$/D',$when)&&date('Y-m-d\TH:i',strtotime($when)?:0)===$when),'Confira a data e o horário.');
  dbq('UPDATE sa_inbox SET assigned=?,memo=?,followup=?,revision=revision+1 WHERE id=?',$who?:null,trim($memo),$when?str_replace('T',' ',$when).':00':null,$v['id']);
+ if(array_key_exists('qualification',$v)){
+  $q0=(string)$v['qualification'];check(in_array($q0,['','qualified','not','test'],true),'Escolha a qualificação do contato.');
+  if(has296())dbq('UPDATE sa_inbox SET qualification=? WHERE id=?',$q0?:null,$v['id']);
+  else check($q0==='','Aplique a migração em Saúde antes de qualificar contatos.',409);
+ }
  done21('Acompanhamento atualizado',$v['id']);
  }
  if(($v['remove']??false)===true){check($owner,'Acesso restrito.',403);$q=dbq('DELETE FROM sa_inbox WHERE id=?',$v['id']);}

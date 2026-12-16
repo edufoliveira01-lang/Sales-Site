@@ -40,6 +40,15 @@ L=(await call('/links29')).j;ok('link que agora redireciona sai de "quebrados" e
 await p.evaluate(()=>document.querySelector('[data-nav=links29]').click());await p.waitForSelector('#lk29 #rd29save',{timeout:15000});
 ok('tela do painel mostra redirecionamentos e tabela de SEO',(await p.locator('#lk29 [data-rd]').count())>=2&&(await p.locator('#lk29 table').count())>=2);
 await p.setViewportSize({width:390,height:844});await p.waitForTimeout(300);ok('celular: sem rolagem horizontal',await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+// mapa de URLs em lote (tela)
+await p.evaluate(()=>document.querySelector('[data-nav=links29]').click());await p.waitForSelector('#map29');
+await p.fill('#map29','https://saleseassociados.com.br/blog/antigo-um/;'+area.path+'\n/antigo-dois -> /\n/sem-destino;/nao-existe\n'+area.path+';/\nlinha sem separador');
+await p.click('#map29go');await p.waitForSelector('#map29out ul');
+ok('mapa em lote: 2 linhas válidas viram redirecionamentos na lista',(await p.locator('#lk29 [data-rd]').count())>=4&&/2<\/b>|<b>2<\/b>/.test(await p.innerHTML('#map29out')));
+ok('mapa em lote: 3 linhas com problema são explicadas (destino inexistente, origem ainda existe, sem separador)',(await p.locator('#map29out li').count())===3);
+await p.click('#rd29save');await p.waitForFunction(()=>/Salvo/.test(document.querySelector('#rd29out').textContent));
+const gm=await anon.get(BASE+'/blog/antigo-um',{maxRedirects:0});ok('endereço colado com domínio completo e barra final redireciona',[301,302].includes(gm.status())&&(gm.headers()['location']||'').endsWith(area.path));
+const dl=p.waitForEvent('download');await p.click('#map29csv');const d=await dl;ok('CSV das páginas novas é baixado',/paginas-novas\.csv$/.test(d.suggestedFilename()));
 // limpeza
 L=(await call('/links29')).j;await call('/redirects-save',{redirects:[],revision:L.revision});
 const fin=(await call('')).j.state[id];await call('/save',{item:id,data:{...fin,status:'Lixeira'}});

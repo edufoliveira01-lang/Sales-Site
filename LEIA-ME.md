@@ -110,6 +110,14 @@ Menu **Canais de WhatsApp** (titular): o número principal continua em Editar si
 
 Em **Atendimento › Acesso ao endereço de teste** o titular define um código de acesso. O visitante passa a ver uma página de entrada com a identidade do escritório (em vez da janela cinza do navegador) e digita o código; o cookie vale 30 dias. Para usar, desative a **Privacidade de diretório** do cPanel para o endereço. Nunca vale no domínio oficial. Se perder o código: coloque `'gate_off'=>true` no config.php (desliga a página) e defina outro código no painel. Teste: `tests/acesso-teste29.test.js`.
 
+## Imagens, revalidação, PDF, indicadores e mapa de URLs (V29.6, migração 29.6)
+
+- **Imagens:** envios novos geram versões de 480 e 840 px; em **Links e redirecionamentos › Imagens otimizadas** gere as versões das imagens antigas (depois de restaurar um backup, repita). Sem a biblioteca GD o site usa só a imagem original.
+- **Revalidação:** páginas públicas anônimas respondem com ETag e 304; páginas de quem está logado, painel, API e login nunca ficam em cache. Mudanças aparecem na hora.
+- **PDF:** cada área tem o botão "Baixar o roteiro em PDF" (`/atuacao/<área>.pdf`). O texto final ("não substitui a orientação do advogado") precisa de aprovação do escritório.
+- **Indicadores:** em **Atendimento**, escreva o critério de contato qualificado; em cada pedido, marque Qualificado, Não qualificado ou Teste/equipe. O painel compara 30 dias com os 30 anteriores e mostra "Sem dados" quando não há base.
+- **Mapa de URLs:** em **Links e redirecionamentos**, cole `antigo;novo` por linha. Testes: `tests/variantes29`, `cache29`, `indicadores29`, `links29`.
+
 ## Medição no ambiente de teste (V29.2.1)
 
 Para validar as ferramentas de verdade antes da troca de domínio, a **medição** (visitas, cliques em WhatsApp, telefone e mapa, triagem, campanhas UTM e pedidos por origem) pode ficar ligada em um endereço de teste. Ela é independente da **indexação**, que continua bloqueada fora do domínio oficial (`noindex`, sem sitemap). Liga-se em **Atendimento > Medição de visitas neste endereço de teste** ou com `'measure'=>true` no `config.php`. Regras que continuam valendo: só conta visitante que aceitou as estatísticas, não conta quem está logado no painel (teste em outra janela, sem login), nem robôs, nem endereços com `?teste`. Para testar campanhas, cadastre o código em `campaigns` no `config.php` (exemplo `'campaigns'=>['meta/cpc/c01']`) e abra o site com `?utm_source=meta&utm_medium=cpc&utm_campaign=c01`. O selo do cabeçalho mostra "Homologação · medição ativa" (para esconder só o selo, `'staging_badge'=>false` no `config.php`; não é recomendado, pois o selo lembra que o endereço não é o oficial). Antes da publicação, confira se os números de teste devem ser descartados.
