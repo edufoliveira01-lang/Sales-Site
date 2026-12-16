@@ -7,6 +7,20 @@ function respond($v,$status=200){header('Content-Type: application/json; charset
 function check($ok,$text='Confira os dados enviados.',$status=400){if(!$ok)respond(['error'=>$text],$status);}
 function dbq($sql,...$args){global $db;$s=$db->prepare($sql);$s->execute($args);return $s;}
 function one($sql,...$args){return dbq($sql,...$args)->fetch();}
+function secretKey28(){global $cfg;$k=(string)($cfg['secret_key']??'');return strlen($k)>=32?hash('sha256','sales-totp|'.$k,true):'';}
+function secretSeal($plain){
+ $key=secretKey28();if($key===''||str_starts_with($plain,'enc1:'))return $plain;
+ $iv=random_bytes(12);$ct=openssl_encrypt($plain,'aes-256-gcm',$key,OPENSSL_RAW_DATA,$iv,$tag,'sa_users.secret');
+ if($ct===false)throw new RuntimeException('Falha ao cifrar o segredo.');
+ return 'enc1:'.base64_encode($iv.$tag.$ct);
+}
+function secretOpen($stored){
+ $stored=(string)$stored;if(!str_starts_with($stored,'enc1:'))return $stored;
+ $raw=base64_decode(substr($stored,5),true);$key=secretKey28();
+ $plain=$raw!==false&&$key!==''&&strlen($raw)>28?openssl_decrypt(substr($raw,28),'aes-256-gcm',$key,OPENSSL_RAW_DATA,substr($raw,0,12),substr($raw,12,16),'sa_users.secret'):false;
+ if($plain===false)throw new RuntimeException('Segredo do autenticador ilegível. Confira secret_key.');
+ return $plain;
+}
 function stamp(){return gmdate('Y-m-d\TH:i:s\Z');}
 function uid(){return bin2hex(random_bytes(16));}
 function eventLog($action,$target=''){global $user;dbq('INSERT INTO sa_activity(stamp,actor,action,target) VALUES(?,?,?,?)',stamp(),$user['email']??'Sistema',$action,$target);}

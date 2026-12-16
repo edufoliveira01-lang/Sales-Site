@@ -1,0 +1,25 @@
+# Evidências da V28.1
+
+16 de dezembro de 2026. Ambiente: Ubuntu 24.04, Apache 2.4.58 com mod_php 8.3, MariaDB 10.11, HTTPS com certificado autoafirmado, hostnames fictícios. **Não é a HostGator.** Nenhuma mensagem real foi enviada, nenhum DNS ou domínio oficial foi tocado e não houve dados de clientes.
+
+| Teste | Resultado |
+|---|---|
+| `build.py` e `verificar.py` com os dois `.htaccess` | OK, 39 arquivos |
+| Instalação nova pelo assistente (banco vazio, TOTP) | OK; 3 instalações independentes |
+| HTTP redireciona 301 para HTTPS | OK |
+| `/`, `/noticias`, artigo, área, `/buscar`, `/privacidade`, `/robots.txt`, `/sitemap.xml`, `/login` | 200 |
+| `/admin` anônimo | 302 para `/login`; `/api/admin*` e `/importar` anônimos 403 |
+| `/.htaccess`, `/config.php`, `/index.php/x`, `/instalar.php` após instalar | 403/404; `/media/` sem listagem (403) |
+| Cabeçalhos: CSP com nonce, HSTS, Permissions-Policy, noindex em teste, cache 30 dias na mídia estática | OK |
+| Formulário: pedido válido, honeypot, telefone inválido, POST sem Origin | 200 / 400 / 400 / 403 |
+| Artigo agendado no futuro | 404 e fora do sitemap; passado publicado 200 |
+| Perfis editor, atendimento, advogado | Sem backup, equipe, checklist, estatísticas, publicação ou edição do site; editor sem acesso aos pedidos |
+| Backup `maintenance.php backup` e restauração por `/importar` em banco novo | OK; segunda importação recusada (409); senha errada recusada |
+| Falha parcial (usuário sem CREATE) | Arquivos criados removidos; nova tentativa na mesma pasta instalou |
+| Atualização V28 para V28.1 (SQL duas vezes, `seal`, login, `unseal`, `seal`) | OK |
+| **Login, painel e Sair em Chromium (Playwright)** | Antes da correção o login por formulário falhava com "Origem inválida": `Referrer-Policy: no-referrer` faz o navegador enviar `Origin: null` em formulários HTML. Corrigido para `same-origin` no site e no instalador. Depois: login, painel, Sair e redirecionamento OK, sem erros de JavaScript |
+| Sair por GET não encerra a sessão; POST encerra | OK |
+| 17 falhas de login seguidas | 429 pelo limite por IP |
+
+## Não testado
+HostGator/cPanel real, entrega de `mail()`, cron, aparelhos físicos, desempenho, acessibilidade assistiva, TLS real, redirecionamento www, restauração do banco em outra conta, o formulário do instalador em navegador real (recebeu a mesma correção de cabeçalho, mas só foi exercitado por script HTTP), layout em celular, Firefox e Safari.

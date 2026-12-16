@@ -11,6 +11,8 @@ return [
  'admin'=>'',
  // Defina uma chave aleatória única com pelo menos 40 caracteres. Esvazie após ativar.
  'setup'=>'',
+ // Chave aleatória (32+ caracteres) que cifra os segredos do autenticador no banco. Não perca: sem ela ninguém entra. Guarde cópia fora da hospedagem.
+ 'secret_key'=>'',
  'notify'=>'',
  'privacy_email'=>'',
  'retention_days'=>0,

@@ -26,8 +26,8 @@ Abra `https://teste.saleseassociados.com.br/instalar.php`, ajustando o endereço
 
 - Banco ocupado ou acesso negado antes da instalação — confira o prefixo e os privilégios. Escolha um banco novo. Não apague tabelas existentes.
 - Pasta ocupada — confira os arquivos ocultos. Regras de outro site bloqueiam a instalação. Não remova a proteção de diretório. Prefira outra raiz vazia.
-- Falha após começar a gravar — operações de estrutura no MySQL podem deixar tabelas parciais. Remova o instalador do acesso público, preserve a pasta e o banco para diagnóstico. Use uma nova pasta e um novo banco para tentar novamente. O assistente não faz limpeza destrutiva nem migração.
+- Falha após começar a gravar — o assistente remove os arquivos que ele mesmo criou (pasta privada, mídia, index.php) e restaura o .htaccess original, mas não altera o banco. Se a falha ocorreu depois da criação de tabelas, use um banco novo. Se a falha ocorreu antes, repita na mesma pasta. Guarde a referência interna exibida.
 - Erros 404 nas rotas ou 500 — confira o .htaccess, as permissões de Options e a reescrita com o suporte. A versão anterior de um .htaccess permitido fica em htaccess.original na pasta privada.
-- Nunca compartilhe CHAVE.txt, config.php, senha do banco, chave do autenticador ou códigos de recuperação. O par chave e instalador pode ser reutilizado em outra pasta vazia. Gere um pacote novo para outro ambiente.
+- Guarde também, fora do servidor, a secret_key do config.php: sem ela os autenticadores não abrem. Nunca compartilhe CHAVE.txt, config.php, senha do banco, chave do autenticador ou códigos de recuperação. O par chave e instalador pode ser reutilizado em outra pasta vazia. Gere um pacote novo para outro ambiente.
 
 A publicação definitiva é uma operação separada. Leia RELATORIO-V28.md e a seção 4 de LEIA-ME.md no pacote de código antes da troca.

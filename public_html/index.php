@@ -3,7 +3,7 @@ declare(strict_types=1);
 ini_set('display_errors','0');
 header('Cache-Control: private, no-store');
 header('X-Content-Type-Options: nosniff');
-header('Referrer-Policy: no-referrer');
+header('Referrer-Policy: same-origin');
 header('X-Frame-Options: SAMEORIGIN');
 header('X-Robots-Tag: noindex, nofollow, noarchive');
 set_exception_handler(function(Throwable $e){

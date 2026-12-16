@@ -9,7 +9,7 @@ with zipfile.ZipFile(root/'dist/Instalador-Sales-V28.zip') as z:
     php,payload=z.read('instalar.php').split(b'__halt_compiler();',1)
     assert len(key)==40 and key not in php and hashlib.sha256(key).hexdigest().encode() in php
     assert hashlib.sha256(payload).hexdigest().encode() in php
-    assert not re.search(b'__(KEY|DIGEST|TOTP)__',php)
+    assert not re.search(b'__(KEY|DIGEST|TOTP|SEAL)__',php)
     files=json.loads(gzip.decompress(payload))
     assert set(files)=={p.relative_to(root).as_posix() for folder in ['public_html','sales-private'] for p in (root/folder).rglob('*') if p.is_file() and not p.name.startswith('atualizar-') and p.name!='config.php'}
     for name,b64 in files.items():

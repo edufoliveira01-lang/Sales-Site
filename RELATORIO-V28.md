@@ -10,6 +10,10 @@ A revisão partiu de Sales-HostGator-V27.zip. A V28 preserva a aplicação, o ba
 
 O checklist da V27 mapeia 63 itens do relatório de melhorias. Há **27 implementados, 24 parciais, 11 pendentes e 1 excluído**. A classificação vem da matriz anterior, conferida por contagem nesta entrega. Não representa percentual de conclusão ou nova auditoria integral do PDF. O instalador é um acréscimo e não encerra a homologação. Há uma cópia da matriz ao fim deste documento.
 
+## 1-A. Revisão V28.1 (16/12/2026)
+
+Corrige o que impedia gerar o pacote e acrescenta endurecimento. **Detalhes e evidências em EVIDENCIAS-V28.1.md.** Resumo: (1) os dois `.htaccess` não estavam no repositório e foram reconstruídos, o que desbloqueia `installer/build.py`; (2) o instalador passa a desfazer os arquivos que criou quando falha; (3) segredo do autenticador cifrado em repouso (`secret_key`), com migração `atualizar-V28.1.sql` e comandos `seal`/`unseal`; (4) sair do painel só por POST; (5) limite de login por e-mail e IP, que impede bloquear o titular de fora; (6) **correção crítica**: `Referrer-Policy: no-referrer` impedia login por formulário em Chrome/Firefox (Origin nulo); agora `same-origin`; (7) tabela `sa_meta` registra a versão do esquema. Os status do checklist não mudaram: nada foi validado na HostGator.
+
 ## 2. O que já foi feito
 
 | Área | Entregue | O que ainda merece atenção |
@@ -100,7 +104,7 @@ O pacote de código é a base de trabalho. Extraia em pasta exclusiva. README.md
 | Item | Pág. | Requisito | Situação | Próxima conferência ou ação |
 |---|---|---|---|---|
 | V19-01 | 2, 6 | Imagens e desempenho | Parcial | Quatro imagens originais têm variantes responsivas e as imagens entre parágrafos exigem descrição. Faltam variantes para uploads e revisão das capas. |
-| V19-02 | 2 | Cache público | Parcial | CSS reutilizável. Revisar cache do HTML público e manter o painel privado. |
+| V19-02 | 2 | Cache público | Parcial | CSS reutilizável. Revisar cache do HTML público e manter o painel privado. V28.1: .htaccess define cache de 30 dias para a mídia estática (testado em Apache local). Páginas HTML seguem sem cache. Falta medir na HostGator. |
 | V19-03 | 6 | SEO por conteúdo | Parcial | O editor alerta sobre título repetido, capa reutilizada e fonte ausente. Revisar o acervo. |
 | V19-04 | 6 | Dados estruturados | Parcial | Há marcação de perguntas e autor da matéria quando preenchido. Falta conferir os dados institucionais e profissionais. |
 | V19-05 | 6, 10 | Redirecionamentos e links quebrados | Parcial | Há redirecionamentos privados configuráveis com 302 em teste e 301 no domínio oficial. Falta mapear os endereços antigos e conferir links quebrados. |
@@ -138,7 +142,7 @@ O pacote de código é a base de trabalho. Extraia em pasta exclusiva. README.md
 
 | Item | Pág. | Requisito | Situação | Próxima conferência ou ação |
 |---|---|---|---|---|
-| V22-01 | 2, 10 | Login obrigatório e segundo fator | Implementado | Testar senha, autenticador, expiração e limites de tentativas. Sem rota de teste aberta. |
+| V22-01 | 2, 10 | Login obrigatório e segundo fator | Implementado | Testar senha, autenticador, expiração e limites de tentativas. Sem rota de teste aberta. V28.1: segredo do autenticador cifrado no banco (secret_key), sair por POST e limite de login por e-mail+IP. |
 | V22-02 | 10 | Recuperação de acesso | Implementado | Gerar códigos de reserva, trocar senha e autenticador e verificar invalidação. |
 | V22-03 | 10 | Sessões e dispositivos | Implementado | Conferir horários, navegador, sistema e encerramento de outras sessões. |
 | V22-04 | 8 | Administração de emergência | Implementado | O titular pode convidar um segundo administrador com confirmação TOTP. |
@@ -148,7 +152,7 @@ O pacote de código é a base de trabalho. Extraia em pasta exclusiva. README.md
 | V22-08 | 10 | Preferências de estatísticas | Implementado | Aceitar, recusar e reabrir em Privacidade. Só a opção afirmativa permite contagem futura. |
 | V22-09 | 10 | Aviso e canal de privacidade | Parcial | Definir e-mail de atendimento, validar finalidade, acessos, prazos e redação. |
 | V22-10 | 10 | Retenção de solicitações | Parcial | A rotina existe. Aprovar prazo, simular e programar a limpeza. Não há exclusão automática por padrão. |
-| V22-11 | 10 | Cópia automática | Parcial | Agendar a rotina cifrada de conteúdo e a cópia de infraestrutura. Testar restauração fora da conta. |
+| V22-11 | 10 | Cópia automática | Parcial | Agendar a rotina cifrada de conteúdo e a cópia de infraestrutura. Testar restauração fora da conta. V28.1: backup .sales gerado, verificado e restaurado via /importar em instalação limpa (ambiente local). Falta backup do banco, agendamento no cron e teste fora da conta. |
 | V22-12 | 10 | Antispam e segurança operacional | Parcial | Há campo-armadilha e limites por origem e telefone. Conferir eficácia e revisar contas trimestralmente. |
 | V22-13 | 1, 2, 9 | Identificação profissional | Parcial | Nomes e inscrições podem ser informados nos artigos. Faltam validação e conteúdo institucional para o rodapé. |
 | V22-14 | 1, 2, 6 | Fotos e vídeos da equipe | Fora do escopo | Excluídos por decisão do escritório. Avaliar apenas imagens institucionais sem identificação pessoal. |
@@ -158,7 +162,7 @@ O pacote de código é a base de trabalho. Extraia em pasta exclusiva. README.md
 
 | Item | Pág. | Requisito | Situação | Próxima conferência ou ação |
 |---|---|---|---|---|
-| V23-01 | 10 | Compatibilidade da hospedagem | Parcial | Plano compartilhado informado. Verificar extensões, reescrita, banco, memória, cron e chamadas externas. |
+| V23-01 | 10 | Compatibilidade da hospedagem | Parcial | Plano compartilhado informado. Verificar extensões, reescrita, banco, memória, cron e chamadas externas. V28.1: reproduzido em Ubuntu 24.04, Apache 2.4 (mod_rewrite/headers), PHP 8.3 e MariaDB 10.11. Falta confirmar extensões, limites, cron e mail() no cPanel real. |
 | V23-02 | 10 | Backend próprio | Implementado | PHP, autenticação, banco e biblioteca implementados. Testes locais com MariaDB. |
 | V23-03 | 10 | Transferência de dados | Parcial | Importação de conteúdo e histórico disponível. Planejar separadamente usuários e pedidos necessários. |
 | V23-04 | 10 | Domínio e infraestrutura | Pendente | Validar subdomínio, HTTPS, e-mail profissional, DNS e entrega de alertas na HostGator. |
@@ -167,7 +171,7 @@ O pacote de código é a base de trabalho. Extraia em pasta exclusiva. README.md
 
 | Item | Pág. | Requisito | Situação | Próxima conferência ou ação |
 |---|---|---|---|---|
-| V24-01 | 10, 12 | Homologação | Parcial | Repetir fluxos de acesso, acessibilidade, desempenho, restauração e formulários no servidor real. |
+| V24-01 | 10, 12 | Homologação | Parcial | Repetir fluxos de acesso, acessibilidade, desempenho, restauração e formulários no servidor real. V28.1: instalação nova, atualização, falha parcial, perfis e restauração testados localmente (EVIDENCIAS-V28.1.md). Falta o servidor real e aparelhos físicos. |
 | V24-02 | 10, 12 | Publicação e reversão | Pendente | Preparar backup do site atual, ensaiar retorno, conferir DNS e obter autorização para a troca. |
 
 ### Paralelo
