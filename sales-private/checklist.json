@@ -67,7 +67,7 @@
     "pages": "9",
     "status": "Parcial",
     "title": "Duplicação e lixeira",
-    "action": "Há duplicação como rascunho e restauração de arquivados. Falta lixeira separada com descarte definitivo."
+    "action": "Há duplicação como rascunho e restauração de arquivados. Falta lixeira separada com descarte definitivo. V29.2: lixeira de artigos com restauração e exclusão definitiva pelo titular; páginas seguem só com arquivo."
   },
   "V18-05": {
     "version": "V18",
@@ -214,7 +214,7 @@
     "pages": "2, 3",
     "status": "Parcial",
     "title": "Confirmação de retorno",
-    "action": "O visitante escolhe WhatsApp, ligação ou sem preferência. O escritório ainda precisa definir o prazo de retorno."
+    "action": "O visitante escolhe WhatsApp, ligação ou sem preferência. O escritório ainda precisa definir o prazo de retorno. V29.2: frase de prazo de retorno editável pelo titular em Atendimento (a decisão do prazo continua com o escritório)."
   },
   "V21-07": {
     "version": "V21",

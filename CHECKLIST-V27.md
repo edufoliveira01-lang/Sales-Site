@@ -31,7 +31,7 @@ Implementado indica recurso presente no pacote. Parcial indica trabalho restante
 | V18-01 | 9 | Edição de matérias | Implementado | Abra Editor visual, insira texto e imagem com descrição, reordene e confira em Ler formatado. V28.3: barra de formatação completa (títulos, listas, alinhamento, links, aviso, divisor, desfazer), com testes locais. V28.4: aba Escrever passou a mostrar o texto formatado em tempo real. |
 | V18-02 | 9 | Sumário e conteúdo relacionado | Implementado | Confira navegação entre subtítulos e recomendações. |
 | V18-03 | 9 | Organização editorial | Implementado | As matérias aceitam até seis etiquetas. Pesquise por etiqueta no painel e nas notícias. |
-| V18-04 | 9 | Duplicação e lixeira | Parcial | Há duplicação como rascunho e restauração de arquivados. Falta lixeira separada com descarte definitivo. |
+| V18-04 | 9 | Duplicação e lixeira | Parcial | Há duplicação como rascunho e restauração de arquivados. Falta lixeira separada com descarte definitivo. V29.2: lixeira de artigos com restauração e exclusão definitiva pelo titular; páginas seguem só com arquivo. |
 | V18-05 | 9 | Autoria e revisão | Implementado | Há autoria e revisão com inscrição profissional, confirmação dos créditos pelo administrador, registro da conta e histórico. O escritório deve conferir os dados. |
 | V18-06 | 9 | Aviso jurídico ao fim de artigos | Parcial | Aviso padrão editável em SEO. O escritório ainda precisa aprovar o texto e ativar a exibição. |
 
@@ -67,7 +67,7 @@ Implementado indica recurso presente no pacote. Parcial indica trabalho restante
 | V21-03 | 3 | Agendamento | Parcial | O formulário recebe a modalidade e o período do guia. A equipe confirma a disponibilidade manualmente. V29.1: pedido guarda situação, data da decisão e origem; falta a confirmação do escritório sobre o prazo de retorno (V29.2). |
 | V21-04 | 3 | Localização | Parcial | Há link de mapa. Completar orientações de transporte e estacionamento. |
 | V21-05 | 3 | Orientações por área | Parcial | Há perguntas, lista para PDF e aviso opcional por área. Faltam textos de prazo revisados pelo escritório. |
-| V21-06 | 2, 3 | Confirmação de retorno | Parcial | O visitante escolhe WhatsApp, ligação ou sem preferência. O escritório ainda precisa definir o prazo de retorno. |
+| V21-06 | 2, 3 | Confirmação de retorno | Parcial | O visitante escolhe WhatsApp, ligação ou sem preferência. O escritório ainda precisa definir o prazo de retorno. V29.2: frase de prazo de retorno editável pelo titular em Atendimento (a decisão do prazo continua com o escritório). |
 | V21-07 | 8 | Caixa de entrada | Implementado | Acompanhe canal de entrada, responsável, notas, retorno e assunto no WhatsApp. O canal distingue guia e formulário, sem atribuição de campanha. |
 | V21-08 | 8 | Organização dos pedidos | Implementado | Há filtros de responsável, atrasos e pedidos sem responsável, aviso no início e cartões para celular. Conferir em aparelho físico. |
 | V21-09 | 8 | Alerta de novas solicitações | Parcial | O envio por e-mail está programado. Testar entrega no servidor. V28.1: alerta recebido na HostGator, inicialmente em spam; remetente configurável (mail_from). V29.0: estado do alerta por pedido e reenvio pelo painel (testado localmente; entrega real pendente). |

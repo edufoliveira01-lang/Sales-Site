@@ -21,8 +21,8 @@ function secretOpen($stored){
  if($plain===false)throw new RuntimeException('Segredo do autenticador ilegível. Confira secret_key.');
  return $plain;
 }
-const APP_VERSION='29.1.1';
-const EXPECTED_SCHEMA='29.1';
+const APP_VERSION='29.2';
+const EXPECTED_SCHEMA='29.2';
 // ---- Migrações versionadas e idempotentes (cada passo confere se já existe).
 const MIGRATIONS28=[
  '29.0'=>[
@@ -35,6 +35,9 @@ const MIGRATIONS28=[
   ['col','sa_inbox','situation',"ALTER TABLE sa_inbox ADD COLUMN situation VARCHAR(40) NULL"],
   ['col','sa_inbox','decision_date',"ALTER TABLE sa_inbox ADD COLUMN decision_date DATE NULL"],
  ],
+ '29.2'=>[
+  ['table','sa_settings','sa_settings',"CREATE TABLE sa_settings(k VARCHAR(40) PRIMARY KEY,v VARCHAR(400) NOT NULL,updated VARCHAR(30) NOT NULL) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4"],
+ ],
 ];
 function schema28(){
  static $v=false;if($v!==false)return $v;
@@ -43,6 +46,13 @@ function schema28(){
 }
 function has29(){return version_compare(schema28(),'29.0','>=');}
 function has291(){return version_compare(schema28(),'29.1','>=');}
+function has292(){return version_compare(schema28(),'29.2','>=');}
+function setting29($k,$default=''){
+ static $cache=null;
+ if(!has292())return $default;
+ if($cache===null){$cache=[];try{foreach(dbq('SELECT k,v FROM sa_settings') as $r)$cache[$r['k']]=$r['v'];}catch(Throwable $e){}}
+ return $cache[$k]??$default;
+}
 function migrationsPending28(){
  $cur=schema28();$out=[];
  foreach(MIGRATIONS28 as $ver=>$steps)if(version_compare($ver,$cur,'>'))$out[$ver]=count($steps);
@@ -54,9 +64,11 @@ function migrate28(){
  foreach(MIGRATIONS28 as $ver=>$steps){
   if(!version_compare($ver,$from,'>'))continue;
   foreach($steps as [$kind,$table,$name,$sql]){
-   $exists=$kind==='col'
-    ?one('SELECT 1 AS x FROM information_schema.columns WHERE table_schema=DATABASE() AND table_name=? AND column_name=?',$table,$name)
-    :one('SELECT 1 AS x FROM information_schema.statistics WHERE table_schema=DATABASE() AND table_name=? AND index_name=?',$table,$name);
+   $exists=match($kind){
+    'col'=>one('SELECT 1 AS x FROM information_schema.columns WHERE table_schema=DATABASE() AND table_name=? AND column_name=?',$table,$name),
+    'table'=>one('SELECT 1 AS x FROM information_schema.tables WHERE table_schema=DATABASE() AND table_name=?',$table),
+    default=>one('SELECT 1 AS x FROM information_schema.statistics WHERE table_schema=DATABASE() AND table_name=? AND index_name=?',$table,$name)
+   };
    if(!$exists){$GLOBALS['db']->exec($sql);$applied[]=$table.'.'.$name;}
   }
   dbq("REPLACE INTO sa_meta VALUES('schema',?)",$ver);$to=$ver;

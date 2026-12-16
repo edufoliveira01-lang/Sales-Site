@@ -158,7 +158,7 @@ function landing21($tpl,$c,$menu,$posts,$pages,$active,$extra){
  $tpl=preg_replace_callback('/<!--block:faixa-->[\s\S]*?<!--block:end-->/',fn()=>$sections,$tpl);
  $fmt=fn($p)=>'('.substr($p,0,2).') '.substr($p,2,-4).'-'.substr($p,-4);
  $l=0;foreach([.2126,.7152,.0722] as $i=>$w){$v=hexdec(substr($c['stripColor'],1+2*$i,2))/255;$l+=$w*($v<=.04045?$v/12.92:(($v+.055)/1.055)**2.4);}
- $parts+=['bandInk'=>$l>.179?'#000000':'#ffffff','bandAccent'=>$l>.179?'#000000':($l<.085?'#eac48b':'#ffffff'),'fixedLabel'=>$fmt($c['fixed']),'whatsLabel'=>$fmt($c['whats']),'map'=>rawurlencode($c['address'].' Boqueirão Praia Grande SP')];
+ $parts+=['returnNote'=>esc(setting29('return_note','')),'bandInk'=>$l>.179?'#000000':'#ffffff','bandAccent'=>$l>.179?'#000000':($l<.085?'#eac48b':'#ffffff'),'fixedLabel'=>$fmt($c['fixed']),'whatsLabel'=>$fmt($c['whats']),'map'=>rawurlencode($c['address'].' Boqueirão Praia Grande SP')];
  foreach(['footerTag'=>'eyebrow','footerHeading'=>'headline','footerAccent'=>'accent','footerButton'=>'button','footerHours'=>'hoursTitle'] as $k=>$v)$parts[$k]=esc($menu[$v]);
  $tpl=preg_replace_callback('/{{(\w+)}}/',fn($m)=>$parts[$m[1]]??esc($c[$m[1]]??''),$tpl);
  if(!$menu['admin'])$tpl=str_replace('<a href="/login">Administração</a>','',$tpl);
