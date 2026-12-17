@@ -65,7 +65,7 @@ ok('nada é enviado: nenhuma requisição POST nem para outro domínio durante o
 ok('páginas sem erros de JavaScript e sem rolagem horizontal no celular',perr.length===0&&await pub.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
 // painel
 await p.evaluate(()=>document.querySelector('[data-nav=tools30]').click());await p.waitForSelector('#tl30 #tl30save');
-ok('tela Ferramentas mostra as três ferramentas e os marcos',(await p.locator('#tl30 details').count())===3&&(await p.locator('#tl30 [data-p="prazo.milestones.0.label"]').count())===1);
+ok('tela Ferramentas mostra as quatro ferramentas e os marcos',(await p.locator('#tl30 details').count())===4&&(await p.locator('#tl30 [data-p="prazo.milestones.0.label"]').count())===1);
 await p.setViewportSize({width:390,height:844});await p.waitForTimeout(300);ok('painel no celular: sem rolagem horizontal',await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
 // desligar uma ferramenta tira a página do ar
 g=(await call('/tools')).j;const off=JSON.parse(JSON.stringify(g.tools));off.bpc.on=false;ok('desligar uma ferramenta',(await save(off,g.revision)).s===200);
