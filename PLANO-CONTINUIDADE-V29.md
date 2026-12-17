@@ -47,6 +47,28 @@ O PLANO-SALES-CLAUDE.md cita `21e75a5` como base. Ele não contém `mail_from`, 
 3. **E-mail**: SPF/DKIM do domínio não revisados (Titan gerencia o e-mail do domínio). Mexer em DNS só com autorização.
 4. **Aprovação do escritório** (textos, identificação profissional, retenção) não depende de código e trava a publicação.
 
+## Auditoria do site de teste (16/12/2026) e como entra no plano
+
+Relatório externo somente leitura, enviado pelo responsável. Conferido contra o código em 17/12/2026. Nada abaixo inventa nome, OAB, endereço, horário ou regra jurídica: o que depende do escritório está marcado.
+
+| Achado | Situação | Destino |
+|---|---|---|
+| Endereço "Av. Presidente Kennedy, 1.234, sala 56" e horários diferentes do Facebook | **Não está no código**: o conteúdo padrão traz Rua Emancipador Paulo Fefin, 241, sala 1 e seg–sex 9h–12h e 13h30–17h. O texto exibido no site de teste foi editado no painel (Editar site). **Escritório confirma endereço e horário reais** e o titular corrige no painel | V29.7 (dado do escritório) |
+| Segurança só lista o fixo, não o WhatsApp | **Corrigido em código**: a seção lista fixo, WhatsApp principal e canais adicionais, com os números dos Canais de WhatsApp | V29.7 (entregue) |
+| Resultado duplicado "Nossa história…" na busca | **Corrigido em código**: itens da mesma seção com o mesmo título viram um resultado | V29.7 (entregue) |
+| "Continuelendo", "separarpara" | Provável artefato da extração de texto (links e rótulos sem espaço no HTML); conferir no celular e nos leitores de tela antes de alterar | V29.7 |
+| Sem e-mail público | Decisão do escritório (qual e-mail exibir); o e-mail de alerta interno não deve ser exibido | V29.7 (dado do escritório) |
+| Retenção de pedidos e exclusão automática | Rotina `cleanup` existe e está documentada; falta decisão do prazo e agendamento no cron | V29.7 / V31.0 |
+| Texto "site oficial" no endereço de teste | Conferir a redação da Privacidade para o ambiente de teste | V29.7 |
+| Termos de uso e identificação completa no rodapé | Depende de razão social, inscrição e redação aprovadas | V29.7 / V31.0 |
+| Home: carrossel com sobreposição, texto abaixo da dobra no celular, prova de credibilidade | Já havia o item de destaque fixo no lugar do carrossel (V17-04); passa a ser prioridade | V29.8 |
+| Credibilidade: equipe, OAB, fotos | Regra do projeto: sem fotos reais sem autorização e sem nomes ou inscrições inventados; só entra o que o escritório enviar | V29.8 |
+| Conteúdo raso nas 6 áreas, checklist de 2 itens, 2 perguntas | Conteúdo jurídico precisa de redação ou revisão do advogado; o painel já edita tudo | V29.9 |
+| Notícias curtas | Calendário editorial com autor, revisão e fonte (editor e controle editorial prontos) | V30.1 |
+| Ferramentas previdenciárias (9 propostas) | Prioridade 1 em V30.0; prioridades 2 e 3 em V32.0. Cálculo local, sem CPF, senha ou documentos; linguagem condicional; fonte oficial e data da regra | V30.0 / V32.0 |
+
+Ordem adotada: V29.7 → V29.8 → V29.9 → V30.0 → V30.1 → V31.0 (publicar). A publicação só ocorre com as aprovações do escritório.
+
 ## 2. Sequência de versões
 
 Ordem de execução. Os blocos A a F do plano original ficam mapeados na seção 4.
@@ -61,9 +83,14 @@ Ordem de execução. Os blocos A a F do plano original ficam mapeados na seção
 | **V29.4** | Central de segurança reativa e configurável (verde/vermelho, máscara, tudo editável no painel) *(entregue em código e testado localmente)* | V29.3 |
 | **V29.5** | Controle editorial (revisor vinculado, nova revisão após aprovação) | V29.2 |
 | **V29.6** | Conteúdo, SEO, velocidade e medição | V29.0 |
-| **V30.0** | Pronto para publicar | V29.x e aprovações do escritório |
-| **V31.0** | Central de ferramentas e integrações | Site estável após a troca |
-| **V32+** | Chat e simuladores | Decisão jurídica e piloto sem IA |
+| **V29.7** | Correções de publicação da auditoria de 16/12/2026 (endereço, horários, canais oficiais, e-mail, retenção, busca) | Dados confirmados pelo escritório |
+| **V29.8** | Credibilidade: página O escritório com equipe, fotos e OAB | Nomes, OAB e fotos autorizados pelo escritório |
+| **V29.9** | Conteúdo das 6 áreas expandido (requisitos, documentos, prazos, FAQ real, fontes oficiais) | Revisão jurídica do advogado responsável |
+| **V30.0** | Ferramentas prioridade 1: prazo do benefício negado, teste de auxílio-acidente, renda per capita do BPC | V29.9 e decisão jurídica sobre os textos |
+| **V30.1** | Notícias semanais úteis ligadas às áreas e ferramentas | V29.9 |
+| **V31.0** | Pronto para publicar (era V30.0) | V29.x, V30.x e aprovações do escritório |
+| **V32.0** | Ferramentas prioridade 2 e 3 e integrações | Site estável após a troca |
+| **V33+** | Chat e simuladores | Decisão jurídica e piloto sem IA |
 
 ### V28.2 · Consolidação e saúde do sistema (sem funcionalidade nova para o visitante)
 
@@ -203,7 +230,7 @@ Aceite: após editar, a página pública reflete a mudança em tempo previsto; n
 
 Testes: Lighthouse móvel, `curl` de cabeçalhos por rota, Chromium com sessão, consentimento recusado e aceito.
 
-### V30.0 · Pronto para publicar
+### V31.0 · Pronto para publicar (antes numerado V30.0)
 
 Checklist
 - [ ] Todos os itens do bloco D do plano (acessos, restauração integral, formulário, antifraude, alertas, móvel, acessibilidade, desempenho) com evidência e responsável.
