@@ -504,20 +504,72 @@ function office29Clean($in){
 const TOOLS30=['prazo'=>'prazo-beneficio-negado','acidente'=>'teste-auxilio-acidente','bpc'=>'renda-per-capita-bpc','tempo'=>'calculadora-tempo-contribuicao'];
 const TEMPO30_FIELDS=['fullYears','ageYears','ageContribPre','ageContribPost','pointsBase','pointsCap','progBaseYears','progCapYears','pedagio100Age'];
 const TOOLS30_EFFECTS=['ok','blocker','missing'];
-function tools30Defaults(){
- $base=['on'=>false,'title'=>'','intro'=>'','disclaimer'=>'','reviewDate'=>'','sources'=>''];
+const TOOLS30_PACK_VERSION=1;
+const TOOLS30_PACK_DATE='2026-12-17';
+const TOOLS30_PACK_CHANGES=[1=>['Primeira versão do pacote de regras e textos do sistema: prazo do benefício negado, teste de auxílio-acidente, renda per capita do BPC e calculadora de tempo de contribuição (números da calculadora vindos do protótipo do escritório).']];
+// Pacote de regras e textos do SISTEMA, versionado. Tudo aqui é PROPOSTA: nenhuma ferramenta vai ao ar sem a aprovação do titular
+// (confirmando a revisão pelo advogado). Ao subir a versão do pacote, o painel avisa e oferece atualizar.
+function tools30Pack(){
+ $src='Meu INSS | https://meu.inss.gov.br/';
+ $res=fn($t,$x)=>['title'=>$t,'text'=>$x];
  return [
-  'prazo'=>$base+['milestones'=>[],'resultNote'=>''],
-  'acidente'=>$base+['questions'=>[],'results'=>['good'=>['title'=>'','text'=>''],'bad'=>['title'=>'','text'=>''],'missing'=>['title'=>'','text'=>'']]],
-  'bpc'=>$base+['minWage'=>['value'=>'','since'=>''],'fractionNum'=>1,'fractionDen'=>4,'includeNote'=>'','results'=>['under'=>['title'=>'','text'=>''],'over'=>['title'=>'','text'=>'']]],
- 'tempo'=>$base+['cnis'=>true,'reformDate'=>'','baseYear'=>'','pointsStep'=>'','progStepMonths'=>'','pedagio50Max'=>'','params'=>['F'=>array_fill_keys(TEMPO30_FIELDS,''),'M'=>array_fill_keys(TEMPO30_FIELDS,'')],'indicators'=>''],
+  'prazo'=>['title'=>'Prazo do benefício negado','intro'=>"Informe a data da decisão ou da carta do INSS e veja, em linguagem simples, até quando alguns passos costumam poder ser dados.\nO cálculo é feito no seu aparelho: a data não é enviada a ninguém.",
+   'disclaimer'=>'Estimativa informativa, sem garantia de direito. Os prazos podem variar conforme o tipo de decisão e a data em que você foi comunicado. Confirme com a equipe antes de decidir.',
+   'sources'=>$src."\nLei 8.213/1991 | https://www.planalto.gov.br/ccivil_03/leis/l8213cons.htm",
+   'milestones'=>[
+    ['label'=>'Recurso administrativo contra a decisão','amount'=>30,'unit'=>'days','note'=>'Prazo em dias corridos contado da ciência da decisão, para recorrer ao próprio INSS.'],
+    ['label'=>'Cobrança de parcelas atrasadas na Justiça','amount'=>5,'unit'=>'years','note'=>'As parcelas mais antigas que esse prazo podem não ser cobradas. O direito ao benefício em si deve ser analisado caso a caso.']],
+   'resultNote'=>'Se algum prazo estiver perto de acabar ou já tiver passado, converse com a equipe o quanto antes.'],
+  'acidente'=>['title'=>'Teste rápido de auxílio-acidente','intro'=>"Responda de clicar. No fim, você vê se vale a pena analisar o seu caso.\nO resultado é só uma orientação: não promete benefício.",
+   'disclaimer'=>'Orientação informativa. Não substitui a análise do INSS, a perícia nem a orientação de um advogado, e não garante direito a benefício.','sources'=>$src."\nLei 8.213/1991 | https://www.planalto.gov.br/ccivil_03/leis/l8213cons.htm",
+   'questions'=>[
+    ['text'=>'Você sofreu um acidente (de trabalho ou não)?','help'=>'','options'=>[['label'=>'Sim','effect'=>'ok'],['label'=>'Não','effect'=>'blocker']]],
+    ['text'=>'O acidente deixou sequela permanente?','help'=>'Uma limitação que continua depois do tratamento.','options'=>[['label'=>'Sim','effect'=>'ok'],['label'=>'Não','effect'=>'blocker'],['label'=>'Não sei','effect'=>'missing']]],
+    ['text'=>'A sequela reduziu a sua capacidade para o trabalho que você fazia?','help'=>'','options'=>[['label'=>'Sim','effect'=>'ok'],['label'=>'Não','effect'=>'blocker'],['label'=>'Não sei','effect'=>'missing']]],
+    ['text'=>'Qual era a sua situação de trabalho na época do acidente?','help'=>'','options'=>[['label'=>'Empregado(a) com carteira assinada','effect'=>'ok'],['label'=>'Empregado(a) doméstico(a)','effect'=>'ok'],['label'=>'Trabalhador(a) avulso(a)','effect'=>'ok'],['label'=>'Segurado(a) especial (trabalho rural em regime de economia familiar)','effect'=>'ok'],['label'=>'MEI, contribuinte individual ou facultativo','effect'=>'blocker'],['label'=>'Outra situação ou não sei','effect'=>'missing']]],
+    ['text'=>'Você voltou a trabalhar depois do acidente?','help'=>'','options'=>[['label'=>'Sim','effect'=>'ok'],['label'=>'Não','effect'=>'ok']]]],
+   'results'=>['good'=>$res('Vale analisar o seu caso','Pelas suas respostas, o seu caso pode ser analisado. A conclusão depende de documentos e, em geral, de perícia. Converse com a equipe para entender os próximos passos.'),
+    'bad'=>$res('Provavelmente não se enquadra','Pelas suas respostas, algum ponto costuma não estar presente. Cada caso tem detalhes, então, se ainda houver dúvida, converse com a equipe.'),
+    'missing'=>$res('Faltam informações','Algumas respostas ficaram em aberto. Reúna documentos do acidente e do trabalho e converse com a equipe para completar a análise.')]],
+  'bpc'=>['title'=>'Renda por pessoa da casa (BPC)','intro'=>"Informe quantas pessoas moram na casa e a renda de cada uma.\nA ferramenta divide a renda total pelo número de pessoas e compara com a referência.",
+   'disclaimer'=>'Resultado apenas como referência. A análise do benefício é mais ampla do que um número e depende de avaliação social e médica. Não garante direito a benefício.','sources'=>$src."\nLei 8.742/1993 (LOAS) | https://www.planalto.gov.br/ccivil_03/leis/l8742.htm",
+   'minWage'=>['value'=>'1621.00','since'=>'2026-01-01'],'fractionNum'=>1,'fractionDen'=>4,
+   'includeNote'=>'Conte as pessoas que moram na mesma casa. Nem toda renda entra na conta e existem regras específicas; por isso, trate o resultado como uma referência e confirme com a equipe.',
+   'results'=>['under'=>$res('Renda por pessoa até a referência','A renda por pessoa informada está até a referência usada nesta ferramenta. Isso é só um dos pontos analisados: converse com a equipe para avaliar o seu caso.'),
+    'over'=>$res('Renda por pessoa acima da referência','A renda por pessoa informada está acima da referência usada nesta ferramenta. Mesmo assim, a análise considera outros pontos; converse com a equipe se tiver dúvidas.')]],
+  'tempo'=>['title'=>'Calculadora de tempo de contribuição','intro'=>"Descubra quanto falta para se aposentar em cada regra, sem login e em cerca de um minuto.\nVocê pode ler o seu CNIS em PDF: a leitura acontece no seu aparelho.",
+   'disclaimer'=>'Estimativa informativa, feita com as informações fornecidas e supondo contribuição contínua. Não substitui a análise do INSS nem de um advogado, e não garante direito a benefício. Períodos fora do CNIS, vínculos sem data de saída e pendências podem mudar o resultado.',
+   'sources'=>$src."\nEmenda Constitucional 103/2019 | https://www.planalto.gov.br/ccivil_03/constituicao/emendas/emc/emc103.htm",
+   'cnis'=>true,'reformDate'=>'2019-11-13','baseYear'=>2019,'pointsStep'=>1,'progStepMonths'=>6,'pedagio50Max'=>24,
+   'params'=>['F'=>['fullYears'=>30,'ageYears'=>62,'ageContribPre'=>15,'ageContribPost'=>15,'pointsBase'=>86,'pointsCap'=>100,'progBaseYears'=>56,'progCapYears'=>62,'pedagio100Age'=>57],
+              'M'=>['fullYears'=>35,'ageYears'=>65,'ageContribPre'=>15,'ageContribPost'=>20,'pointsBase'=>96,'pointsCap'=>105,'progBaseYears'=>61,'progCapYears'=>65,'pedagio100Age'=>60]],
+   'indicators'=>implode("\n",['PEXT | Vínculo lançado fora do prazo (extemporâneo). Pode não contar até ser comprovado com documentos da época.','PREM-EXT | Remuneração lançada fora do prazo. Pode ficar fora do cálculo do benefício até ser validada.','IREM-INDPEND | Remuneração com informação pendente de confirmação. Vale conferir se o salário daquele período está correto.','AEXT-VT | Acerto de vínculo extemporâneo já validado. Em geral, é sinal de que a pendência foi resolvida.','PEND | Pendência registrada pelo INSS naquele vínculo ou contribuição. Precisa ser identificada e regularizada.','PSC-MEN-SM-EC103 | Contribuição abaixo do salário mínimo após a Reforma. Sem ajuste, esse mês pode não contar para tempo nem carência.','PREC-MENOR-MIN | Recolhimento menor que o salário mínimo. Pode exigir complementação para contar.','IREC-LC123 | Recolhimento pelo plano simplificado (LC 123). Pode exigir complementação para algumas regras.','IREC-FBR | Recolhimento como facultativo de baixa renda. Depende de validação do CadÚnico para contar.','IREC-MEI | Recolhimento como MEI. Pode exigir complementação para algumas regras.','AVRC-DEF | Averbação de tempo de outro regime registrada. Confira se o período averbado está completo.','PADM-EMPR | Vínculo admitido com base em informações do empregador, ainda sujeito a conferência.','PRPPS | Período ligado a regime próprio de servidor público. Tem regras próprias de contagem.'])],
  ];
+}
+function tools30Defaults(){
+ $base=['on'=>false,'reviewDate'=>'','packVersion'=>TOOLS30_PACK_VERSION];
+ $o=[];foreach(tools30Pack() as $k=>$p)$o[$k]=$base+$p;
+ return $o;
 }
 function tools30Cfg(){
  static $c=null;if($c!==null)return $c;
  $d=tools30Defaults();
- if(has294()){try{$row=one("SELECT data FROM sa_config WHERE k='tools'");if($row){$j=json_decode($row['data'],true);if(is_array($j))foreach($d as $k=>$v)if(isset($j[$k])&&is_array($j[$k]))$d[$k]=array_replace_recursive($v,$j[$k]);}}catch(Throwable $e){}}
+ if(has294()){try{$row=one("SELECT data FROM sa_config WHERE k='tools'");if($row){$j=json_decode($row['data'],true);
+  if(is_array($j))foreach($d as $k=>$v)if(isset($j[$k])&&is_array($j[$k])){
+   $s=$j[$k];
+   if(trim((string)($s['title']??''))==='')continue; // rascunho vazio de versões anteriores: usa o pacote do sistema
+   $m=array_replace($v,$s);
+   foreach(['params','minWage','results'] as $deep)if(isset($v[$deep])&&isset($s[$deep])&&is_array($s[$deep]))$m[$deep]=array_replace_recursive($v[$deep],$s[$deep]);
+   if(!isset($s['packVersion']))$m['packVersion']=0;
+   $d[$k]=$m;}
+ }}catch(Throwable $e){}}
  return $c=$d;
+}
+function tools30Updates($cfg){
+ $out=[];foreach($cfg as $k=>$t)if((int)($t['packVersion']??0)<TOOLS30_PACK_VERSION){
+  $ch=[];for($v=(int)($t['packVersion']??0)+1;$v<=TOOLS30_PACK_VERSION;$v++)if(isset(TOOLS30_PACK_CHANGES[$v]))$ch=array_merge($ch,TOOLS30_PACK_CHANGES[$v]);
+  $out[$k]=['from'=>(int)($t['packVersion']??0),'to'=>TOOLS30_PACK_VERSION,'changes'=>$ch];}
+ return $out;
 }
 function tools30Public(){
  $out=[];foreach(tools30Cfg() as $k=>$t)if(!empty($t['on']))$out[$k]=$t;
@@ -532,7 +584,7 @@ function tools30Clean($in){
   check(!$req||$v!=='',$msg);return $v;};
  foreach($d as $k=>$base){
   $x=$in[$k]??null;check(is_array($x),'Falta a ferramenta: '.$k);
-  $o=['on'=>($x['on']??false)===true];
+  $o=['on'=>($x['on']??false)===true];$pv=$x['packVersion']??0;check(is_int($pv)&&$pv>=0&&$pv<=999,'Versão do pacote inválida.');$o['packVersion']=$pv;
   $o['title']=$t($x['title']??'',80,'Título da ferramenta: até 80 caracteres.');
   $o['intro']=$t($x['intro']??'',1500,'Introdução: até 1.500 caracteres.',false,true);
   $o['disclaimer']=$t($x['disclaimer']??'',600,'Aviso: até 600 caracteres.',false,true);

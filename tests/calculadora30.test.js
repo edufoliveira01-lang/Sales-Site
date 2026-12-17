@@ -16,8 +16,8 @@ const R=[];const ok=(n,v)=>R.push((v?'OK     ':'FALHOU ')+n);
 const ctx=await br.newContext({ignoreHTTPSErrors:true,viewport:{width:1280,height:1000}});const p=await ctx.newPage();const errs=[];p.on('pageerror',e=>errs.push(e.message));
 await p.goto(BASE+'/login');await p.fill('[name=email]',EMAIL);await p.fill('[name=password]',PASSWORD);await p.fill('[name=otp]',totp(SECRET));await p.click('button');await p.waitForSelector('aside');
 const call=(u,b)=>p.evaluate(async([u,b])=>{const r=await fetch('/api/admin'+u,b?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)}:{});return {s:r.status,j:await r.json().catch(()=>({}))}},[u,b]);
-let g=(await call('/tools')).j;const D=JSON.parse(JSON.stringify(g.tools));
-ok('padrão: calculadora desligada, sem parâmetros e com leitura de CNIS permitida',D.tempo.on===false&&D.tempo.params.F.fullYears===''&&D.tempo.cnis===true);
+let g=(await call('/tools')).j;const D=JSON.parse(JSON.stringify(g.defaults));
+if(process.env.DEPURAR)console.log('DBG',D.tempo.on,JSON.stringify(D.tempo.params)===JSON.stringify(T.SUGGESTED.params),D.tempo.reformDate,T.SUGGESTED.reformDate,D.tempo.indicators===T.SUGGESTED.indicators,D.tempo.cnis,Object.keys(D.tempo).join(','));ok('padrão: calculadora desligada, com os números do protótipo vindos do pacote do sistema e leitura de CNIS permitida',D.tempo.on===false&&JSON.stringify(D.tempo.params)===JSON.stringify(T.SUGGESTED.params)&&D.tempo.reformDate===T.SUGGESTED.reformDate&&D.tempo.indicators===T.SUGGESTED.indicators&&D.tempo.cnis===true);
 const today=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Sao_Paulo'}).format(new Date());
 const S=JSON.parse(JSON.stringify(T.SUGGESTED));
 const full=()=>{const x=JSON.parse(JSON.stringify(D));x.tempo={...x.tempo,on:true,title:'Tempo de contribuição (TESTE)',intro:'Introdução de teste.',disclaimer:'Aviso de teste.',reviewDate:today,sources:'Meu INSS | https://www.gov.br/meuinss',cnis:true,...JSON.parse(JSON.stringify(S))};return x};
@@ -75,11 +75,12 @@ ok('celular: sem rolagem horizontal',await pub.evaluate(()=>document.documentEle
 g=(await call('/tools')).j;const off=JSON.parse(JSON.stringify(g.tools));off.tempo.cnis=false;await save(off,g.revision);
 await pub.goto(BASE+'/ferramentas/calculadora-tempo-contribuicao');await pub.waitForSelector('.t30-form');ok('com a leitura de CNIS desligada, só a calculadora aparece',(await pub.locator('.t30-cnis').count())===0);
 // painel
-await p.evaluate(()=>document.querySelector('[data-nav=tools30]').click());await p.waitForSelector('#tl30 #tl30save');
-ok('tela Ferramentas mostra a calculadora com os parâmetros e o botão de proposta',(await p.locator('#tl30 details').count())===4&&(await p.locator('#tl30sug').count())===1&&(await p.locator('[data-p="tempo.params.M.pointsBase"]').count())===1);
+await p.evaluate(()=>document.querySelector('[data-nav=tools30]').click());await p.waitForSelector('#tl30 .n29card');
+ok('tela Ferramentas: cartão da calculadora com resumo das regras e botão de ajuste',/Mulher: 30 anos/.test(await p.textContent('#tl30 .n29card:nth-of-type(4)'))||/Mulher: 30 anos/.test(await p.textContent('#tl30')));
+await p.locator('#tl30 .n29card').nth(3).locator('button:has-text("Ajustar")').click();await p.waitForSelector('[data-p="tempo.params.M.pointsBase"]');ok('ajuste mostra todos os números das regras à vista, sem blocos escondidos',(await p.locator('#tl30 details').count())===0&&(await p.locator('[data-p^="tempo.params"]').count())===18);
 // limpeza
 g=(await call('/tools')).j;await save(D,g.revision);g=(await call('/tools')).j;
-ok('limpeza: tudo desligado e vazio',['prazo','acidente','bpc','tempo'].every(k=>g.tools[k].on===false&&g.tools[k].title===''));
+ok('limpeza: tudo desligado',['prazo','acidente','bpc','tempo'].every(k=>g.tools[k].on===false));
 ok('sem erros de JavaScript no painel',errs.length===0);
 fs.rmSync(tmp,{recursive:true,force:true});
 console.log(R.join('\n'));console.log(R.filter(x=>x.startsWith('FALHOU')).length+' falha(s) de '+R.length);
