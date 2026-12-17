@@ -778,3 +778,16 @@ dialog.n29-popup::backdrop{background:#061630b8}
 .toolPage30 .tool30foot{max-width:none;margin-top:28px}
 .toolPage30 .tool30more{max-width:none;justify-content:flex-start}
 body main>section.toolsStrip30:not(#inicio){padding-block:clamp(34px,4vw,52px)}
+/* V30.6: prazo, acidente e BPC no mesmo padrão da calculadora */
+.t30x-solo .t30x-card>h2{margin-bottom:6px}
+.t30x-solo .t30x-card .t30-note{margin:0 0 4px;font-size:.95rem;line-height:1.5}
+.t30x-solo .t30-q{border:0;padding:0;margin:0;display:grid;gap:8px;min-width:0}.t30x-solo .t30-q legend{font:700 1.05rem/1.4 var(--copy17);padding:0;margin-bottom:2px;color:var(--ink)}.t30x-solo .t30-q small{margin:0 0 2px;line-height:1.45}
+.t30x-solo .t30-opt{display:flex!important;align-items:center;gap:12px;min-height:54px;padding:10px 16px;border:2px solid #b9c6dd;border-radius:14px;background:#f9fbff;font-weight:600!important;cursor:pointer;transition:border-color .15s,background .15s}
+.t30x-solo .t30-opt:hover{border-color:#8fa3c9}.t30x-solo .t30-opt:has(input:checked){border-color:var(--gold);background:#fff7e6;box-shadow:0 0 0 3px #bd8d4540}.t30x-solo .t30-opt input{accent-color:#0b2a5c;flex:none}
+.t30x-solo .t30-q{margin-top:10px}.t30x-solo .t30-opt{margin:0}
+.t30x-solo .t30x-field input[type=text],.t30x-solo .t30x-field input[type=date]{min-height:54px;font:1.05rem var(--copy17);padding:10px 16px;border:2px solid #b9c6dd;border-radius:14px;background:#f9fbff;max-width:340px;width:100%}
+.t30x-solo .t30-people{display:grid;gap:14px}.t30x-add{justify-self:start;min-height:46px;padding:0 18px;border:2px dashed #9aa9c6;border-radius:999px;background:#fff;color:#17335f;font:700 .95rem var(--copy17);cursor:pointer}.t30x-add:hover{border-color:var(--gold)}.t30x-add:disabled{opacity:.5;cursor:default}
+.t30x-solo .t30x-out .t30-m{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"b d" "l d" "s s";align-items:center}.t30x-solo .t30x-out .t30-m>b{grid-area:b;font-size:1.02rem}.t30x-solo .t30x-out .t30-m .t30-date{grid-area:d;text-align:right;font:normal 1.35rem var(--face17);color:var(--ink)}.t30x-solo .t30x-out .t30-m .t30-left{grid-area:l;max-width:none;text-align:left;color:#41557a}.t30x-solo .t30x-out .t30-m small{grid-area:s}
+.t30x-solo .t30x-out .t30-res{margin:0;border-radius:20px;padding:clamp(20px,3vw,28px);border-width:0 0 0 6px}.t30x-solo .t30x-out .t30-res h3{font:normal clamp(1.35rem,2.4vw,1.8rem)/1.2 var(--face17);margin:0 0 8px;color:var(--ink)}.t30x-solo .t30x-out .t30-res p{margin:0;line-height:1.55}
+.t30x-solo .t30x-out .t30-calc{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:0}.t30x-solo .t30x-out .t30-calc li{display:grid;gap:2px;background:#f6f8fd;border:1px solid #dbe4f3;border-radius:14px;padding:12px 14px;font-size:.92rem;color:#526381}.t30x-solo .t30x-out .t30-calc li b{font:normal 1.3rem var(--face17);color:var(--ink)}
+@media(max-width:560px){.t30x-solo .t30x-out .t30-calc{grid-template-columns:1fr}.t30x-solo .t30x-out .t30-m{grid-template-columns:1fr;grid-template-areas:"b" "d" "l" "s"}.t30x-solo .t30x-out .t30-m .t30-date{text-align:left}}
