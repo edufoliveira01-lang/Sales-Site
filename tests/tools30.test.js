@@ -63,4 +63,13 @@ eq('fim antes do início é ignorado',T.parseCnis(['1 Empregado EMPRESA 01/01/20
 eq('data inexistente é ignorada',T.parseCnis(['1 Empregado EMPRESA 31/02/2020 01/03/2020'],'2026-12-17',{}).periods.length,0);
 eq('agrupa itens do PDF por linha (mesma altura) e ordena por x',T.groupPdfItems([{str:'B',transform:[1,0,0,1,50,700]},{str:'A',transform:[1,0,0,1,10,701]},{str:'C',transform:[1,0,0,1,10,500]}]),['A B','C']);
 eq('formata meses',[T.fmtMonths(0),T.fmtMonths(13),T.fmtMonths(24)],['0 meses','1 ano e 1 mês','2 anos']);
+const fields=(...lines)=>T.readCnisFields(lines,'2026-12-17');
+eq('identificação com data e sexo',fields('Nome: ANA Data de Nascimento: 02/07/1985 Sexo: Feminino'),{birth:'1985-07-02',sex:'F'});
+eq('campos quebrados',fields('Dt. Nasc.:','2 / 7 / 1985','Sexo','Masculino'),{birth:'1985-07-02',sex:'M'});
+eq('emissão antes de nascimento',fields('Emissão 01/03/2026 Data de nascimento 13/11/1973 Sexo F'),{birth:'1973-11-13',sex:'F'});
+eq('sem inferência pelo nome',fields('Nome: MARIA','Nome da mãe: PAULA','Data de nascimento: 17/02/1982'),{birth:'1982-02-17',sex:''});
+eq('dados conflitantes',fields('Sexo M Nascimento 12/01/1983','Sexo F Nascimento 13/01/1983'),{birth:'',sex:''});
+eq('dados repetidos',fields('Sexo: M','Sexo: M','Nasc. 12/01/1983'),{birth:'1983-01-12',sex:'M'});
+eq('campos inválidos',fields('Sexo: M/F','Nascimento: 30/02/1973','Nascimento 01/01/2040'),{birth:'',sex:''});
+eq('dados de terceiros',fields('Dependente Sexo: F Nascimento: 12/08/1999','Sexo da mãe: F'),{birth:'',sex:''});
 console.log('ok='+ok+' falhas='+bad);process.exit(bad?1:0);

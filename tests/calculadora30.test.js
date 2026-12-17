@@ -45,7 +45,8 @@ ok('o leitor de PDF só carrega quando o visitante usa o CNIS',!reqs.some(q=>q.i
 await pub.click('.t30w button:has-text("exemplo fictício")');await pub.waitForSelector('.t30-form');
 ok('etapa 2 com CNIS: mostra o tempo lido, a data de nascimento vem preenchida e não há campos de CPF/NIT/nome',/37 anos e 7 meses/.test(await pub.textContent('.t30w-found'))&&await pub.inputValue('.t30-form input[type=date]')==='1967-05-20'&&await pub.locator('.t30-form input[type=number]').count()===0&&!/CPF|NIT|PIS/i.test(await pub.textContent('.t30w')));
 ok('etapa atual marcada na barra de etapas',await pub.locator('.t30w-steps li[aria-current=step]').count()===1&&/Seus dados/.test(await pub.textContent('.t30w-steps li[aria-current=step]')));
-await pub.click('.t30-form button[type=submit]');ok('sem escolher mulher/homem, pede a escolha',/Escolha mulher ou homem/.test(await pub.textContent('.t30-err:not([hidden])')));
+ok('sexo preenchido pelo exemplo do CNIS',await pub.isChecked('input[value=M]'));
+await pub.check('input[value=F]',{force:true});ok('sexo lido pode ser corrigido',await pub.isChecked('input[value=F]'));
 await pub.check('input[type=radio][value=M]',{force:true});await pub.click('.t30-form button[type=submit]');await pub.waitForSelector('.t30-ms');
 ok('etapa 3: regra mais próxima em destaque e as 5 regras listadas de forma simples',(await pub.locator('.t30-ms > li').count())===5&&(await pub.locator('.t30-best').count())===1&&await pub.locator('.t30x-hero').count()===1);
 ok('pontos do CNIS em linguagem simples, sem códigos',/extemporâneo/.test(await pub.textContent('.t30-flags'))&&!/PEXT|IREM-INDPEND/.test(await pub.textContent('.t30w')));
@@ -70,6 +71,8 @@ const esperado=T.fmtMonths(T.daysToMonths(T.totalDays(T.mergePeriods(T.parseCnis
 ok('PDF fictício lido no aparelho: tempo igual ao do núcleo testado, 3 vínculos e data de nascimento lida',(await pub.textContent('.t30w-found')).includes(esperado)&&/3 vínculos/.test(await pub.textContent('.t30w-found'))&&await pub.inputValue('.t30-form input[type=date]')==='1967-05-20');
 ok('o PDF carregou o leitor do próprio site e nada foi enviado (nenhum POST, nenhum outro domínio)',reqs.some(q=>q.includes('/vendor/pdfjs/pdf.min.js'))&&!reqs.some(q=>q.startsWith('POST'))&&reqs.every(q=>q.includes(new URL(BASE).host)||q.startsWith('GET data:')||q.startsWith('GET blob:')));
 ok('sem violações de segurança (CSP) nem erros no console',!cons.some(t=>/Content Security Policy|Refused to/.test(t))&&perr.length===0);
+ok('novo CNIS sem sexo não herda valor anterior',await pub.locator('.t30-form input[type=radio]:checked').count()===0);
+await pub.click('.t30-form button[type=submit]');ok('sem escolher mulher/homem, pede a escolha',/Escolha mulher ou homem/.test(await pub.textContent('.t30-err:not([hidden])')));
 // arquivo que não é PDF e PDF inválido
 await pub.click('button:has-text("Trocar a forma")');await pub.waitForSelector('.t30-drop');
 fs.writeFileSync(path.join(tmp,'nao.txt'),'texto');await pub.setInputFiles('.t30-drop input[type=file]',path.join(tmp,'nao.txt'));ok('arquivo que não é PDF é recusado com mensagem clara',/não parece ser um PDF/.test(await pub.textContent('.t30-msg')));

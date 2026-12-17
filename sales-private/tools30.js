@@ -106,12 +106,35 @@
   periods.sort((a,b)=>a.start<b.start?-1:a.start>b.start?1:0);
   const all=lines.join('\n'),found={},unknown={},ind=indicators||{};
   (all.match(/\b[A-Z][A-Z0-9]*(?:-[A-Z0-9]+)*\b/g)||[]).forEach(c=>{if(Object.prototype.hasOwnProperty.call(ind,c))found[c]=ind[c];else if(c.includes('-')&&c.length<=22&&/^[A-Z]{2,}-/.test(c))unknown[c]=true});
-  return {periods,indicators:found,unknown:Object.keys(unknown).slice(0,8)}
+  return {...readCnisFields(lines,todayIso),periods,indicators:found,unknown:Object.keys(unknown).slice(0,8)}
  }
- function parseBirth(lines,todayIso){
-  for(const line of lines){if(!/nascimento/i.test(line))continue;const m=line.match(/\b\d{2}\/\d{2}\/\d{4}\b/);if(m){const d=parseBR(m[0]);if(d&&d<todayIso&&+d.slice(0,4)>1900)return d}}
-  return ''
+ // Apenas valores identificados por rótulo. Não inferir pelo nome do titular ou da mãe.
+ function readCnisFields(lines,todayIso){
+  const births=new Set(),sexes=new Set();
+  const rows=lines.map(s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\s+/g,' ').trim().toUpperCase());
+  for(let i=0;i<rows.length;i++){
+   const row=rows[i];
+   if(/\b(?:DEPENDENTE|DEPENDENTES|REPRESENTANTE|PROCURADOR)\b/.test(row))continue;
+   const next=rows[i+1]||'';
+   const birthLabel=/\b(?:(?:DATA|DT)\.?\s*(?:DE\s*)?)?NASC(?:IMENTO|\.)?\s*[:–-]?\s*/g;
+   for(const m of row.matchAll(birthLabel)){
+    const rest=row.slice(m.index+m[0].length);
+    const val=rest||next;
+    const d=val.match(/^(\d{1,2})\s*[.\/-]\s*(\d{1,2})\s*[.\/-]\s*(\d{4})\b/);
+    if(!d||(!rest&&/\d{2}\/\d{2}\/\d{4}/.test(val.slice(d[0].length))))continue;
+    const iso=d[3]+'-'+pad(+d[2])+'-'+pad(+d[1]);
+    if(parseDate(iso)&&iso<todayIso&&ageMonths(iso,todayIso)<=120*12)births.add(iso)
+   }
+   for(const m of row.matchAll(/\bSEXO\b(?: DO (?:SEGURADO|TITULAR))?\s*[:–-]?\s*/g)){
+    const val=row.slice(m.index+m[0].length)||next;
+    const sex=val.match(/^(FEMININO|FEM|MASCULINO|MASC|F|M)\b(?!\s*[/|]\s*(?:F|M)\b)/);
+    if(sex)sexes.add(sex[1][0])
+   }
+  }
+  const unique=set=>set.size===1?[...set][0]:'';
+  return {birth:unique(births),sex:unique(sexes)}
  }
+ function parseBirth(lines,todayIso){return readCnisFields(lines,todayIso).birth}
  function mergePeriods(periods,clipIso){
   const items=periods.map(p=>({start:p.start,end:clipIso&&p.end>clipIso?clipIso:p.end})).filter(p=>p.end>=p.start).sort((a,b)=>a.start<b.start?-1:a.start>b.start?1:0);
   const out=[];items.forEach(p=>{const l=out[out.length-1];if(l&&daysBetween(l.end,p.start)<=1){if(p.end>l.end)l.end=p.end}else out.push({start:p.start,end:p.end})});return out
@@ -127,7 +150,7 @@
           M:{fullYears:35,ageYears:65,ageContribPre:15,ageContribPost:20,pointsBase:96,pointsCap:105,progBaseYears:61,progCapYears:65,pedagio100Age:60}},
   indicators:['PEXT | Vínculo lançado fora do prazo (extemporâneo). Pode não contar até ser comprovado com documentos da época.','PREM-EXT | Remuneração lançada fora do prazo. Pode ficar fora do cálculo do benefício até ser validada.','IREM-INDPEND | Remuneração com informação pendente de confirmação. Vale conferir se o salário daquele período está correto.','AEXT-VT | Acerto de vínculo extemporâneo já validado. Em geral, é sinal de que a pendência foi resolvida.','PEND | Pendência registrada pelo INSS naquele vínculo ou contribuição. Precisa ser identificada e regularizada.','PSC-MEN-SM-EC103 | Contribuição abaixo do salário mínimo após a Reforma. Sem ajuste, esse mês pode não contar para tempo nem carência.','PREC-MENOR-MIN | Recolhimento menor que o salário mínimo. Pode exigir complementação para contar.','IREC-LC123 | Recolhimento pelo plano simplificado (LC 123). Pode exigir complementação para algumas regras.','IREC-FBR | Recolhimento como facultativo de baixa renda. Depende de validação do CadÚnico para contar.','IREC-MEI | Recolhimento como MEI. Pode exigir complementação para algumas regras.','AVRC-DEF | Averbação de tempo de outro regime registrada. Confira se o período averbado está completo.','PADM-EMPR | Vínculo admitido com base em informações do empregador, ainda sujeito a conferência.','PRPPS | Período ligado a regime próprio de servidor público. Tem regras próprias de contagem.'].join('\n')};
  const indMap=str=>{const o={};String(str||'').split(/\n/).forEach(l=>{const i=l.indexOf('|');if(i>0){const c=l.slice(0,i).trim(),t=l.slice(i+1).trim();if(c&&t)o[c]=t}});return o};
- const api2={toBR,parseBR,ageMonths,fmtMonths,tempoCalc,groupPdfItems,parseCnis,parseBirth,mergePeriods,totalDays,daysToMonths,carencia,SUGGESTED,indMap};
+ const api2={toBR,parseBR,ageMonths,fmtMonths,tempoCalc,groupPdfItems,parseCnis,parseBirth,readCnisFields,mergePeriods,totalDays,daysToMonths,carencia,SUGGESTED,indMap};
  const api=Object.assign({addPeriod,daysBetween,milestones,quiz,parseMoney,money,bpc,parseDate,fmtBR,fmtISO},api2);
  if(typeof module!=='undefined'&&module.exports){module.exports=api;return}
  // ---------- componentes (navegador)
@@ -256,27 +279,31 @@
     const msg=el('p','t30-msg');msg.setAttribute('role','status');msg.setAttribute('aria-live','polite');card.append(msg,ex);
     const say=(t,err)=>{msg.textContent=t;msg.className='t30-msg'+(err?' t30-err':'')};
     const accept=(parsed,meta)=>{
+     if(!card.contains(drop))return;
      if(!parsed.periods.length){say('Não consegui identificar períodos neste PDF. Ele pode ser de outro tipo ou uma imagem. Tente de novo ou digite o seu tempo.',true);return}
      const merged=mergePeriods(parsed.periods,null),m19=mergePeriods(parsed.periods,cfg.reformDate);
      st.cnis={mt:daysToMonths(totalDays(merged)),m2:daysToMonths(totalDays(m19)),n:parsed.periods.length,over:parsed.periods.length-merged.length,open:parsed.periods.filter(p=>p.open).length,parsed,pages:meta.pages};
-     st.manual=false;st.birth=parsed.birth||'';view('data')
+     st.manual=false;st.birth=parsed.birth;st.sex=parsed.sex;view('data')
     };
+    let reading=0;
     const handle=file=>{
      if(!file)return;
+     const attempt=++reading;
      if(file.type&&file.type!=='application/pdf'&&!/\.pdf$/i.test(file.name)){say('Este arquivo não parece ser um PDF. Baixe o extrato do CNIS em PDF no Meu INSS.',true);return}
      if(file.size>25*1024*1024){say('O arquivo é muito grande. Use o PDF do extrato do CNIS.',true);return}
      say('Lendo o PDF no seu aparelho…');
      loadPdfJs().then(lib=>file.arrayBuffer().then(buf=>lib.getDocument({data:buf,isEvalSupported:false,disableFontFace:true}).promise)).then(async pdf=>{
       const lines=[];for(let i=1;i<=pdf.numPages&&i<=60;i++){const pg=await pdf.getPage(i);const tc=await pg.getTextContent();lines.push(...groupPdfItems(tc.items))}
-      const parsed=parseCnis(lines,today,ind);parsed.birth=parseBirth(lines,today);accept(parsed,{pages:Math.min(pdf.numPages,60)})
-     }).catch(()=>say('Não foi possível ler este PDF. Ele pode ter senha ou estar danificado. Baixe de novo no Meu INSS ou digite o seu tempo.',true))
+      if(attempt!==reading)return;
+      const parsed=parseCnis(lines,today,ind);accept(parsed,{pages:Math.min(pdf.numPages,60)})
+     }).catch(()=>attempt===reading&&say('Não foi possível ler este PDF. Ele pode ter senha ou estar danificado. Baixe de novo no Meu INSS ou digite o seu tempo.',true))
     };
     pick.addEventListener('click',()=>fi.click());fi.addEventListener('change',e=>handle(e.target.files[0]));
     ['dragenter','dragover'].forEach(n=>drop.addEventListener(n,e=>{e.preventDefault();drop.classList.add('drag')}));
     ['dragleave','drop'].forEach(n=>drop.addEventListener(n,e=>{e.preventDefault();drop.classList.remove('drag')}));
     drop.addEventListener('drop',e=>handle(e.dataTransfer&&e.dataTransfer.files&&e.dataTransfer.files[0]));
-    mb.addEventListener('click',()=>{st.cnis=null;st.ct=null;st.c19=null;st.manual=true;view('data')});
-    ex.addEventListener('click',()=>{const t=today.split('-').reverse().join('/');const lines=['EXTRATO PREVIDENCIARIO - CNIS (EXEMPLO FICTICIO)','Data de nascimento: 20/05/1967','1 123.45678.90-1 INDUSTRIA ALFA LTDA Empregado 01/03/1989 31/07/1998 PEXT','2 123.45678.90-1 COMERCIO BETA S.A. Empregado 01/09/1998 30/06/2010','3 123.45678.90-1 CONTRIBUINTE INDIVIDUAL Contribuinte Individual 01/01/2008 31/12/2009 IREC-LC123','4 123.45678.90-1 TRANSPORTES GAMA LTDA Empregado 01/08/2010 '+t+' PSC-MEN-SM-EC103 IREM-INDPEND'];const parsed=parseCnis(lines,today,ind);parsed.birth=parseBirth(lines,today);accept(parsed,{pages:1})});
+    mb.addEventListener('click',()=>{st.cnis=null;st.sex='';st.birth='';st.ct=null;st.c19=null;st.manual=true;view('data')});
+    ex.addEventListener('click',()=>{const t=today.split('-').reverse().join('/');const lines=['EXTRATO PREVIDENCIARIO - CNIS (EXEMPLO FICTICIO)','Data de nascimento: 20/05/1967  Sexo: Masculino','1 123.45678.90-1 INDUSTRIA ALFA LTDA Empregado 01/03/1989 31/07/1998 PEXT','2 123.45678.90-1 COMERCIO BETA S.A. Empregado 01/09/1998 30/06/2010','3 123.45678.90-1 CONTRIBUINTE INDIVIDUAL Contribuinte Individual 01/01/2008 31/12/2009 IREC-LC123','4 123.45678.90-1 TRANSPORTES GAMA LTDA Empregado 01/08/2010 '+t+' PSC-MEN-SM-EC103 IREM-INDPEND'];const parsed=parseCnis(lines,today,ind);accept(parsed,{pages:1})});
     return h
    },
    // ---------- etapa 2: dados
@@ -292,10 +319,24 @@
      const g1=el('div','t30x-group');g1.append(el('b',null,'Quanto tempo você já contribuiu até hoje?'));const r1=el('div','t30x-row');let w1,w2;[w1,hA]=unit('a'+rid,'Anos de contribuição até hoje',80,'anos',st.ct===null?'':Math.floor(st.ct/12));[w2,hM]=unit('b'+rid,'Meses de contribuição até hoje',11,'meses',st.ct===null?'':st.ct%12);r1.append(w1,w2);g1.append(r1);form.append(g1);
      const g2=el('div','t30x-group');g2.append(el('b',null,'E até '+toBR(cfg.reformDate)+'?'));const r2=el('div','t30x-row');let w3,w4;[w3,rA]=unit('c'+rid,'Anos de contribuição até a data de referência',80,'anos',st.c19===null?'':Math.floor(st.c19/12));[w4,rM]=unit('d'+rid,'Meses de contribuição até a data de referência',11,'meses',st.c19===null?'':st.c19%12);r2.append(w3,w4);g2.append(r2,el('small',null,'Se você ainda não contribuía nessa data, deixe 0 e 0.'));form.append(g2)
     }
-    const sx=el('fieldset','t30x-seg');sx.append(el('legend',null,'Você é'));
+    const sx=el('fieldset','t30x-seg');sx.append(el('legend',null,'Sexo para a simulação'));
     const segs=el('div','t30x-segs');
     [['F','Mulher'],['M','Homem']].forEach(([v,t])=>{const lb=el('label','t30x-pill'),rd=el('input');rd.type='radio';rd.name='sx'+rid;rd.value=v;rd.checked=st.sex===v;lb.append(rd,el('span',null,t));segs.append(lb)});sx.append(segs);form.append(sx);
-    const bl=el('label','t30x-field',null),bi=el('input');bi.type='date';bi.max=today;bi.value=st.birth||'';bl.append(el('span',null,'Data de nascimento'+(st.cnis&&st.birth?' (veio do seu CNIS)':'')),bi);form.append(bl);
+    const bl=el('label','t30x-field',null),bi=el('input');bi.type='date';bi.max=today;bi.value=st.birth||'';bl.append(el('span',null,'Data de nascimento'),bi);form.append(bl);
+    if(st.cnis){
+     const {birth,sex}=st.cnis.parsed;
+     const hint=el('small','t30-note');
+     const updateHint=()=>{
+      const selected=form.querySelector('input[type=radio]:checked')?.value;
+      if(!selected||!bi.value){
+       hint.textContent=!selected&&!bi.value?'Selecione o sexo e informe sua data de nascimento.':!selected?'Selecione o sexo para completar a simulação.':'Informe sua data de nascimento.';
+      }else{
+       hint.textContent=selected===sex&&bi.value===birth?'Sexo e data de nascimento preenchidos pelo CNIS. Confira antes de calcular.':'Confira os dados antes de calcular.'
+      }
+     };
+     hint.setAttribute('aria-live','polite');hint.style.display='block';hint.style.marginTop='6px';form.querySelector('.t30w-found div').append(hint);
+     form.addEventListener('input',updateHint);updateHint()
+    }
     const er=el('p','t30-err');er.setAttribute('role','alert');er.hidden=true;form.append(er);
     const go=el('button','btn','Ver o resultado');go.type='submit';form.append(go);
     const nav=el('div','t30w-nav');nav.append(back(cfg.cnis?'src':'data',cfg.cnis?'← Trocar a forma de informar':'')) ;
