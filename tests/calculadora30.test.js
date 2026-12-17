@@ -38,42 +38,47 @@ for(const f of ['pdf.min.js','pdf.worker.min.js']){const r=await anon.get(BASE+'
 ok('caminho fora da lista não é servido (404)',[404,403].includes((await anon.get(BASE+'/vendor/pdfjs/LICENSE.txt')).status())&&[404,403].includes((await anon.get(BASE+'/vendor/pdfjs/../../core.php')).status()));
 // página pública
 const pub=await (await br.newContext({ignoreHTTPSErrors:true,viewport:{width:390,height:844},acceptDownloads:false})).newPage();const reqs=[];pub.on('request',q=>reqs.push(q.method()+' '+q.url()));const perr=[],cons=[];pub.on('pageerror',e=>perr.push(e.message));pub.on('console',m=>{if(m.type()==='error')cons.push(m.text())});
-await pub.goto(BASE+'/ferramentas/calculadora-tempo-contribuicao');await pub.waitForSelector('.t30-cnis');
-ok('página mostra a leitura local, o aviso de privacidade e a calculadora',/não é enviado a nenhum servidor/.test(await pub.textContent('.t30-safe'))&&await pub.locator('.t30-form').count()===1);
+await pub.goto(BASE+'/ferramentas/calculadora-tempo-contribuicao');await pub.waitForSelector('.t30w');
+ok('etapa 1: duas opções claras (ler o CNIS ou digitar) e aviso de privacidade, sem formulário longo',await pub.locator('.t30w-opt').count()===2&&/não é enviado nem guardado/.test(await pub.textContent('.t30-safe'))&&await pub.locator('.t30-form').count()===0&&await pub.locator('.t30w-steps li').count()===3);
 ok('o leitor de PDF só carrega quando o visitante usa o CNIS',!reqs.some(q=>q.includes('/vendor/pdfjs/')));
-// exemplo fictício
-await pub.click('.t30-drop button:has-text("exemplo fictício")');await pub.waitForSelector('.t30-stats');
-const st=await pub.locator('.t30-cnis-res .t30-stat b').allTextContents();
-ok('exemplo: 4 vínculos e sobreposição fundida',st[3]==='4'&&/1 sobreposição fundida/.test(await pub.textContent('.t30-cnis-res')));
-ok('exemplo: indicadores conhecidos traduzidos',/PEXT/.test(await pub.textContent('.t30-flags'))&&/IREM-INDPEND/.test(await pub.textContent('.t30-flags')));
-await pub.click('button:has-text("Usar estes tempos")');
-ok('"Usar estes tempos" preenche anos e meses',(await pub.locator('.t30-form input[type=number]').evaluateAll(a=>a.map(i=>i.value))).every(v=>v!==''));
-await pub.check('input[type=radio][value=M]',{force:true});await pub.fill('.t30-form input[type=date]','1967-05-20');await pub.click('.t30-form button[type=submit]');await pub.waitForSelector('.t30-ms');
-ok('resultado mostra as 5 regras e destaca a mais próxima',(await pub.locator('.t30-ms > li').count())===5&&(await pub.locator('.t30-best').count())===1);
+// exemplo fictício -> etapa 2
+await pub.click('.t30w button:has-text("exemplo fictício")');await pub.waitForSelector('.t30-form');
+ok('etapa 2 com CNIS: mostra o tempo lido, a data de nascimento vem preenchida e não há campos de CPF/NIT/nome',/37 anos e 7 meses/.test(await pub.textContent('.t30w-found'))&&await pub.inputValue('.t30-form input[type=date]')==='1967-05-20'&&await pub.locator('.t30-form input[type=number]').count()===0&&!/CPF|NIT|PIS/i.test(await pub.textContent('.t30w')));
+ok('etapa atual marcada na barra de etapas',await pub.locator('.t30w-steps li[aria-current=step]').count()===1&&/Seus dados/.test(await pub.textContent('.t30w-steps li[aria-current=step]')));
+await pub.click('.t30-form button[type=submit]');ok('sem escolher mulher/homem, pede a escolha',/Escolha mulher ou homem/.test(await pub.textContent('.t30-err:not([hidden])')));
+await pub.check('input[type=radio][value=M]',{force:true});await pub.click('.t30-form button[type=submit]');await pub.waitForSelector('.t30-ms');
+ok('etapa 3: regra mais próxima em destaque e as 5 regras listadas de forma simples',(await pub.locator('.t30-ms > li').count())===5&&(await pub.locator('.t30-best').count())===1&&await pub.locator('.t30x-hero').count()===1);
+ok('pontos do CNIS em linguagem simples, sem códigos',/extemporâneo/.test(await pub.textContent('.t30-flags'))&&!/PEXT|IREM-INDPEND/.test(await pub.textContent('.t30w')));
 const wa=decodeURIComponent(await pub.getAttribute('.t30-cta','href'));
 ok('WhatsApp leva só o tempo e a regra, sem data de nascimento nem datas do CNIS',/tempo de contribuição/.test(wa)&&!/1967|20\/05|1989|1998/.test(wa));
-// validações do formulário
-await pub.fill('.t30-form input[type=date]','');await pub.click('.t30-form button[type=submit]');ok('data de nascimento vazia é recusada',/nascimento válida/.test(await pub.textContent('.t30-out')));
+await pub.click('button:has-text("Corrigir meus dados")');await pub.waitForSelector('.t30-form');ok('"Corrigir meus dados" volta à etapa 2 mantendo as escolhas',await pub.isChecked('input[type=radio][value=M]')&&await pub.inputValue('.t30-form input[type=date]')==='1967-05-20');
+await pub.fill('.t30-form input[type=date]','');await pub.click('.t30-form button[type=submit]');ok('data de nascimento vazia é recusada',/nascimento válida/.test(await pub.textContent('.t30-err:not([hidden])')));
+// digitando o tempo
+await pub.click('button:has-text("Trocar a forma")');await pub.waitForSelector('.t30w-opt');await pub.click('button:has-text("Digitar o meu tempo")');await pub.waitForSelector('.t30-form input[type=number]');
+ok('etapa 2 manual: quatro campos de anos/meses, sem leitura de CNIS',await pub.locator('.t30-form input[type=number]').count()===4);
+await pub.check('input[type=radio][value=F]',{force:true});await pub.fill('.t30-form input[type=date]','1970-01-10');await pub.click('.t30-form button[type=submit]');ok('tempo em branco é recusado',/Informe o tempo de contribuição/.test(await pub.textContent('.t30-err:not([hidden])')));
+const nums=await pub.locator('.t30-form input[type=number]').all();for(const [i,v] of ['20','0','10','0'].entries())await nums[i].fill(v);
+await pub.fill('.t30-form input[type=number] >> nth=2','25');await pub.click('.t30-form button[type=submit]');ok('tempo até 2019 maior que até hoje é recusado',/não pode ser maior/.test(await pub.textContent('.t30-err:not([hidden])')));
+await pub.fill('.t30-form input[type=number] >> nth=2','10');await pub.click('.t30-form button[type=submit]');await pub.waitForSelector('.t30-ms');ok('resultado digitado sem pontos do CNIS',(await pub.locator('.t30-ms > li').count())===5&&await pub.locator('.t30-flags').count()===0);
+await pub.click('button:has-text("Recomeçar")');await pub.waitForSelector('.t30w-opt');ok('"Recomeçar" volta à etapa 1',await pub.locator('.t30w-opt').count()===2);
 // PDF fictício (usa o leitor)
 const tmp=fs.mkdtempSync(path.join(os.tmpdir(),'cnis-'));
 const lines=['EXTRATO PREVIDENCIARIO - CNIS (FICTICIO)','Data de nascimento 20/05/1967','1 123.45678.90-1 INDUSTRIA ALFA LTDA Empregado 01/03/1989 31/07/1998 PEXT','2 123.45678.90-1 COMERCIO BETA S.A. Empregado 01/09/1998 30/06/2010','3 123.45678.90-1 CONTRIBUINTE INDIVIDUAL Contribuinte Individual 01/01/2008 31/12/2009 IREC-LC123'];
 fs.writeFileSync(path.join(tmp,'cnis.pdf'),pdf(lines));
-await pub.click('button:has-text("Apagar esta leitura")');await pub.setInputFiles('.t30-drop input[type=file]',path.join(tmp,'cnis.pdf'));await pub.waitForFunction(()=>document.querySelectorAll('.t30-cnis-res .t30-stat').length===4,null,{timeout:30000});
-const st2=await pub.locator('.t30-cnis-res .t30-stat b').allTextContents();
-if(process.env.DEPURAR)console.log('DBG',st2,(await pub.textContent('.t30-cnis-res')).slice(0,500));ok('PDF fictício lido no aparelho: 3 vínculos e sobreposição fundida',st2[3]==='3'&&/1 sobreposição fundida/.test(await pub.textContent('.t30-cnis-res')));
+await pub.setInputFiles('.t30-drop input[type=file]',path.join(tmp,'cnis.pdf'));await pub.waitForSelector('.t30w-found',{timeout:30000});
 const esperado=T.fmtMonths(T.daysToMonths(T.totalDays(T.mergePeriods(T.parseCnis(lines,today,{}).periods,null))));
-ok('tempo do PDF igual ao do núcleo testado',st2[0]===esperado);
+ok('PDF fictício lido no aparelho: tempo igual ao do núcleo testado, 3 vínculos e data de nascimento lida',(await pub.textContent('.t30w-found')).includes(esperado)&&/3 vínculos/.test(await pub.textContent('.t30w-found'))&&await pub.inputValue('.t30-form input[type=date]')==='1967-05-20');
 ok('o PDF carregou o leitor do próprio site e nada foi enviado (nenhum POST, nenhum outro domínio)',reqs.some(q=>q.includes('/vendor/pdfjs/pdf.min.js'))&&!reqs.some(q=>q.startsWith('POST'))&&reqs.every(q=>q.includes(new URL(BASE).host)||q.startsWith('GET data:')||q.startsWith('GET blob:')));
 ok('sem violações de segurança (CSP) nem erros no console',!cons.some(t=>/Content Security Policy|Refused to/.test(t))&&perr.length===0);
-await pub.click('button:has-text("Apagar esta leitura")');ok('"Apagar esta leitura" limpa o resultado',await pub.locator('.t30-stat').count()===0);
 // arquivo que não é PDF e PDF inválido
+await pub.click('button:has-text("Trocar a forma")');await pub.waitForSelector('.t30-drop');
 fs.writeFileSync(path.join(tmp,'nao.txt'),'texto');await pub.setInputFiles('.t30-drop input[type=file]',path.join(tmp,'nao.txt'));ok('arquivo que não é PDF é recusado com mensagem clara',/não parece ser um PDF/.test(await pub.textContent('.t30-msg')));
-fs.writeFileSync(path.join(tmp,'quebrado.pdf'),'%PDF-1.4 isto não é um pdf de verdade');await pub.setInputFiles('.t30-drop input[type=file]',path.join(tmp,'quebrado.pdf'));await pub.waitForFunction(()=>/Não foi possível ler/.test(document.querySelector('.t30-msg').textContent),null,{timeout:20000});ok('PDF danificado dá mensagem clara e orienta preencher à mão',true);
+fs.writeFileSync(path.join(tmp,'quebrado.pdf'),'%PDF-1.4 isto não é um pdf de verdade');await pub.setInputFiles('.t30-drop input[type=file]',path.join(tmp,'quebrado.pdf'));await pub.waitForFunction(()=>/Não foi possível ler/.test(document.querySelector('.t30-msg').textContent),null,{timeout:20000});ok('PDF danificado dá mensagem clara e orienta digitar',true);
 fs.writeFileSync(path.join(tmp,'vazio.pdf'),pdf(['Documento sem vinculos','nada aqui']));await pub.setInputFiles('.t30-drop input[type=file]',path.join(tmp,'vazio.pdf'));await pub.waitForFunction(()=>/Não consegui identificar períodos/.test(document.querySelector('.t30-msg').textContent),null,{timeout:20000});ok('PDF sem vínculos reconhecíveis não finge precisão',true);
 ok('celular: sem rolagem horizontal',await pub.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
 // leitura de CNIS desligada
 g=(await call('/tools')).j;const off=JSON.parse(JSON.stringify(g.tools));off.tempo.cnis=false;await save(off,g.revision);
-await pub.goto(BASE+'/ferramentas/calculadora-tempo-contribuicao');await pub.waitForSelector('.t30-form');ok('com a leitura de CNIS desligada, só a calculadora aparece',(await pub.locator('.t30-cnis').count())===0);
+await pub.goto(BASE+'/ferramentas/calculadora-tempo-contribuicao');await pub.waitForSelector('.t30-form');ok('com a leitura de CNIS desligada, vai direto aos dados e não oferece PDF',(await pub.locator('.t30-drop').count())===0&&(await pub.locator('.t30w-steps li').count())===2);
 // painel
 await p.evaluate(()=>document.querySelector('[data-nav=tools30]').click());await p.waitForSelector('#tl30 .n29card:not(.home30)');
 ok('tela Ferramentas: cartão da calculadora com resumo das regras e botão de ajuste',/Mulher: 30 anos/.test(await p.textContent('#tl30 .n29card:not(.home30):nth-of-type(4)'))||/Mulher: 30 anos/.test(await p.textContent('#tl30')));
