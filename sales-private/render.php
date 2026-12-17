@@ -439,7 +439,10 @@ function officePage21($c,$b,$areas){
  return '<main id="conteudo" class="servicePage"><div class="journal"><div class="wrap"><div class="tag">'.esc($b['tag']).'</div><h1>O <em>escritório</em></h1><p>'.esc($b['heading'].' '.$b['accent']).'</p></div></div><div class="wrap serviceBody"><div>'.$text.$team.'<section>'.$where.'</section>'.($links?'<section><h2>Áreas de atuação</h2><div class="areaLinks29">'.$links.'</div></section>':'').'<p><a class="btn" target="_blank" rel="noopener" href="https://wa.me/55'.esc($c['whats']).'?text='.rawurlencode('Olá! Gostaria de orientação previdenciária.').'">Falar pelo WhatsApp</a></p></div></div></main>';
 }
 
-function toolsFlat30(){$o=[];foreach(tools30Public() as $k=>$t)$o[TOOLS30[$k]]=[$k,$t];return $o;}
+function toolsFlat30(){$o=[];foreach(tools30Public() as $k=>$t){
+ if($k==='acidente')$t['intro']=str_replace('Responda de clicar. No fim, você vê se vale a pena analisar o seu caso.', 'Responda uma pergunta por vez e veja quais pontos merecem atenção.', $t['intro']);
+ $o[TOOLS30[$k]]=[$k,$t];
+ }return $o;}
 function toolSources30($t){
  $src='';foreach(preg_split('/\R/u',trim($t['sources']??''),-1,PREG_SPLIT_NO_EMPTY) as $ln){$pp=explode('|',$ln,2);if(count($pp)===2&&preg_match('~^https://~',trim($pp[1])))$src.='<li><a target="_blank" rel="noopener noreferrer" href="'.esc(trim($pp[1])).'">'.esc(trim($pp[0])).'</a></li>';}
  return $src?'<div class="sources26"><h3>Fontes oficiais</h3><ul>'.$src.'</ul></div>':'';

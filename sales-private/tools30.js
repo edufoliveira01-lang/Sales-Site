@@ -174,18 +174,50 @@
   const out=el('div','t30-out t30x-out');out.setAttribute('role','status');out.setAttribute('aria-live','polite');
   m.append(f,out);return {r,f,out,m}
  }
+ // Feedback local. A cor vem sempre acompanhada de um símbolo e texto.
+ const motion=()=>matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth';
+ function reveal(node){
+  node.tabIndex=-1;node.focus({preventScroll:true});
+  const rect=node.getBoundingClientRect();
+  if(rect.top<90||rect.bottom>innerHeight-24)node.scrollIntoView({block:'start',behavior:motion()})
+ }
+ function signal(tone,text){
+  const bar=el('div','signal38');
+  bar.setAttribute('aria-live','polite');
+  const paths={info:'M12 11v5 M12 7.5v.1',good:'M7 12l3.5 3.5L17 9',warn:'M12 7v5l3 2',bad:'M12 7v6 M12 16v.1'};
+  const icon=document.createElementNS('http://www.w3.org/2000/svg','svg');
+  icon.setAttribute('viewBox','0 0 24 24');icon.setAttribute('aria-hidden','true');
+  const title=el('strong');bar.append(icon,title);
+  bar.update=(key,label)=>{
+   if(bar.dataset.tone!==key){
+    bar.dataset.tone=key;
+    const path=document.createElementNS(icon.namespaceURI,'path');
+    path.setAttribute('d',paths[key]);icon.replaceChildren(path)
+   }
+   if(title.textContent!==label)title.textContent=label
+  };
+  bar.update(tone,text);return bar
+ }
  function mountPrazo(opts){
   const {r,f,out}=solo(opts,'Sua data');
   const id='t30d'+Math.random().toString(36).slice(2,7);
   const lab=el('label','t30x-field',null);lab.htmlFor=id;const lt=el('span',null,'Data da decisão ou da carta do INSS');
   const inp=el('input');inp.type='date';inp.id=id;inp.max=todayISO();
   const btn=el('button','btn','Calcular os prazos');btn.type='submit';
-  lab.append(lt,inp);f.append(lab,btn);
+  const status=signal('info','Informe a data para calcular');
+  const problem=()=>!parseDate(inp.value)||inp.value>todayISO()?'Informe uma data válida que não seja futura.':
+   daysBetween(inp.value,todayISO())>365*15?'Para datas com mais de 15 anos, converse com a equipe.':'';
+  lab.append(lt,inp);f.append(lab,status,btn);
+  inp.oninput=()=>{
+   out.replaceChildren();
+   if(!inp.value)status.update('info','Informe a data para calcular');
+   else if(problem())status.update('bad',problem());
+   else status.update('good','Data válida para o cálculo')
+  };
   f.addEventListener('submit',e=>{
    e.preventDefault();out.replaceChildren();
-   const d=parseDate(inp.value),t=todayISO();
-   if(!d||inp.value>t){out.append(el('p','t30-err','Informe uma data válida que não seja futura.'));return}
-   if(daysBetween(inp.value,t)>365*15){out.append(el('p','t30-err','Para datas com mais de 15 anos, converse com a equipe.'));return}
+   if(problem()){status.update('bad',problem());inp.focus();return}
+   const t=todayISO();
    const list=milestones(inp.value,t,opts.cfg.milestones);
    const ol=el('ol','t30-ms');
    list.forEach(m=>{
@@ -196,46 +228,98 @@
     if(m.note)li.append(el('small',null,m.note));
     ol.append(li)
    });
-   out.append(ol);
+   const today=list.some(m=>m.status==='today'),past=list.some(m=>m.status==='past');
+   out.append(signal(today?'warn':past?'bad':'good',today?'Há uma data marcada para hoje':past?'Uma ou mais datas já passaram':'As datas calculadas ainda estão por vir'),ol);
+   reveal(out);
    if(opts.cfg.resultNote)out.append(el('p','t30-note',opts.cfg.resultNote));
    cta(out,opts,list.some(m=>m.status==='open'||m.status==='today')?'há prazo em aberto':'prazos já passaram')
   })
  }
  function mountQuiz(opts){
-  const qs=opts.cfg.questions,ans=qs.map(()=>null);const {f,out}=solo(opts,'Responda '+qs.length+(qs.length===1?' pergunta':' perguntas'));
-  qs.forEach((q,i)=>{
-   const fs=el('fieldset','t30-q'),lg=el('legend',null,(i+1)+'. '+q.text);fs.append(lg);
+  const qs=opts.cfg.questions,ans=qs.map(()=>null),{f,out}=solo(opts,'');
+  const head=el('div','progress38'),count=el('h2'),percent=el('span'),track=el('div'),fill=el('i');
+  track.append(fill);head.append(count,percent,track);
+  const state=signal('info','Selecione uma opção'),body=el('div'),nav=el('div','actions38');
+  const prev=el('button','back38','Voltar'),next=el('button','btn');
+  prev.type='button';next.type='submit';nav.append(prev,next);
+  f.replaceChildren(head,body,state,nav);
+  let i=0;
+  function update(){
+   const done=ans.filter(a=>a!==null).length,pct=Math.round(done*100/qs.length)+'%';
+   percent.textContent=pct;fill.style.width=pct;
+   if(ans[i]===null)state.update('info','Selecione uma opção');
+   else state.update('good',done===qs.length?'Tudo respondido':'Resposta marcada')
+  }
+  function show(index,focus=true){
+   i=index;f.hidden=false;out.replaceChildren();
+   count.textContent='Pergunta '+(i+1)+' de '+qs.length;
+   prev.hidden=i===0;next.textContent=i===qs.length-1?'Ver resultado':'Continuar';
+   const q=qs[i],fs=el('fieldset','t30-q'),choices=el('div','choices38');
+   if(q.options.every(o=>o.label.length<=9))choices.classList.add('short38');
+   fs.append(el('legend',null,q.text));
    if(q.help)fs.append(el('small',null,q.help));
-   q.options.forEach((o,j)=>{const lb=el('label','t30-opt'),rd=el('input');rd.type='radio';rd.name='q'+i;rd.value=String(j);rd.addEventListener('change',()=>{ans[i]=j});lb.append(rd,document.createTextNode(' '+o.label));fs.append(lb)});
-   f.append(fs)
-  });
-  const btn=el('button','btn','Ver resultado');btn.type='submit';f.append(btn);
+   q.options.forEach((o,j)=>{
+    const lb=el('label','t30-opt'),rd=el('input');rd.type='radio';rd.name='q'+i;rd.value=String(j);rd.checked=ans[i]===j;
+    rd.addEventListener('change',()=>{ans[i]=j;update()});
+    lb.append(rd,el('span',null,o.label));choices.append(lb)
+   });
+   fs.append(choices);body.replaceChildren(fs);update();
+   if(focus){f.setAttribute('aria-label',count.textContent+'. '+q.text);reveal(f)}
+  }
+  prev.onclick=()=>show(i-1);
   f.addEventListener('submit',e=>{
-   e.preventDefault();out.replaceChildren();
+   e.preventDefault();
+   if(ans[i]===null){state.update('bad','Escolha uma resposta para continuar.');body.querySelector('input').focus();return}
+   if(i<qs.length-1){show(i+1);return}
    const res=quiz(ans,qs);
-   if(res==='incomplete'){out.append(el('p','t30-err','Responda todas as perguntas para ver o resultado.'));return}
-   const t=opts.cfg.results[res];const box=el('div','t30-res t30-res-'+res);box.append(el('h3',null,t.title),el('p',null,t.text));out.append(box);
-   cta(out,opts,res==='good'?'resultado: vale analisar':res==='bad'?'resultado: provavelmente não se enquadra':'resultado: faltam informações')
-  })
+   if(res==='incomplete'){show(ans.indexOf(null));return}
+   const t=opts.cfg.results[res],box=el('div','t30-res t30-res-'+res);
+   const badge=signal(res==='missing'?'warn':res,res==='good'?'Indícios favoráveis':res==='bad'?'Ponto de atenção':'Faltam informações');
+   box.append(badge,el('h3',null,t.title),el('p',null,t.text));f.hidden=true;out.append(box);
+   cta(out,opts,res==='good'?'resultado: vale analisar':res==='bad'?'resultado: provavelmente não se enquadra':'resultado: faltam informações');
+   const actions=el('div','actions38'),review=el('button','back38','Rever respostas'),reset=el('button','back38','Refazer teste');
+   review.onclick=()=>show(0);reset.onclick=()=>{ans.fill(null);show(0)};
+   actions.append(review,reset);out.append(actions);reveal(out)
+  });
+  show(0,false)
  }
  function mountBpc(opts){
   const cfg=opts.cfg;const {f,out}=solo(opts,'Quem mora na casa');
   if(cfg.includeNote)f.append(el('p','t30-note',cfg.includeNote));
-  const wrap=el('div','t30-people');let n=0;
-  const row=()=>{n++;const lb=el('label','t30x-field'),i=el('input');lb.append(el('span',null,'Renda mensal da pessoa '+n+' (R$)'));i.type='text';i.inputMode='decimal';i.placeholder='0,00';i.setAttribute('autocomplete','off');lb.append(i);wrap.append(lb)};
-  row();
-  const add=el('button','t30x-add','+ Adicionar pessoa da casa');add.type='button';add.addEventListener('click',()=>{if(n<12)row();if(n>=12)add.disabled=true});
+  const wrap=el('div','t30-people'),status=signal('info','Informe a renda mensal');
+  const add=el('button','t30x-add','+ Adicionar pessoa da casa');add.type='button';
+  const inputs=()=>[...wrap.querySelectorAll('input')];
+  const income=i=>/^(?:R\$\s*)?(?:\d{1,3}(?:\.\d{3})+(?:,\d{1,2})?|\d+(?:[.,]\d{1,2})?)$/.test(i.value.trim())?parseMoney(i.value):null;
+  function update(){
+   out.replaceChildren();const all=inputs(),empty=all.filter(i=>!i.value.trim()).length;
+   add.disabled=all.length>=12;
+   all.forEach((i,j)=>{i.previousSibling.textContent='Renda mensal da pessoa '+(j+1)+' (R$)'});
+   if(all.some(i=>i.value.trim()&&income(i)===null))status.update('bad','Confira os valores. Use o formato 1.200,00.');
+   else if(empty)status.update(all.length===1?'info':'warn','Preencha cada renda ou digite 0 se não houver.');
+   else status.update('good',all.length===1?'Renda preenchida':all.length+' rendas preenchidas')
+  }
+  function row(){
+   const group=el('div','person38'),lb=el('label','t30x-field'),i=el('input');
+   i.type='text';i.inputMode='decimal';i.placeholder='0,00';i.autocomplete='off';lb.append(el('span'),i);group.append(lb);
+   if(wrap.childElementCount){
+    const del=el('button','remove38','Remover');del.type='button';
+    del.onclick=()=>{group.remove();update();add.focus()};group.append(del)
+   }
+   wrap.append(group);update();return i
+  }
+  row();wrap.oninput=update;add.onclick=()=>{if(!add.disabled)row().focus()};
   const btn=el('button','btn','Calcular');btn.type='submit';
-  f.append(wrap,add,btn);
+  f.append(wrap,add,status,btn);
   f.addEventListener('submit',e=>{
    e.preventDefault();out.replaceChildren();
-   const vals=[...wrap.querySelectorAll('input')].map(i=>parseMoney(i.value));
-   if(vals.some(v=>v===null)){out.append(el('p','t30-err','Informe a renda de cada pessoa (use 0 se não houver renda).'));return}
+   const vals=inputs().map(income);
+   if(vals.includes(null)){status.update('bad','Informe a renda de cada pessoa. Use 0 se não houver renda.');inputs()[vals.indexOf(null)].focus();return}
    const c=bpc(vals,cfg);
    const tb=el('ul','t30-calc');
    [['Pessoas na casa',String(c.people)],['Renda total',money(c.total)],['Renda por pessoa',money(c.per)],['Referência ('+cfg.fractionNum+'/'+cfg.fractionDen+' do salário mínimo de '+money(Math.round(parseFloat(cfg.minWage.value)*100))+', vigente desde '+fmtBR(parseDate(cfg.minWage.since))+')',money(c.limit)]].forEach(([a,b])=>{const li=el('li');li.append(el('span',null,a+': '),el('b',null,b));tb.append(li)});
-   const t=cfg.results[c.under?'under':'over'];const box=el('div','t30-res t30-res-'+(c.under?'good':'bad'));box.append(el('h3',null,t.title),el('p',null,t.text));
-   out.append(tb,box);
+   const t=cfg.results[c.under?'under':'over'];const box=el('div','t30-res t30-res-'+(c.under?'good':'missing'));box.append(el('h3',null,t.title),el('p',null,t.text));
+   out.append(signal(c.under?'good':'warn',money(c.per)+' por pessoa · '+(c.under?'Dentro da referência':'Acima da referência')),tb,box);
+   reveal(out);
    cta(out,opts,c.under?'resultado: abaixo da referência':'resultado: acima da referência')
   })
  }
@@ -259,7 +343,7 @@
    order.forEach((k,i)=>{const li=el('li',k===id?'on':order.indexOf(id)>i?'done':'');if(k===id)li.setAttribute('aria-current','step');li.append(el('i',null,String(i+1)),el('span',null,names[k]));ol.append(li)});
    card.append(ol);
    const h=PANELS[id]();h.setAttribute('tabindex','-1');
-   if(!st.first){h.focus({preventScroll:true});card.scrollIntoView({block:'start',behavior:'smooth'})}st.first=false
+   if(!st.first){h.focus({preventScroll:true});card.scrollIntoView({block:'start',behavior:motion()})}st.first=false
   };
   const back=(id,txt)=>{const b=el('button','t30w-back',txt||'← Voltar');b.type='button';b.addEventListener('click',()=>view(id));return b};
   const PANELS={
@@ -277,7 +361,7 @@
     row.append(drop,mn);card.append(row);
     card.append(el('p','t30-safe','Tudo acontece no seu aparelho: o PDF não é enviado nem guardado. Nunca pedimos CPF, senha do gov.br ou dados bancários.'));
     const msg=el('p','t30-msg');msg.setAttribute('role','status');msg.setAttribute('aria-live','polite');card.append(msg,ex);
-    const say=(t,err)=>{msg.textContent=t;msg.className='t30-msg'+(err?' t30-err':'')};
+    const say=(t,err)=>{msg.replaceChildren();if(t)msg.append(signal(err?'bad':'info',t));msg.className='t30-msg'+(err?' t30-err':'')};
     const accept=(parsed,meta)=>{
      if(!card.contains(drop))return;
      if(!parsed.periods.length){say('Não consegui identificar períodos neste PDF. Ele pode ser de outro tipo ou uma imagem. Tente de novo ou digite o seu tempo.',true);return}
@@ -337,19 +421,33 @@
      hint.setAttribute('aria-live','polite');hint.style.display='block';hint.style.marginTop='6px';form.querySelector('.t30w-found div').append(hint);
      form.addEventListener('input',updateHint);updateHint()
     }
-    const er=el('p','t30-err');er.setAttribute('role','alert');er.hidden=true;form.append(er);
+    const progress=signal('info','Complete seus dados');
+    const er=el('p','t30-err');er.setAttribute('role','alert');er.hidden=true;form.append(progress,er);
+    function refresh(){
+     progress.hidden=false;er.hidden=true;
+     if(!st.cnis){
+      const ct=readYM(hA,hM),old=readYM(rA,rM);
+      if(ct===null||old===null||!hA.validity.valid||!rA.validity.valid)return progress.update('info','Confira o tempo de contribuição');
+      if(old>ct)return progress.update('bad','O tempo anterior supera o total informado.')
+     }
+     if(!segs.querySelector(':checked'))return progress.update('info','Selecione o sexo para a simulação');
+     if(!bi.value)return progress.update('info','Informe sua data de nascimento');
+     if(!parseDate(bi.value)||bi.value>today||ageMonths(bi.value,today)>120*12)return progress.update('bad','Confira a data de nascimento');
+     progress.update('good','Dados preenchidos. Confira antes de calcular.')
+    }
+    form.addEventListener('input',refresh);refresh();
     const go=el('button','btn','Ver o resultado');go.type='submit';form.append(go);
     const nav=el('div','t30w-nav');nav.append(back(cfg.cnis?'src':'data',cfg.cnis?'← Trocar a forma de informar':'')) ;
     if(!cfg.cnis)nav.replaceChildren();
     card.append(form);if(cfg.cnis)card.append(nav);
     form.addEventListener('submit',e=>{
-     e.preventDefault();const bad=t=>{er.textContent=t;er.hidden=false};
+     e.preventDefault();const bad=t=>{progress.hidden=true;er.replaceChildren(signal('bad',t));er.hidden=false};
      const sex=(form.querySelector('input[type=radio]:checked')||{}).value;
      if(!sex){bad('Escolha mulher ou homem.');return}
      if(!parseDate(bi.value)||bi.value>today||ageMonths(bi.value,today)>120*12){bad('Informe uma data de nascimento válida.');return}
      if(st.cnis){st.ct=st.cnis.mt;st.c19=st.cnis.m2}
      else{const ct=readYM(hA,hM),c19=readYM(rA,rM);
-      if(ct===null||c19===null){bad('Informe o tempo de contribuição: anos de 0 a 80 e meses de 0 a 11.');return}
+      if(ct===null||c19===null||!hA.validity.valid||!rA.validity.valid){bad('Informe o tempo de contribuição: anos de 0 a 80 e meses de 0 a 11.');return}
       if(c19>ct){bad('O tempo até '+toBR(cfg.reformDate)+' não pode ser maior que o tempo até hoje.');return}
       st.ct=ct;st.c19=c19}
      st.sex=sex;st.birth=bi.value;view('res')
@@ -406,6 +504,8 @@
     cta(out,opts,'tempo de contribuição '+fmtMonths(st.ct)+'; '+(res.best?'regra mais próxima: '+res.best.name:'nenhuma regra alcançada em 60 anos'));
     const nav=el('div','t30w-nav');nav.append(back('data','← Corrigir meus dados'));
     const again=el('button','t30w-back','Recomeçar');again.type='button';again.addEventListener('click',()=>{st.cnis=null;st.birth='';st.sex='';st.ct=null;st.c19=null;view(order[0])});nav.append(again);
+    const flagged=out.querySelector('.t30-flags');
+    out.prepend(signal(flagged||!res.best?'warn':'good',flagged?'Simulação concluída. Há pontos a conferir no CNIS.':!res.best?'Revise os dados da simulação':'Simulação concluída'));
     out.append(nav);card.append(out);
     return h
    }
