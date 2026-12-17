@@ -130,7 +130,7 @@ function heading21($b){
 function landing21($tpl,$c,$menu,$posts,$pages,$active,$extra){
  preg_match_all('/<!--block:(\w+)-->([\s\S]*?)(?=<!--block:)/',$tpl,$matches);
  $templates=array_combine($matches[1],$matches[2]);$sections='';$blocks=json_decode($c['layout'],true);
- $parts=['carousel'=>slides21($c,$posts),'pageLinks'=>'','officialList'=>officialList29($c),'toolsLinks'=>toolsLinks30(),'teamList'=>teamList29(),'officeEmail'=>officeEmail29()];
+ $parts=['carousel'=>slides21($c,$posts),'pageLinks'=>'','officialList'=>officialList29($c),'toolsLinks'=>toolsLinks30(),'teamList'=>teamList29(),'officeDirections'=>officeDirections29(),'officeEmail'=>officeEmail29()];
  $links='';foreach($pages as $p)if($p['footer']==='yes')$links.='<a href="/paginas/'.esc($p['slug']).'">'.esc($p['title']).'</a>';
  if($links)$parts['pageLinks']='<div class="pageLinks"><h3>'.esc($menu['footTitle']).'</h3>'.$links.'</div>';
  foreach($blocks as $b){
@@ -205,6 +205,7 @@ function teamList29(){
  $rows='';foreach(office29Cfg()['team'] as $m){if($m['oab']==='')continue;$rows.='<li><b>'.esc($m['name']).'</b>'.($m['role']!==''?' · '.esc($m['role']):'').' · OAB/'.esc($m['oab']).'</li>';}
  return $rows?'<div class="team29"><h3>Advogados responsáveis</h3><ul>'.$rows.'</ul></div>':'';
 }
+function officeDirections29(){$d=office29Cfg()['directions']??'';return $d!==''?'<p class="dir29"><b>Como chegar:</b> '.nl2br(esc($d)).'</p>':'';}
 function officeEmail29(){$e=office29Cfg()['email'];return $e!==''?'<p><a href="mailto:'.esc($e).'">'.esc($e).'</a></p>':'';}
 function officialList29($c){
  $fmt=fn($p)=>'('.substr($p,0,2).') '.substr($p,2,-4).'-'.substr($p,-4);
@@ -429,6 +430,7 @@ function officePage21($c,$b,$areas){
  $where='<h2>Onde e como atendemos</h2><p>Atendimento presencial em Praia Grande e também on-line.</p><ul class="office29">'
   .'<li><b>Endereço</b> '.esc($c['address']).', Boqueirão, Praia Grande – SP · <a target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&amp;query='.rawurlencode($c['address'].' Boqueirão Praia Grande SP').'">Ver no mapa</a></li>'
   .'<li><b>Horário</b> '.esc($c['hours']).'</li>'
+  .((office29Cfg()['directions']??'')!==''?'<li><b>Como chegar</b> '.nl2br(esc(office29Cfg()['directions'])).'</li>':'')
   .'<li><b>Telefone</b> <a href="tel:+55'.esc($c['fixed']).'">'.esc($fmt($c['fixed'])).'</a></li>'
   .'<li><b>WhatsApp</b> <a target="_blank" rel="noopener" href="https://wa.me/55'.esc($c['whats']).'">'.esc($fmt($c['whats'])).'</a></li>'
   .($em!==''?'<li><b>E-mail</b> <a href="mailto:'.esc($em).'">'.esc($em).'</a></li>':'').'</ul>';

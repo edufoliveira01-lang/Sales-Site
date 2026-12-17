@@ -98,24 +98,24 @@ O relatório do escritório (63 itens testados em PC e celular: 17 conferidos, 3
 
 Autoria, OAB, revisor, fonte e data de revisão dos artigos; e-mail de contato a publicar (o do Facebook não está confirmado, o confirmado é contato@saleseassociados.com.br); redes sociais e frase institucional do rodapé; frase de prazo de retorno; transporte e estacionamento; OAB dos advogados; razão social e inscrição para o rodapé; texto jurídico das áreas e das ferramentas; salário mínimo vigente e regras para o BPC; critério de contato qualificado; prazo de retenção; canal de privacidade.
 
-### V30.1 · Correções de comportamento (lista de quem desenvolve)
+### V30.1 · Correções de comportamento *(entregue em código e testado localmente)*
 
-- [ ] Descartar rascunho local não remove o rascunho (item 2).
-- [ ] Editor aberto bloqueia a navegação pelo menu sem aviso claro; trocar por pergunta "descartar ou salvar rascunho?" (item 2).
-- [ ] Aba Lixeira mostra a mensagem de Arquivados (item 10).
-- [ ] Saúde responde "Failed to fetch" no celular (item 14): medir o tempo das verificações e tornar a resposta incremental ou com tempo limite.
-- [ ] Título de busca longo sem alerta dentro do editor; duplicidade de título (item 15).
-- [ ] Prévia do aviso jurídico mostra a Home, não o fim de uma matéria (item 12).
-- [ ] Espaços em links da Home ("Continuelendo", "separarpara"): conferir no HTML e no leitor de tela.
-- [ ] Carrossel: sobreposição de textos e texto abaixo da dobra no celular; com o destaque fixo já disponível, tornar o fixo o padrão sugerido e corrigir a transição.
-- [ ] Prévia em três telas cortada em janela estreita.
-- [ ] Menu Notícias aponta para a seção da Home em vez de `/noticias`.
-- [ ] Segurança e Central de segurança abrem a mesma tela: renomear ou separar de Equipe/Minha conta/Saúde.
-- [ ] Indicadores da Visão geral inconsistentes entre leituras: reproduzir com dados e fixar a fonte do número.
-- [ ] Barra de formatação do editor rola de lado no celular (limitação de layout; avaliar quebrar em duas linhas).
-- [ ] Seção de audiência (origem, páginas de entrada, dispositivos) com consentimento (item 22).
-- [ ] "Como chegar" (transporte e estacionamento) em Dados do escritório, exibido em Contato e O escritório (item 29).
-- [ ] Canal de privacidade: usar o e-mail de Dados do escritório na página de Privacidade e corrigir "site oficial" no ambiente de teste (item 45).
+- [x] Descartar rascunho local: a remoção agora atinge os dois armazenamentos do navegador e confirma o resultado (não reproduzido no teste anterior; endurecido).
+- [x] Editor com alterações: o menu abre um diálogo próprio (Continuar editando, Sair e manter a cópia ou Sair sem salvar), em vez do `confirm` do navegador, que automações e algumas extensões descartam sozinhas.
+- [x] Aba Lixeira com mensagem própria.
+- [~] Saúde "Failed to fetch" no celular: o painel agora tenta uma segunda vez e mostra mensagem clara de conexão; a causa provável é o envio por FTP em andamento ou queda de rede. **Medir na HostGator.**
+- [x] Alerta de SEO no editor para título longo (mais de 65), curto, descrição longa e curta.
+- [x] Prévia do aviso do blog mostra o fim de uma matéria publicada (botão "Ver no fim de uma matéria").
+- [x] "Continuelendo" e "separarpara": **são artefatos da extração de texto**; o HTML tem o espaço ("Continue <i>lendo</i>"). Sem alteração.
+- [x] Carrossel: a troca não deixa mais dois textos visíveis ao mesmo tempo (saída rápida, entrada com atraso, sem animação com movimento reduzido); no celular o texto fica acima da dobra.
+- [x] Prévia em três telas empilha em janelas de até 1100 px.
+- [x] Menu Notícias: o padrão de novas instalações aponta para `/noticias`; no site de teste o titular troca o destino em Menus e rodapé.
+- [x] "Segurança" do menu passou a se chamar **Canais oficiais**; "Central de segurança" continua.
+- [~] Indicadores da Visão geral inconsistentes: não reproduzidos localmente; observar com a medição ligada.
+- [x] Barra de formatação do editor quebra em linhas no celular.
+- [ ] Seção de audiência (origem, páginas de entrada, dispositivos): exige novas colunas de medição e revisão de consentimento; passa para depois da migração e da decisão sobre medição.
+- [x] "Como chegar" em Dados do escritório, exibido em Contato e O escritório.
+- [x] Canal de privacidade usa o e-mail de Dados do escritório quando `privacy_email` não está no config.php; texto "site oficial" trocado por "este site".
 
 ### V30.2 · Operação e privacidade (travam a publicação)
 
@@ -177,7 +177,7 @@ Ordem de execução. Os blocos A a F do plano original ficam mapeados na seção
 | **V29.8** | Credibilidade: página O escritório com equipe e OAB e destaque fixo no lugar do carrossel *(entregue em código e testado localmente)*; fotos só com autorização | Nomes, OAB e fotos autorizados pelo escritório |
 | **V29.9** | Conteúdo das 6 áreas: campo de conteúdo completo com fontes oficiais e trava de revisão do advogado *(estrutura entregue em código e testada localmente)*; o texto jurídico depende do advogado (roteiro em ROTEIRO-CONTEUDO-AREAS.md) | Revisão jurídica do advogado responsável |
 | **V30.0** | Ferramentas prioridade 1: prazo do benefício negado, teste de auxílio-acidente, renda per capita do BPC *(mecanismo entregue em código e testado localmente; nenhuma regra jurídica embutida, ferramentas desligadas até o advogado preencher e revisar)* | V29.9 e decisão jurídica sobre os textos |
-| **V30.1** | Correções de comportamento do painel e do site apontadas no relatório de 17/12/2026 | V30.0 |
+| **V30.1** | Correções de comportamento do painel e do site apontadas no relatório de 17/12/2026 *(entregue em código e testado localmente)* | V30.0 |
 | **V30.2** | Operação e privacidade: backup automático com restauração testada, retenção, canal de privacidade, segundo administrador | Decisões e dados do escritório |
 | **V30.3** | Calculadora de tempo de contribuição com leitura local de CNIS (protótipo do escritório) | Regras revisadas pelo advogado; PDF real de CNIS para validar a leitura |
 | **V30.4** | Home e áreas com ferramentas, "para quem é", etapa depois do WhatsApp e Segurança ampliada | V30.0 e V30.3; textos aprovados |

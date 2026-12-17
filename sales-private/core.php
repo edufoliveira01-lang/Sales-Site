@@ -470,11 +470,11 @@ function pdf29($title,$blocks){
 }
 
 // ---- V29.7: dados públicos do escritório (e-mail e advogados identificados) em sa_config
-function office29Defaults(){return ['email'=>'','team'=>[['id'=>'adv1','name'=>'Antônio Messias Sales Júnior','oab'=>'','role'=>''],['id'=>'adv2','name'=>'Bianca Alves Ferreira','oab'=>'','role'=>'']]];}
+function office29Defaults(){return ['email'=>'','directions'=>'','team'=>[['id'=>'adv1','name'=>'Antônio Messias Sales Júnior','oab'=>'','role'=>''],['id'=>'adv2','name'=>'Bianca Alves Ferreira','oab'=>'','role'=>'']]];}
 function office29Cfg(){
  static $c=null;if($c!==null)return $c;
  $d=office29Defaults();
- if(has294()){try{$row=one("SELECT data FROM sa_config WHERE k='office'");if($row){$j=json_decode($row['data'],true);if(is_array($j)&&isset($j['team'])&&is_array($j['team']))$d=['email'=>(string)($j['email']??''),'team'=>array_values($j['team'])];}}catch(Throwable $e){}}
+ if(has294()){try{$row=one("SELECT data FROM sa_config WHERE k='office'");if($row){$j=json_decode($row['data'],true);if(is_array($j)&&isset($j['team'])&&is_array($j['team']))$d=['email'=>(string)($j['email']??''),'directions'=>(string)($j['directions']??''),'team'=>array_values($j['team'])];}}catch(Throwable $e){}}
  return $c=$d;
 }
 function office29Clean($in){
@@ -482,7 +482,8 @@ function office29Clean($in){
  $email=trim((string)($in['email']??''));
  check($email===''||(mb_strlen($email)<=120&&filter_var($email,FILTER_VALIDATE_EMAIL)),'Informe um e-mail válido (ou deixe em branco).');
  $team=$in['team']??[];check(is_array($team)&&array_is_list($team)&&count($team)<=8,'Use até 8 pessoas.');
- $out=['email'=>strtolower($email),'team'=>[]];$ids=[];
+ $dir=trim((string)($in['directions']??''));check(mb_strlen($dir)<=500&&!preg_match('/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f<>]/u',$dir),'Como chegar: até 500 caracteres, sem os sinais < e >.');
+ $out=['email'=>strtolower($email),'directions'=>$dir,'team'=>[]];$ids=[];
  foreach($team as $m){
   check(is_array($m),'Confira a equipe.');
   $id=(string)($m['id']??'');check(preg_match('/^[a-z0-9]{3,12}$/D',$id)&&!isset($ids[$id]),'Identificador inválido.');$ids[$id]=1;
