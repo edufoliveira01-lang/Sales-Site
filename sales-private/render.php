@@ -451,15 +451,18 @@ function toolsIndex30(){
 function toolPage30($slug,$k,$t,$c){
  $cfg=$t;unset($cfg['on']);
  $json=encode(['kind'=>$k,'cfg'=>$cfg,'whats'=>$c['whats']]);
- $others='';foreach(toolsFlat30() as $s2=>[$k2,$t2])if($s2!==$slug)$others.='<a href="/ferramentas/'.esc($s2).'">'.esc($t2['title']).' →</a>';
+ $chips='';foreach(toolsFlat30() as $s2=>[$k2,$t2])if($s2!==$slug)$chips.='<a href="/ferramentas/'.esc($s2).'">'.esc($t2['title']).'</a>';
  $rd=!empty($t['reviewDate'])?'<p class="reviewed26">Regra revisada pelo escritório em '.esc(date('d/m/Y',strtotime($t['reviewDate']))).'.</p>':'';
- return '<main id="conteudo" class="servicePage"><div class="journal"><div class="wrap"><a class="tag" href="/ferramentas">← Ferramentas</a><h1>'.esc($t['title']).'</h1></div></div><div class="wrap serviceBody"><div><div id="t30root" class="t30"><noscript>Esta ferramenta precisa de JavaScript para calcular no seu aparelho.</noscript></div><div class="note26"><strong>Importante</strong><p>'.nl2br(esc($t['disclaimer'])).'</p></div>'.$rd.toolSources30($t).'</div><div class="otherServices"><div class="tag">Outras ferramentas</div>'.$others.'<div class="tag" style="margin-top:18px">Áreas de atuação</div><a href="/#areas">Ver todas as áreas →</a></div></div><script type="application/json" id="t30cfg">'.$json.'</script><script src="/tools30.js?v='.filemtime(BASE.'tools30.js').'"></script><script>(function(){var d=JSON.parse(document.getElementById("t30cfg").textContent);Tools30.mount({kind:d.kind,cfg:d.cfg,whats:d.whats,root:document.getElementById("t30root")})})();</script></main>';
+ $lead='';foreach(preg_split('/\n+/',trim($t['intro'])) as $p)if($p!=='')$lead.='<p>'.esc($p).'</p>';
+ return '<main id="conteudo" class="servicePage toolPage30"><div class="journal"><div class="wrap"><a class="tag" href="/ferramentas">← Ferramentas</a><h1>'.esc($t['title']).'</h1><div class="lead30">'.$lead.'</div></div></div><div class="wrap tool30wrap"><div id="t30root" class="t30"><noscript>Esta ferramenta precisa de JavaScript para calcular no seu aparelho.</noscript></div><div class="tool30foot"><div class="note26"><strong>Importante</strong><p>'.nl2br(esc($t['disclaimer'])).'</p></div>'.$rd.toolSources30($t).'</div><div class="tool30more" role="navigation" aria-label="Outras ferramentas"><b>Outras ferramentas</b>'.$chips.'<a href="/#areas">Áreas de atuação</a></div></div><script type="application/json" id="t30cfg">'.$json.'</script><script src="/tools30.js?v='.filemtime(BASE.'tools30.js').'"></script><script>(function(){var d=JSON.parse(document.getElementById("t30cfg").textContent);Tools30.mount({kind:d.kind,cfg:d.cfg,whats:d.whats,root:document.getElementById("t30root")})})();</script></main>';
 }
 
 function toolsHome30(){
- $f=toolsFlat30();if(!$f)return '';$cards='';$n=0;
- foreach($f as $slug=>[$k,$t]){$n++;$cards.='<a class="practice" href="/ferramentas/'.esc($slug).'"><span>'.sprintf('%02d',$n).'</span><h3>'.esc($t['title']).'</h3><p>'.esc(short21(preg_split('/\n/',$t['intro'])[0]??'',150)).'</p><b>Abrir a ferramenta →</b></a>';}
- return '<section id="ferramentas"><div class="wrap"><div class="tag">Ferramentas gratuitas</div><h2>Entenda o seu caso <em>em poucos minutos</em></h2><p class="toolsLead30">Cálculos feitos no seu aparelho: nada do que você digita é enviado ao escritório.</p><div class="practiceCards">'.$cards.'</div></div></section>';
+ $f=toolsFlat30();if(!$f)return '';$chips='';
+ foreach($f as $slug=>[$k,$t])$chips.='<a class="toolChip30" href="/ferramentas/'.esc($slug).'">'.esc($t['title']).'<span aria-hidden="true">→</span></a>';
+ $title=setting29('tools_home_title','')!==''?setting29('tools_home_title',''):'Ferramentas gratuitas';
+ $text=setting29('tools_home_text','')!==''?setting29('tools_home_text',''):'Cálculos no seu aparelho: nada do que você digita é enviado.';
+ return '<section id="ferramentas" class="toolsStrip30"><div class="wrap"><div class="toolsStrip30in"><div class="toolsStrip30txt"><h2>'.esc($title).'</h2><p>'.esc($text).'</p></div><div class="toolsStrip30chips">'.$chips.'</div></div></div></section>';
 }
 function toolForArea30($slug){
  $map=['aposentadorias'=>'tempo','auxilio-acidente'=>'acidente','bpc-loas'=>'bpc','beneficio-negado-ou-suspenso'=>'prazo'];

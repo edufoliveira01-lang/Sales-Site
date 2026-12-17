@@ -291,7 +291,7 @@ if($op==='/office'){
  if($op==='/tools'){
   check($owner,'Acesso restrito.',403);
   $row=has294()?one("SELECT revision FROM sa_config WHERE k='tools'"):null;
-  respond(['ready'=>has294(),'tools'=>tools30Cfg(),'defaults'=>tools30Defaults(),'updates'=>tools30Updates(tools30Cfg()),'pack'=>['version'=>TOOLS30_PACK_VERSION,'date'=>TOOLS30_PACK_DATE,'changes'=>TOOLS30_PACK_CHANGES[TOOLS30_PACK_VERSION]??[]],'revision'=>$row?(int)$row['revision']:0,'slugs'=>TOOLS30]);
+  respond(['ready'=>has294(),'tools'=>tools30Cfg(),'defaults'=>tools30Defaults(),'updates'=>tools30Updates(tools30Cfg()),'home'=>['title'=>setting29('tools_home_title',''),'text'=>setting29('tools_home_text','')],'pack'=>['version'=>TOOLS30_PACK_VERSION,'date'=>TOOLS30_PACK_DATE,'changes'=>TOOLS30_PACK_CHANGES[TOOLS30_PACK_VERSION]??[]],'revision'=>$row?(int)$row['revision']:0,'slugs'=>TOOLS30]);
  }
  if($op==='/channels'){check($owner,'Acesso restrito.',403);respond(channels29View(null));}
   if($op==='/verifier'){
@@ -434,6 +434,13 @@ if($op==='/office-save'){
  dbq("REPLACE INTO sa_config(k,data,revision,updated,actor) VALUES('office',?,?,?,?)",encode($clean),(int)($row['revision']??0)+1,stamp(),$user['email']);
  eventLog('Dados públicos do escritório atualizados',count($clean['team']).' pessoa(s)');$db->commit();
  respond(['ok'=>true,'revision'=>(int)($row['revision']??0)+1]);
+}
+if($op==='/tools-home'){
+ check($owner,'Acesso restrito.',403);check(has292(),'Aplique a migração em Saúde antes de salvar.',409);
+ limitHits('toolshome'.$user['code'],60,3600);
+ foreach(['title'=>60,'text'=>160] as $k=>$mx){$val=trim((string)($v[$k]??''));check(mb_strlen($val)<=$mx&&!preg_match('/[\x00-\x1f\x7f<>]/u',$val),'O '.($k==='title'?'título':'texto').' pode ter até '.$mx.' caracteres, sem os sinais < e >.');
+  if($val==='')dbq("DELETE FROM sa_settings WHERE k=?",'tools_home_'.$k);else dbq("REPLACE INTO sa_settings VALUES(?,?,?)",'tools_home_'.$k,$val,stamp());}
+ eventLog('Bloco de ferramentas da Home atualizado');respond(['ok'=>true]);
 }
 if($op==='/tools-save'){
  check($owner,'Acesso restrito.',403);check(has294(),'Aplique a migração em Saúde antes de salvar.',409);

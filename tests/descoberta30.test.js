@@ -19,8 +19,8 @@ ok('sem ferramentas no ar: nenhum link nem seção de ferramentas na Home',(awai
 ok('abre as 4 ferramentas',(await open())===200);
 await p.goto(BASE+'/');
 ok('menu principal ganha o link "Ferramentas" (leva à seção da Home)',(await p.locator('#nav a:has-text("Ferramentas")').getAttribute('href'))==='/#ferramentas');
-ok('Home tem a seção "Ferramentas gratuitas" logo depois das áreas, com 4 cartões',(await p.locator('#ferramentas .practice').count())===4&&await p.evaluate(()=>document.querySelector('#areas').nextElementSibling.id==='ferramentas'));
-ok('cada cartão leva à página da ferramenta',(await p.locator('#ferramentas .practice').evaluateAll(a=>a.map(x=>x.getAttribute('href')))).every(h=>/^\/ferramentas\/[a-z-]+$/.test(h)));
+ok('Home tem a seção "Ferramentas gratuitas" logo depois das áreas, com 4 cartões',(await p.locator('#ferramentas .toolChip30').count())===4&&await p.evaluate(()=>document.querySelector('#areas').nextElementSibling.id==='ferramentas'));
+ok('cada cartão leva à página da ferramenta',(await p.locator('#ferramentas .toolChip30').evaluateAll(a=>a.map(x=>x.getAttribute('href')))).every(h=>/^\/ferramentas\/[a-z-]+$/.test(h)));
 await p.goto(BASE+'/noticias');ok('nas páginas internas o link do menu leva à lista /ferramentas',(await p.locator('#nav a:has-text("Ferramentas")').getAttribute('href'))==='/ferramentas');
 const map={'aposentadorias':'calculadora-tempo-contribuicao','auxilio-acidente':'teste-auxilio-acidente','bpc-loas':'renda-per-capita-bpc','beneficio-negado-ou-suspenso':'prazo-beneficio-negado'};
 for(const [area,tool] of Object.entries(map)){await p.goto(BASE+'/atuacao/'+area);ok('área '+area+' oferece a sua ferramenta',(await p.locator('.toolCard30 a.btn').getAttribute('href'))==='/ferramentas/'+tool)}
