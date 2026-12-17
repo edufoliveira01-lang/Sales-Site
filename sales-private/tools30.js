@@ -156,13 +156,13 @@
  // ---------- componentes (navegador)
  const el=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e};
  const todayISO=()=>{const p=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Sao_Paulo'}).format(new Date());return p};
- function cta(box,opts,summary){
+ function cta(box,opts,summary,label='Falar pelo WhatsApp',message=''){
   const old=box.querySelector('.t30-cta');if(old)old.remove();
   if(!opts.whats)return;
-  const a=el('a','btn t30-cta','Falar pelo WhatsApp');a.target='_blank';a.rel='noopener';
+  const a=el('a','btn t30-cta',label);a.target='_blank';a.rel='noopener';
   // a mensagem nunca leva datas, rendas ou respostas digitadas: só o nome da ferramenta e a categoria do resultado
-  a.href='https://wa.me/55'+opts.whats+'?text='+encodeURIComponent('Olá! Usei a ferramenta "'+opts.cfg.title+'" no site'+(summary?' ('+summary+')':'')+' e gostaria de orientação.');
-  box.append(a)
+  a.href='https://wa.me/55'+opts.whats+'?text='+encodeURIComponent(message||'Olá! Usei a ferramenta "'+opts.cfg.title+'" no site'+(summary?' ('+summary+')':'')+' e gostaria de orientação.');
+  box.append(a);return a
  }
  function shell(opts){
   const r=opts.root;r.replaceChildren();r.classList.add('t30');
@@ -243,15 +243,18 @@
   const prev=el('button','back38','Voltar'),next=el('button','btn');
   prev.type='button';next.type='submit';nav.append(prev,next);
   f.replaceChildren(head,body,state,nav);
-  let i=0;
+  const hint='Toque ou clique em uma opção para avançar.';
+  let i=0,timer;
+  function cancel(){clearTimeout(timer);timer=null}
   function update(){
    const done=ans.filter(a=>a!==null).length,pct=Math.round(done*100/qs.length)+'%';
    percent.textContent=pct;fill.style.width=pct;
-   if(ans[i]===null)state.update('info','Selecione uma opção');
+   next.hidden=ans[i]===null;nav.hidden=prev.hidden&&next.hidden;
+   if(ans[i]===null)state.update('info',hint);
    else state.update('good',done===qs.length?'Tudo respondido':'Resposta marcada')
   }
   function show(index,focus=true){
-   i=index;f.hidden=false;out.replaceChildren();
+   cancel();i=index;f.hidden=false;out.replaceChildren();
    count.textContent='Pergunta '+(i+1)+' de '+qs.length;
    prev.hidden=i===0;next.textContent=i===qs.length-1?'Ver resultado':'Continuar';
    const q=qs[i],fs=el('fieldset','t30-q'),choices=el('div','choices38');
@@ -260,7 +263,20 @@
    if(q.help)fs.append(el('small',null,q.help));
    q.options.forEach((o,j)=>{
     const lb=el('label','t30-opt'),rd=el('input');rd.type='radio';rd.name='q'+i;rd.value=String(j);rd.checked=ans[i]===j;
-    rd.addEventListener('change',()=>{ans[i]=j;update()});
+    // As setas do teclado percorrem as opções sem mudar a pergunta.
+    let pointer=false;
+    lb.addEventListener('pointerdown',()=>{pointer=true});
+    rd.addEventListener('change',()=>{if(!timer){ans[i]=j;update()}});
+    rd.addEventListener('click',e=>{
+     if(!pointer&&!e.detail)return;
+     pointer=false;
+     cancel();ans[i]=j;update();next.hidden=true;nav.hidden=prev.hidden;
+     timer=setTimeout(()=>{if(f.isConnected)f.requestSubmit()},420)
+    });
+    rd.addEventListener('keydown',e=>{
+     cancel();update();
+     if(e.key==='Enter'&&rd.checked){e.preventDefault();f.requestSubmit()}
+    });
     lb.append(rd,el('span',null,o.label));choices.append(lb)
    });
    fs.append(choices);body.replaceChildren(fs);update();
@@ -268,7 +284,7 @@
   }
   prev.onclick=()=>show(i-1);
   f.addEventListener('submit',e=>{
-   e.preventDefault();
+   e.preventDefault();cancel();
    if(ans[i]===null){state.update('bad','Escolha uma resposta para continuar.');body.querySelector('input').focus();return}
    if(i<qs.length-1){show(i+1);return}
    const res=quiz(ans,qs);
@@ -276,7 +292,21 @@
    const t=opts.cfg.results[res],box=el('div','t30-res t30-res-'+res);
    const badge=signal(res==='missing'?'warn':res,res==='good'?'Indícios favoráveis':res==='bad'?'Ponto de atenção':'Faltam informações');
    box.append(badge,el('h3',null,t.title),el('p',null,t.text));f.hidden=true;out.append(box);
-   cta(out,opts,res==='good'?'resultado: vale analisar':res==='bad'?'resultado: provavelmente não se enquadra':'resultado: faltam informações');
+   if(res==='good'){
+    const panel=el('div','consult39');
+    const doc=qs.findIndex(q=>q.text==='Você tem um laudo ou relatório médico que descreve as limitações após o acidente?');
+    const answer=doc<0?'':qs[doc].options[ans[doc]].label;
+    const tip=answer==='Sim'?'Tenha o laudo em mãos. Um especialista pode ajudar a identificar como as limitações descritas afetam as tarefas do seu trabalho.':
+     answer==='Não'?'Conte quais tarefas ficaram mais difíceis depois do acidente. A equipe pode orientar você sobre quais documentos reunir.':
+     'Conte o que mudou no seu trabalho após o acidente. Um especialista pode ajudar a identificar quais documentos explicam essas dificuldades.';
+    panel.append(el('h3',null,answer==='Sim'?'Como usar seu laudo na análise?':answer==='Não'?'Por onde começar sem um laudo?':'Quais documentos vale separar?'),el('p',null,tip));
+    const link=cta(panel,opts,'','Conversar com um especialista no WhatsApp','Olá! Fiz o teste de auxílio-acidente no site e gostaria de conversar com um especialista sobre meu caso. Quais documentos devo separar?');
+    if(link)panel.append(el('small',null,'Você pode revisar a mensagem antes de enviar. As respostas do teste não são enviadas.'));
+    out.append(panel)
+   }else{
+    const link=cta(out,opts,'',res==='missing'?'Tirar dúvidas com a equipe no WhatsApp':'Ainda tenho dúvidas sobre meu caso','Olá! Fiz o teste de auxílio-acidente no site e gostaria de esclarecer uma dúvida.');
+    if(link)link.className='t30-cta quiet39'
+   }
    const actions=el('div','actions38'),review=el('button','back38','Rever respostas'),reset=el('button','back38','Refazer teste');
    review.onclick=()=>show(0);reset.onclick=()=>{ans.fill(null);show(0)};
    actions.append(review,reset);out.append(actions);reveal(out)

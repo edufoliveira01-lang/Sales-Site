@@ -527,7 +527,8 @@ function tools30Pack(){
     ['text'=>'O acidente deixou sequela permanente?','help'=>'Uma limitação que continua depois do tratamento.','options'=>[['label'=>'Sim','effect'=>'ok'],['label'=>'Não','effect'=>'blocker'],['label'=>'Não sei','effect'=>'missing']]],
     ['text'=>'A sequela reduziu a sua capacidade para o trabalho que você fazia?','help'=>'','options'=>[['label'=>'Sim','effect'=>'ok'],['label'=>'Não','effect'=>'blocker'],['label'=>'Não sei','effect'=>'missing']]],
     ['text'=>'Qual era a sua situação de trabalho na época do acidente?','help'=>'','options'=>[['label'=>'Empregado(a) com carteira assinada','effect'=>'ok'],['label'=>'Empregado(a) doméstico(a)','effect'=>'ok'],['label'=>'Trabalhador(a) avulso(a)','effect'=>'ok'],['label'=>'Segurado(a) especial (trabalho rural em regime de economia familiar)','effect'=>'ok'],['label'=>'MEI, contribuinte individual ou facultativo','effect'=>'blocker'],['label'=>'Outra situação ou não sei','effect'=>'missing']]],
-    ['text'=>'Você voltou a trabalhar depois do acidente?','help'=>'','options'=>[['label'=>'Sim','effect'=>'ok'],['label'=>'Não','effect'=>'ok']]]],
+    ['text'=>'Você voltou a trabalhar depois do acidente?','help'=>'','options'=>[['label'=>'Sim','effect'=>'ok'],['label'=>'Não','effect'=>'ok']]],
+    ['text'=>'Você tem um laudo ou relatório médico que descreve as limitações após o acidente?','help'=>'Pense em um documento que explique quais movimentos ou tarefas ficaram mais difíceis. Você não precisa enviar nada aqui.','options'=>[['label'=>'Sim','effect'=>'ok'],['label'=>'Não','effect'=>'ok'],['label'=>'Não sei','effect'=>'ok']]]],
    'results'=>['good'=>$res('Vale analisar o seu caso','Pelas suas respostas, o seu caso pode ser analisado. A conclusão depende de documentos e, em geral, de perícia. Converse com a equipe para entender os próximos passos.'),
     'bad'=>$res('Provavelmente não se enquadra','Pelas suas respostas, algum ponto costuma não estar presente. Cada caso tem detalhes, então, se ainda houver dúvida, converse com a equipe.'),
     'missing'=>$res('Faltam informações','Algumas respostas ficaram em aberto. Reúna documentos do acidente e do trabalho e converse com a equipe para completar a análise.')]],
@@ -559,6 +560,11 @@ function tools30Cfg(){
    $s=$j[$k];
    if(trim((string)($s['title']??''))==='')continue; // rascunho vazio de versões anteriores: usa o pacote do sistema
    $m=array_replace($v,$s);
+   // Inclui a pergunta informativa em configurações antigas. Após salvar, respeita inclusive a remoção.
+   if($k==='acidente'&&empty($s['medicalQuestionReviewed'])&&is_array($m['questions'])&&count($m['questions'])<12){
+    $texts=implode(' ',array_column($m['questions'],'text'));
+    if(!preg_match('/laudos?|relat[oó]rios? m[eé]dicos?/iu',$texts))$m['questions'][]=$v['questions'][5];
+   }
    foreach(['params','minWage','results'] as $deep)if(isset($v[$deep])&&isset($s[$deep])&&is_array($s[$deep]))$m[$deep]=array_replace_recursive($v[$deep],$s[$deep]);
    if(!isset($s['packVersion']))$m['packVersion']=0;
    $d[$k]=$m;}
@@ -604,6 +610,7 @@ function tools30Clean($in){
    if($o['on'])check($o['milestones']&&$o['reviewDate']!==''&&$o['title']!==''&&$o['disclaimer']!=='','Para ligar a ferramenta preencha título, aviso, ao menos um marco e a data da revisão do advogado.');
   }
   if($k==='acidente'){
+   $o['medicalQuestionReviewed']=true;
    $qs=$x['questions']??[];check(is_array($qs)&&array_is_list($qs)&&count($qs)<=12,'Use até 12 perguntas.');$o['questions']=[];
    foreach($qs as $q){check(is_array($q),'Confira as perguntas.');$opts=$q['options']??[];check(is_array($opts)&&array_is_list($opts)&&count($opts)>=2&&count($opts)<=6,'Cada pergunta tem de 2 a 6 respostas.');
     $no=[];foreach($opts as $op){check(is_array($op)&&in_array($op['effect']??'',TOOLS30_EFFECTS,true),'Escolha o efeito de cada resposta.');$no[]=['label'=>$t($op['label']??'',90,'Texto da resposta: até 90 caracteres.',true),'effect'=>$op['effect']];}

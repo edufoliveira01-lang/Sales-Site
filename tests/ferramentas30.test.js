@@ -50,19 +50,18 @@ await pub.fill('#t30root input[type=date]','2000-01-01');await pub.click('#t30ro
 await pub.evaluate(()=>{document.querySelector('#t30root input[type=date]').removeAttribute('max')});await pub.fill('#t30root input[type=date]','2999-01-01');await pub.click('#t30root button[type=submit]');ok('data futura é recusada',/não seja futura/.test(await pub.textContent('.t30-form .signal38[data-tone=bad]')));
 // quiz
 await pub.goto(BASE+'/ferramentas/teste-auxilio-acidente');await pub.waitForSelector('#t30root form');
-await pub.click('#t30root button[type=submit]');ok('sem responder tudo: pede para responder',/Escolha uma resposta/.test(await pub.textContent('.t30-form .signal38[data-tone=bad]')));
-const advance=()=>pub.click('#t30root button[type=submit]');
+const answer=async(i,v)=>pub.click('input[name=q'+i+'][value="'+v+'"]');
 const review=()=>pub.click('.t30-out button:has-text("Rever respostas")');
-await pub.check('input[name=q0][value="0"]');
-ok('progresso de uma resposta',await pub.textContent('.progress38 span')==='50%');
-await advance();await pub.check('input[name=q1][value="0"]');await advance();
-ok('todas "favorece": resultado positivo',/Bom/.test(await pub.textContent('.t30-res h3'))&&await pub.isVisible('.t30-res [data-tone=good]'));
+await pub.click('.t30-opt:first-child span');await pub.waitForSelector('input[name=q1]');
+ok('avanço automático e progresso de uma resposta',await pub.textContent('.progress38 span')==='50%');
+await answer(1,0);
+ok('todas favorecem: destaque para especialista',/Bom/.test(await pub.textContent('.t30-res h3'))&&await pub.isVisible('.t30-res [data-tone=good]')&&await pub.isVisible('.consult39 .t30-cta'));
 await review();ok('mantém a escolha anterior',await pub.isChecked('input[name=q0][value="0"]'));
-await pub.check('input[name=q0][value="1"]');await advance();await advance();
-ok('uma resposta que impede: resultado negativo',/Ruim/.test(await pub.textContent('.t30-res h3'))&&await pub.isVisible('.t30-res [data-tone=bad]'));
-await review();await pub.check('input[name=q0][value="0"]');await advance();await pub.check('input[name=q1][value="1"]');await advance();
+await answer(0,1);await answer(1,0);
+ok('impedimento: contato discreto',/Ruim/.test(await pub.textContent('.t30-res h3'))&&await pub.isVisible('.t30-res [data-tone=bad]')&&await pub.isVisible('.quiet39'));
+await review();await answer(0,0);await answer(1,1);
 ok('faltam informações: resultado intermediário',/Meio/.test(await pub.textContent('.t30-res h3'))&&await pub.isVisible('.t30-res [data-tone=warn]'));
-const qh=decodeURIComponent(await pub.getAttribute('.t30-cta','href'));ok('WhatsApp do teste leva só a categoria do resultado',/faltam informações/.test(qh)&&!/Não sei/.test(qh));
+const qh=decodeURIComponent(await pub.getAttribute('.t30-cta','href'));ok('WhatsApp não leva respostas nem classificação',/esclarecer uma dúvida/.test(qh)&&!/Não sei|faltam informações|laudo/i.test(qh));
 await pub.click('.t30-out button:has-text("Refazer teste")');
 ok('refazer limpa o progresso',await pub.textContent('.progress38 span')==='0%'&&!await pub.isChecked('input[name=q0][value="0"]'));
 // bpc
