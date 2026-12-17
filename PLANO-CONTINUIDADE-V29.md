@@ -146,8 +146,9 @@ Entregue: quarta ferramenta do menu **Ferramentas** (`/ferramentas/calculadora-t
 
 ### V30.4 · Home e áreas com ferramentas e acabamento
 
-- [ ] Bloco "Ferramentas gratuitas" na Home logo depois das áreas (hoje só há links no rodapé de Contato).
-- [ ] Cada área aponta para a sua ferramenta (Aposentadorias: tempo de contribuição; Benefício negado: prazo; BPC: renda; Auxílio-acidente: teste).
+- [x] Bloco "Ferramentas gratuitas" na Home logo depois das áreas, link "Ferramentas" no menu principal e barra lateral com as outras ferramentas nas páginas de ferramenta (entregue; o titular não encontrava as ferramentas aprovadas, que só tinham link no rodapé).
+- [x] Cada área aponta para a sua ferramenta (Aposentadorias: tempo de contribuição; Benefício negado: prazo; BPC: renda; Auxílio-acidente: teste), em cartão no alto da página.
+- [x] "Prepare seu contato" refeito no padrão do site: o cartão perdia o respiro lateral (regra de seção genérica zerava o preenchimento), agora tem etiqueta dourada, título, perguntas em duas colunas no computador, campos de mesma altura, mensagem em destaque e botões lado a lado.
 - [ ] Nos cartões de área, uma linha "para quem é" e uma "sinal de que vale analisar" (texto aprovado).
 - [ ] Atendimento em 3 etapas explica o que acontece depois do primeiro WhatsApp e o tempo de retorno (texto do escritório).
 - [ ] Segurança: o que o escritório nunca pede, o que fazer se já pagou ou passou dados e relato com print (textos aprovados pelo advogado; hoje só o padrão do verificador).
@@ -187,7 +188,7 @@ Ordem de execução. Os blocos A a F do plano original ficam mapeados na seção
 | **V30.1** | Correções de comportamento do painel e do site apontadas no relatório de 17/12/2026 *(entregue em código e testado localmente)* | V30.0 |
 | **V30.2** | Operação e privacidade: backup automático com restauração testada, retenção, canal de privacidade, segundo administrador *(código, testes e roteiro entregues; execução na HostGator pendente)* | Decisões e dados do escritório |
 | **V30.3** | Calculadora de tempo de contribuição com leitura local de CNIS (protótipo do escritório) *(mecanismo entregue em código e testado localmente; regras e CNIS real pendentes)* | Regras revisadas pelo advogado; PDF real de CNIS para validar a leitura |
-| **V30.4** | Home e áreas com ferramentas, "para quem é", etapa depois do WhatsApp e Segurança ampliada | V30.0 e V30.3; textos aprovados |
+| **V30.4** | Home e áreas com ferramentas *(ferramentas na Home, no menu e nas áreas e novo visual do "Prepare seu contato" entregues em 17/12/2026)*, "para quem é", etapa depois do WhatsApp e Segurança ampliada | V30.0 e V30.3; textos aprovados |
 | **V30.5** | Notícias semanais úteis ligadas às áreas e ferramentas (antes numerada V30.1) | V29.9 |
 | **V31.0** | Pronto para publicar | V29.x, V30.x e aprovações do escritório |
 | **V32.0** | Ferramentas prioridade 2 e 3 (sem a calculadora de tempo, que passou para V30.3) e integrações | Site estável após a troca |
