@@ -1,7 +1,7 @@
 <?php
 function privacyNotice22(){
  global $cfg;
- $days=(int)($cfg['retention_days']??0);
+ $days=retention29();
  $contact=$cfg['privacy_email']??'';if($contact==='')$contact=office29Cfg()['email']??'';
  $channel=filter_var($contact,FILTER_VALIDATE_EMAIL)?' Para solicitar acesso, correção ou exclusão dos seus dados, escreva para <a href="mailto:'.esc($contact).'">'.esc($contact).'</a>.':' Para exercer seus direitos, use o telefone do escritório abaixo.';
  $retention=$days>0?'O prazo configurado para os pedidos concluídos é de '.$days.' dias após a conclusão. A exclusão depende da execução da rotina de manutenção.':'O escritório ainda precisa definir o prazo de retenção dos pedidos concluídos. A exclusão automática está desativada.';

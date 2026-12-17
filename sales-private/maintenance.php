@@ -99,6 +99,39 @@ function dbrestore22($file,$target){
  $n=dbread22($file,$pwd,function($sql)use($pdo){if($sql!==''&&!str_starts_with($sql,'--'))$pdo->exec($sql);});
  echo "Restauração concluída: $n instruções aplicadas no banco ".$pdo->query('SELECT DATABASE()')->fetchColumn().".\n";
 }
+
+// Teste de restauração: restaura o backup mais recente em um banco VAZIO reservado ao teste e confere as contagens.
+function dbtest22($file){
+ global $cfg,$db;
+ $name=(string)($cfg['restore_test_db']??'');
+ ensure22(preg_match('/^[A-Za-z0-9_-]{1,64}$/D',$name),'Defina restore_test_db em config.php: um banco vazio criado só para o teste de restauração.');
+ $main=(string)$db->query('SELECT DATABASE()')->fetchColumn();
+ ensure22($name!==$main,'restore_test_db não pode ser o banco do site.');
+ [$dir,$pwd]=dbkey22();
+ if($file===''){$files=glob($dir.'/sales-db-*.dbenc');rsort($files);ensure22($files,'Nenhum backup do banco encontrado. Rode dbbackup antes.');$file=$files[0];}
+ $dsn=preg_replace('/dbname=[^;]*/','dbname='.$name,$cfg['dsn']);
+ $pdo=new PDO($dsn,$cfg['user'],$cfg['password'],[PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION]);
+ $clean=function()use($pdo){
+  $tables=$pdo->query("SHOW FULL TABLES WHERE Table_type='BASE TABLE'")->fetchAll(PDO::FETCH_COLUMN);
+  foreach($tables as $t)ensure22(str_starts_with($t,'sa_'),'O banco de teste tem tabelas que não são do Sales. Use um banco vazio, só para este teste.');
+  $pdo->exec('SET FOREIGN_KEY_CHECKS=0');foreach($tables as $t)$pdo->exec('DROP TABLE `'.$t.'`');$pdo->exec('SET FOREIGN_KEY_CHECKS=1');
+ };
+ $clean();
+ ob_start();dbrestore22($file,$name);$msg=trim((string)ob_get_clean());
+ $diff=[];$tabs=0;
+ foreach(['sa_revisions','sa_files','sa_inbox','sa_users','sa_notices','sa_settings','sa_config','sa_checks','sa_variants'] as $t){
+  $has=$pdo->query("SHOW TABLES LIKE '$t'")->fetchColumn();$live=$db->query("SHOW TABLES LIKE '$t'")->fetchColumn();
+  if(!$live)continue;$tabs++;
+  $a=$has?(int)$pdo->query("SELECT COUNT(*) FROM `$t`")->fetchColumn():-1;$b=(int)$db->query("SELECT COUNT(*) FROM `$t`")->fetchColumn();
+  if($a!==$b)$diff[]=$t.' (restaurado '.$a.', atual '.$b.')';
+ }
+ $clean();
+ $ok=!$diff;
+ eventLog('Restauração testada',mb_substr(basename($file).' · '.$tabs.' tabelas · '.($ok?'contagens iguais':'diferenças: '.implode(', ',$diff)),0,210));
+ echo $msg."\n";
+ echo $ok?"Teste de restauração aprovado: as contagens conferem com o banco atual ($tabs tabelas). O banco de teste foi esvaziado.\n":"ATENÇÃO: contagens diferentes (pode ser uso do site depois do backup): ".implode(', ',$diff)."\n";
+ if(!$ok)exit(3);
+}
 function backup22(){
  global $cfg,$db;
  $dir=realpath($cfg['backup_dir']??'');$file=$cfg['backup_key_file']??'';
@@ -148,8 +181,9 @@ function backup22(){
  echo "Backup de conteúdo gravado e verificado.\n";
 }
 $op=$argv[1]??'review';
-ensure22(in_array($op,['backup','review','cleanup','seal','unseal','dbbackup','dbrestore'],true),'Use review, backup, dbbackup, dbrestore, cleanup, seal ou unseal.');
+ensure22(in_array($op,['backup','review','cleanup','seal','unseal','dbbackup','dbrestore','dbtest'],true),'Use review, backup, dbbackup, dbtest, dbrestore, cleanup, seal ou unseal.');
 if($op==='dbbackup'){dbdump22();exit;}
+if($op==='dbtest'){dbtest22($argv[2]??'');exit;}
 if($op==='dbrestore'){dbrestore22($argv[2]??'',$argv[3]??'');exit;}
 if($op==='seal'||$op==='unseal'){
  ensure22($op==='unseal'||secretKey28()!=='','Defina secret_key (32+ caracteres) em config.php.');
@@ -160,7 +194,7 @@ if($op==='seal'||$op==='unseal'){
  eventLog($op==='seal'?'Segredos cifrados':'Segredos decifrados',(string)$n);echo "Segredos alterados: $n\n";exit;
 }
 if($op==='backup'){backup22();exit;}
-$days=(int)($cfg['retention_days']??0);
+$days=retention29();
 $where="status='Concluído' AND closed_at IS NOT NULL AND closed_at<=?";
 $cutoff=time()-86400*$days;
 $number=$days>0?one("SELECT COUNT(*) AS n FROM sa_inbox WHERE $where",$cutoff)['n']:0;

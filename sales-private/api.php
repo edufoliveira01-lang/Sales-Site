@@ -254,7 +254,7 @@ if(!$post){
  respond(['campaigns'=>dbq('SELECT * FROM sa_campaigns WHERE day>=? ORDER BY day DESC',date('Y-m-d',strtotime('-59 days')))->fetchAll(),'actions'=>dbq('SELECT day,path,kind,total FROM sa_actions WHERE day>=? ORDER BY day DESC',$since)->fetchAll(),'days'=>(object)$days,'paths'=>$pairs,'today'=>date('Y-m-d'),'since'=>$since,'mail'=>!!$cfg['notify'],'staging'=>!measureOn(),'team'=>dbq("SELECT code,email,role,stamp,last_login FROM sa_users WHERE role<>'owner' ORDER BY email")->fetchAll(),'events'=>dbq('SELECT stamp,actor,action,target FROM sa_activity ORDER BY id DESC LIMIT 100')->fetchAll()]);
  }
  if($op==='/saude'){check($owner,'Acesso restrito.',403);respond(health28());}
- if($op==='/atendimento'){check($owner,'Acesso restrito.',403);respond(['ready'=>has292(),'qualify_rule'=>setting29('qualify_rule',''),'gate'=>gate29Hash()!==''&&!$live,'gateByConfig'=>($cfg['gate_off']??false)===true,'return_note'=>setting29('return_note',''),'live'=>$live,'measure'=>measureOn(),'measureByConfig'=>($cfg['measure']??false)===true]);}
+ if($op==='/atendimento'){check($owner,'Acesso restrito.',403);respond(['ready'=>has292(),'retention_days'=>setting29('retention_days',''),'retention_cfg'=>(int)($cfg['retention_days']??0),'purge_on'=>($cfg['purge_enabled']??false)===true,'qualify_rule'=>setting29('qualify_rule',''),'gate'=>gate29Hash()!==''&&!$live,'gateByConfig'=>($cfg['gate_off']??false)===true,'return_note'=>setting29('return_note',''),'live'=>$live,'measure'=>measureOn(),'measureByConfig'=>($cfg['measure']??false)===true]);}
  if($op==='/reviewers'){
   $rows=dbq("SELECT code,email,role FROM sa_users WHERE role IN ('owner','reserve','lawyer') AND pass IS NOT NULL AND pass<>'' ORDER BY email")->fetchAll();
   respond(['items'=>$rows]);
@@ -390,6 +390,8 @@ if($op==='/atendimento'){
  $note=$v['return_note']??'';
  check(is_string($note)&&mb_strlen(trim($note))<=160&&!preg_match('/[\x00-\x1f\x7f<>]/u',$note),'Use até 160 caracteres, sem quebras de linha nem sinais < >.');
  $note=trim($note);
+ if(array_key_exists('retention_days',$v)){$rd=$v['retention_days'];check($rd===''||$rd===null||(is_int($rd)&&($rd===0||($rd>=30&&$rd<=3650))),'O prazo de retenção vai de 30 a 3650 dias (ou vazio para usar o config.php).');
+  if($rd===''||$rd===null)dbq("DELETE FROM sa_settings WHERE k='retention_days'");else dbq("REPLACE INTO sa_settings VALUES('retention_days',?,?)",(string)$rd,stamp());eventLog('Prazo de retenção definido',$rd===''||$rd===null?'config.php':(string)$rd.' dias');}
  if(array_key_exists('qualify_rule',$v)){$qr=trim((string)$v['qualify_rule']);check(mb_strlen($qr)<=300&&!preg_match('/[\x00-\x1f\x7f<>]/u',$qr),'O critério pode ter até 300 caracteres, sem quebras de linha nem sinais < >.');if($qr==='')dbq("DELETE FROM sa_settings WHERE k='qualify_rule'");else dbq("REPLACE INTO sa_settings VALUES('qualify_rule',?,?)",$qr,stamp());eventLog('Critério de contato qualificado atualizado');}
  if($note==='')dbq("DELETE FROM sa_settings WHERE k='return_note'");
  else dbq("REPLACE INTO sa_settings VALUES('return_note',?,?)",$note,stamp());
