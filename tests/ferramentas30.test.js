@@ -9,8 +9,9 @@ const R=[];const ok=(n,v)=>R.push((v?'OK     ':'FALHOU ')+n);
 const ctx=await br.newContext({ignoreHTTPSErrors:true,viewport:{width:1280,height:1000}});const p=await ctx.newPage();const errs=[];p.on('pageerror',e=>errs.push(e.message));
 await p.goto(BASE+'/login');await p.fill('[name=email]',EMAIL);await p.fill('[name=password]',PASSWORD);await p.fill('[name=otp]',totp(SECRET));await p.click('button');await p.waitForSelector('aside');
 const call=(u,b)=>p.evaluate(async([u,b])=>{const r=await fetch('/api/admin'+u,b?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)}:{});return {s:r.status,j:await r.json().catch(()=>({}))}},[u,b]);
-let g=(await call('/tools')).j;const D=JSON.parse(JSON.stringify(g.tools));
-ok('padrão: três ferramentas desligadas e sem nenhuma regra preenchida',['prazo','acidente','bpc'].every(k=>D[k].on===false&&D[k].title==='')&&D.prazo.milestones.length===0&&D.acidente.questions.length===0&&D.bpc.minWage.value==='');
+let g=(await call('/tools')).j;const D=JSON.parse(JSON.stringify(g.defaults));
+ok('padrão: as quatro ferramentas vêm do sistema, desligadas e sem data de revisão',['prazo','acidente','bpc','tempo'].every(k=>D[k].on===false&&D[k].reviewDate===''&&D[k].title!==''&&D[k].packVersion>=1)&&D.prazo.milestones.length>=1&&D.acidente.questions.length>=2&&D.bpc.minWage.value!=='');
+ok('o painel recebe o pacote do sistema e informa que não há atualização pendente',g.pack&&g.pack.version>=1&&Object.keys(g.updates).length===0&&g.defaults.prazo.title===D.prazo.title);
 const save=(t,rev)=>call('/tools-save',{tools:t,revision:rev??g.revision});
 const clone=()=>JSON.parse(JSON.stringify(D));
 let t=clone();t.prazo.on=true;ok('ligar sem preencher é recusado',(await save(t)).s===400);
@@ -64,15 +65,35 @@ await pub.locator('#t30root .t30-people input').nth(1).fill('');await pub.click(
 ok('nada é enviado: nenhuma requisição POST nem para outro domínio durante o uso',!reqs.some(q=>q.startsWith('POST'))&&reqs.every(q=>q.includes(new URL(BASE).host)||q.startsWith('GET data:')));
 ok('páginas sem erros de JavaScript e sem rolagem horizontal no celular',perr.length===0&&await pub.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
 // painel
-await p.evaluate(()=>document.querySelector('[data-nav=tools30]').click());await p.waitForSelector('#tl30 #tl30save');
-ok('tela Ferramentas mostra as quatro ferramentas e os marcos',(await p.locator('#tl30 details').count())===4&&(await p.locator('#tl30 [data-p="prazo.milestones.0.label"]').count())===1);
-await p.setViewportSize({width:390,height:844});await p.waitForTimeout(300);ok('painel no celular: sem rolagem horizontal',await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+await p.evaluate(()=>document.querySelector('[data-nav=tools30]').click());await p.waitForSelector('#tl30 .n29card');
+ok('tela Ferramentas segue o padrão do sistema: 4 cartões com situação e botões, sem blocos que se abrem ao clicar',(await p.locator('#tl30 .n29card').count())===4&&(await p.locator('#tl30 details,#tl30 summary').count())===0&&(await p.locator('#tl30 .badge27').count())>=4);
+await p.setViewportSize({width:390,height:844});await p.waitForTimeout(300);ok('painel no celular: sem rolagem horizontal',await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));await p.setViewportSize({width:1280,height:1000});
 // desligar uma ferramenta tira a página do ar
 g=(await call('/tools')).j;const off=JSON.parse(JSON.stringify(g.tools));off.bpc.on=false;ok('desligar uma ferramenta',(await save(off,g.revision)).s===200);
 const gone=await (await br.newContext({ignoreHTTPSErrors:true})).request.get(BASE+'/ferramentas/renda-per-capita-bpc');ok('ferramenta desligada responde 404',gone.status()===404);
+// fluxo pelo painel: aprovar, tirar do ar, ajustar e atualização do pacote
+g=(await call('/tools')).j;await save(D,g.revision);
+p.on('dialog',d=>d.accept());
+await p.evaluate(()=>document.querySelector('[data-nav=tools30]').click());await p.waitForSelector('#tl30 .n29card');
+const card=k=>p.locator('#tl30 .n29card').nth(['prazo','acidente','bpc','tempo'].indexOf(k));
+await card('prazo').locator('button:has-text("Aprovar e colocar no ar")').click();await p.waitForTimeout(800);
+let sv=(await call('/tools')).j.tools.prazo;ok('"Aprovar e colocar no ar" liga a ferramenta com a data de hoje, sem digitar nada',sv.on===true&&sv.reviewDate===today);
+ok('a página pública aparece com o conteúdo do sistema',(await (await br.newContext({ignoreHTTPSErrors:true})).request.get(BASE+'/ferramentas/prazo-beneficio-negado')).status()===200);
+await card('prazo').locator('button:has-text("Tirar do ar")').click();await p.waitForTimeout(800);ok('"Tirar do ar" desliga',(await call('/tools')).j.tools.prazo.on===false);
+await card('prazo').locator('button:has-text("Ajustar")').click();await p.waitForSelector('[data-p="prazo.milestones.0.label"]');
+ok('"Ajustar" abre uma tela própria com tudo visível (sem blocos escondidos) e botão de voltar',(await p.locator('#tl30 details').count())===0&&(await p.locator('#tl30 button:has-text("Ferramentas")').count())===1&&(await p.locator('#tl30 .v29sec').count())>=2);
+await p.fill('[data-p="prazo.milestones.0.label"]','Marco alterado no teste');await p.click('#tl30save');await p.waitForFunction(()=>/Salvo/.test(document.querySelector('#tl30out').textContent));
+ok('alteração manual é salva',(await call('/tools')).j.tools.prazo.milestones[0].label==='Marco alterado no teste');
+await p.click('button:has-text("Voltar às regras do sistema")');await p.waitForTimeout(300);ok('"Voltar às regras do sistema" restaura o texto original na tela',(await p.inputValue('[data-p="prazo.milestones.0.label"]'))===D.prazo.milestones[0].label);
+// atualização do pacote: uma ferramenta salva com versão antiga
+g=(await call('/tools')).j;const old=JSON.parse(JSON.stringify(g.tools));old.bpc.packVersion=0;old.bpc.title='BPC com regra antiga (teste)';await save(old,g.revision);
+await p.evaluate(()=>document.querySelector('[data-nav=tools30]').click());await p.waitForSelector('#tl30 .n29card');
+ok('versão antiga do pacote mostra "Atualização disponível" e as novidades',/Atualização disponível/.test(await card('bpc').textContent())&&/Novidades da versão/.test(await card('bpc').textContent()));
+await card('bpc').locator('button:has-text("Atualizar sem ligar")').click();await p.waitForTimeout(800);
+sv=(await call('/tools')).j;ok('atualizar traz o conteúdo novo do sistema, na versão atual e fora do ar',sv.tools.bpc.packVersion===sv.pack.version&&sv.tools.bpc.title===D.bpc.title&&sv.tools.bpc.on===false&&Object.keys(sv.updates).length===0);
 // limpeza: tudo desligado e vazio
 g=(await call('/tools')).j;await save(D,g.revision);g=(await call('/tools')).j;
-ok('limpeza: tudo desligado e vazio',['prazo','acidente','bpc'].every(k=>g.tools[k].on===false&&g.tools[k].title===''));
+ok('limpeza: tudo desligado',['prazo','acidente','bpc','tempo'].every(k=>g.tools[k].on===false));
 const off2=await (await br.newContext({ignoreHTTPSErrors:true})).request.get(BASE+'/ferramentas');ok('sem ferramentas no ar, /ferramentas responde 404',off2.status()===404);
 ok('sem erros de JavaScript no painel',errs.length===0);
 console.log(R.join('\n'));console.log(R.filter(x=>x.startsWith('FALHOU')).length+' falha(s) de '+R.length);

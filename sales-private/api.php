@@ -291,7 +291,7 @@ if($op==='/office'){
  if($op==='/tools'){
   check($owner,'Acesso restrito.',403);
   $row=has294()?one("SELECT revision FROM sa_config WHERE k='tools'"):null;
-  respond(['ready'=>has294(),'tools'=>tools30Cfg(),'revision'=>$row?(int)$row['revision']:0,'slugs'=>TOOLS30]);
+  respond(['ready'=>has294(),'tools'=>tools30Cfg(),'defaults'=>tools30Defaults(),'updates'=>tools30Updates(tools30Cfg()),'pack'=>['version'=>TOOLS30_PACK_VERSION,'date'=>TOOLS30_PACK_DATE,'changes'=>TOOLS30_PACK_CHANGES[TOOLS30_PACK_VERSION]??[]],'revision'=>$row?(int)$row['revision']:0,'slugs'=>TOOLS30]);
  }
  if($op==='/channels'){check($owner,'Acesso restrito.',403);respond(channels29View(null));}
   if($op==='/verifier'){

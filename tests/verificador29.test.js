@@ -32,9 +32,8 @@ await p.selectOption('[data-p="states.official.shield"]','shield-question');awai
 ok('trocar o ícone do escudo atualiza o preview do ícone',(await p.locator('select[data-p="states.official.shield"]').evaluate(e=>e.closest('span').querySelector('svg path').getAttribute('d')))===await p.evaluate(()=>Verify29.ICONS['shield-question']));
 await p.selectOption('[data-p="states.official.shield"]','shield-check');
 // passos: adicionar, mover, remover
-const nSteps=()=>p.locator('details:has([data-p="states.lookalike.title"]) .v29step').count();
+const nSteps=()=>p.locator('.v29sec:has([data-p="states.lookalike.title"]) .v29step').count();
 ok('lookalike começa com 3 passos',await nSteps()===3);
-await p.evaluate(()=>document.querySelectorAll('details')[1].open=true);
 await p.click('[data-stp="add:lookalike:0"]');ok('adicionar passo (4)',await nSteps()===4);
 await p.fill('[data-p="states.lookalike.steps.3.text"]','Avise um familiar');
 await p.click('[data-stp="up:lookalike:3"]');ok('subir passo muda a ordem',await p.inputValue('[data-p="states.lookalike.steps.2.text"]')==='Avise um familiar');
@@ -42,13 +41,11 @@ await p.click('[data-stp="rm:lookalike:2"]');ok('remover passo (3)',await nSteps
 await p.click('[data-stp="add:lookalike:0"]');await p.click('[data-stp="add:lookalike:0"]');ok('limite de 5 passos some o botão Adicionar',await p.locator('[data-stp="add:lookalike:0"]').count()===0);
 await p.click('[data-stp="rm:lookalike:4"]');await p.click('[data-stp="rm:lookalike:3"]');
 // botão com link
-await p.evaluate(()=>document.querySelectorAll('details')[1].open=true);
 await p.selectOption('[data-p="states.lookalike.secondary.action"]','link');await p.waitForSelector('[data-p="states.lookalike.secondary.value"]');
 await p.fill('[data-p="states.lookalike.secondary.value"]','javascript:alert(1)');
 let out=await p.evaluate(()=>0);await p.click('#v29save');await p.waitForFunction(()=>/Informe uma página/.test(document.querySelector('#v29out').textContent));ok('link inválido (javascript:) é recusado com mensagem clara',true);
 await p.fill('[data-p="states.lookalike.secondary.value"]','/contato');
 // campo inválido
-await p.evaluate(()=>document.querySelectorAll('details').forEach(d=>d.open=true));
 await p.fill('[data-p="states.unknown.body"]','Texto com {segredo}');await p.click('#v29save');await p.waitForFunction(()=>/Use apenas os campos/.test(document.querySelector('#v29out').textContent));ok('campo {segredo} desconhecido é recusado',true);
 await p.fill('[data-p="states.unknown.body"]','Pare a conversa. Não reconhecemos este número como canal do escritório.');
 // salvar e conferir no site
