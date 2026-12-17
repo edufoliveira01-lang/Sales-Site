@@ -444,30 +444,45 @@ function toolSources30($t){
  $src='';foreach(preg_split('/\R/u',trim($t['sources']??''),-1,PREG_SPLIT_NO_EMPTY) as $ln){$pp=explode('|',$ln,2);if(count($pp)===2&&preg_match('~^https://~',trim($pp[1])))$src.='<li><a target="_blank" rel="noopener noreferrer" href="'.esc(trim($pp[1])).'">'.esc(trim($pp[0])).'</a></li>';}
  return $src?'<div class="sources26"><h3>Fontes oficiais</h3><ul>'.$src.'</ul></div>':'';
 }
+// Inline artwork shared by the home page, directory and area pages.
+function toolIcon31($kind){
+ $path=match($kind){
+  'tempo'=>'M6 2h12a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2ZM8 6h8v3H8zM8 13h.3m3.5 0h.3m3.6 0h.3M8 17h.3m3.5 0h.3m3.6 0h.3',
+  'prazo'=>'M7 2v4m10-4v4M3 9h18m-12 12H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v4m1 7a5 5 0 1 1-10 0 5 5 0 1 1 10 0Zm-5-2.5V17l2 1',
+  'acidente'=>'M12 2 3.5 5v6q0 7 8.5 11 8.5-4 8.5-11V5ZM8 12l3 3 5-6',
+  default=>'M2 11 12 2l10 9M5 9v12h14V9M9 21v-7h6v7'
+ };
+ return '<svg class="icon31" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round"><path d="'.$path.'"/></svg>';
+}
+function toolLink31($slug,$k,$t,$home){
+ $summary=short21(preg_split('/\n/',$t['intro'])[0]??'',160);
+ return '<a class="toolLink31 '.($home?'toolChip30':'story').'" href="/ferramentas/'.esc($slug).'"><span class="symbol31">'.toolIcon31($k).'</span><div><h3>'.esc($t['title']).'</h3><p>'.esc($summary).'</p><span class="open31">Abrir ferramenta <span aria-hidden="true">→</span></span></div></a>';
+}
 function toolsIndex30(){
- $items='';foreach(toolsFlat30() as $slug=>[$k,$t])$items.='<a class="story" href="/ferramentas/'.esc($slug).'"><div><h3>'.esc($t['title']).'</h3><p>'.esc(short21(preg_split('/\n/',$t['intro'])[0]??'',160)).'</p><u>Abrir a ferramenta →</u></div></a>';
- return '<main id="conteudo"><div class="journal"><div class="wrap"><div class="tag">Sales &amp; Associados</div><h1>Ferramentas <em>gratuitas</em></h1><p>Cálculos feitos no seu aparelho: nada do que você digita é enviado ao escritório.</p></div></div><div class="wrap listing"><div class="cards">'.$items.'</div></div></main>';
+ $items='';foreach(toolsFlat30() as $slug=>[$k,$t])$items.=toolLink31($slug,$k,$t,false);
+ return '<main id="conteudo" class="directory31"><div class="journal"><div class="wrap"><div class="tag">Sales &amp; Associados</div><h1>Ferramentas <em>gratuitas</em></h1><p>Escolha uma ferramenta para começar. Os cálculos são feitos no seu aparelho.</p></div></div><div class="wrap directoryGrid31">'.$items.'</div></main>';
 }
 function toolPage30($slug,$k,$t,$c){
  $cfg=$t;unset($cfg['on']);
  $json=encode(['kind'=>$k,'cfg'=>$cfg,'whats'=>$c['whats']]);
  $chips='';foreach(toolsFlat30() as $s2=>[$k2,$t2])if($s2!==$slug)$chips.='<a href="/ferramentas/'.esc($s2).'">'.esc($t2['title']).'</a>';
  $rd=!empty($t['reviewDate'])?'<p class="reviewed26">Regra revisada pelo escritório em '.esc(date('d/m/Y',strtotime($t['reviewDate']))).'.</p>':'';
+ $related=$chips?'<div role="navigation" class="tool30more" aria-label="Outras ferramentas"><h2>Outras ferramentas</h2><div>'.$chips.'</div></div>':'';
  $lead='';foreach(preg_split('/\n+/',trim($t['intro'])) as $p)if($p!=='')$lead.='<p>'.esc($p).'</p>';
- return '<main id="conteudo" class="servicePage toolPage30"><div class="journal"><div class="wrap"><a class="tag" href="/ferramentas">← Ferramentas</a><h1>'.esc($t['title']).'</h1><div class="lead30">'.$lead.'</div></div></div><div class="wrap tool30wrap"><div id="t30root" class="t30"><noscript>Esta ferramenta precisa de JavaScript para calcular no seu aparelho.</noscript></div><div class="tool30foot"><div class="note26"><strong>Importante</strong><p>'.nl2br(esc($t['disclaimer'])).'</p></div>'.$rd.toolSources30($t).'</div><div class="tool30more" role="navigation" aria-label="Outras ferramentas"><b>Outras ferramentas</b>'.$chips.'<a href="/#areas">Áreas de atuação</a></div></div><script type="application/json" id="t30cfg">'.$json.'</script><script src="/tools30.js?v='.filemtime(BASE.'tools30.js').'"></script><script>(function(){var d=JSON.parse(document.getElementById("t30cfg").textContent);Tools30.mount({kind:d.kind,cfg:d.cfg,whats:d.whats,root:document.getElementById("t30root")})})();</script></main>';
+ return '<main id="conteudo" class="servicePage toolPage30"><div class="journal"><div class="wrap"><a class="tag" href="/ferramentas">← Ferramentas</a><h1>'.esc($t['title']).'</h1><div class="lead30">'.$lead.'</div></div></div><div class="wrap tool30wrap"><div id="t30root" class="t30"><noscript>Esta ferramenta precisa de JavaScript para calcular no seu aparelho.</noscript></div><aside class="tool30foot"><div class="note26"><strong>Importante</strong><p>'.nl2br(esc($t['disclaimer'])).'</p></div>'.$rd.toolSources30($t).'<a class="areas31" href="/#areas">Áreas de atuação <span aria-hidden="true">→</span></a></aside>'.$related.'</div><script type="application/json" id="t30cfg">'.$json.'</script><script src="/tools30.js?v='.filemtime(BASE.'tools30.js').'"></script><script>(function(){var d=JSON.parse(document.getElementById("t30cfg").textContent);Tools30.mount({kind:d.kind,cfg:d.cfg,whats:d.whats,root:document.getElementById("t30root")})})();</script></main>';
 }
 
 function toolsHome30(){
  $f=toolsFlat30();if(!$f)return '';$chips='';
- foreach($f as $slug=>[$k,$t])$chips.='<a class="toolChip30" href="/ferramentas/'.esc($slug).'">'.esc($t['title']).'<span aria-hidden="true">→</span></a>';
+ foreach($f as $slug=>[$k,$t])$chips.=toolLink31($slug,$k,$t,true);
  $title=setting29('tools_home_title','')!==''?setting29('tools_home_title',''):'Ferramentas gratuitas';
  $text=setting29('tools_home_text','')!==''?setting29('tools_home_text',''):'Cálculos no seu aparelho: nada do que você digita é enviado.';
- return '<section id="ferramentas" class="toolsStrip30"><div class="wrap"><div class="toolsStrip30in"><div class="toolsStrip30txt"><h2>'.esc($title).'</h2><p>'.esc($text).'</p></div><div class="toolsStrip30chips">'.$chips.'</div></div></div></section>';
+ return '<section id="ferramentas" class="toolsStrip30"><div class="wrap"><div class="toolsStrip30in"><div class="toolsStrip30txt"><div class="tag">Serviços digitais</div><h2>'.esc($title).'</h2><p>'.esc($text).'</p>'.(count($f)>1?'<a class="all31" href="/ferramentas">Ver todas as ferramentas <span aria-hidden="true">→</span></a>':'').'</div><div class="toolsStrip30chips">'.$chips.'</div></div></div></section>';
 }
 function toolForArea30($slug){
  $map=['aposentadorias'=>'tempo','auxilio-acidente'=>'acidente','bpc-loas'=>'bpc','beneficio-negado-ou-suspenso'=>'prazo'];
  $k=$map[$slug]??null;if(!$k)return '';
- foreach(toolsFlat30() as $s=>[$kk,$t])if($kk===$k)return '<aside class="toolCard30"><div class="tag">Ferramenta gratuita</div><h2>'.esc($t['title']).'</h2><p>'.esc(short21(preg_split('/\n/',$t['intro'])[0]??'',170)).'</p><a class="btn" href="/ferramentas/'.esc($s).'">Abrir a ferramenta</a></aside>';
+ foreach(toolsFlat30() as $s=>[$kk,$t])if($kk===$k)return '<aside class="toolCard30"><span class="symbol31">'.toolIcon31($k).'</span><div class="tag">Ferramenta gratuita</div><h2>'.esc($t['title']).'</h2><p>'.esc(short21(preg_split('/\n/',$t['intro'])[0]??'',170)).'</p><a class="btn" href="/ferramentas/'.esc($s).'">Abrir a ferramenta</a></aside>';
  return '';
 }
 function toolsLinks30(){
