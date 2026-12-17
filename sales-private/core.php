@@ -130,8 +130,12 @@ function health28(){
   $age=$st?(time()-strtotime($st))/3600:null;
   $add($action==='Backup do banco verificado'?'dbbackup':'backup',$label,$st?($age<=36?'ok':'warn'):'warn',$st?'Última execução verificada '.ago28($st).' ('.br28($st).').'.($age>36?' Confira o cron.':''):($dirOk?'Pasta e chave configuradas, mas nenhuma execução registrada.':'Sem execução registrada. Configure backup_dir e backup_key_file e agende o cron.'));
  }
- $days=(int)($cfg['retention_days']??0);
- $add('retention','Retenção de pedidos',$days>0?'ok':'warn',$days>0?$days.' dias após a conclusão; exclusão '.(($cfg['purge_enabled']??false)===true?'habilitada pela rotina agendada.':'desativada.'):'Prazo ainda não definido pelo escritório (nada é excluído).');
+ $rt=one("SELECT stamp,target FROM sa_activity WHERE action='Restauração testada' ORDER BY id DESC LIMIT 1");
+ $rage=$rt?(time()-strtotime($rt['stamp']))/86400:null;
+ $add('restore','Teste de restauração',$rt?($rage<=35&&strpos((string)$rt['target'],'contagens iguais')!==false?'ok':'warn'):'warn',$rt?'Último teste '.ago28($rt['stamp']).' ('.br28($rt['stamp']).'): '.$rt['target'].($rage>35?' Repita ao menos uma vez por mês.':''):(!empty($cfg['restore_test_db'])?'Banco de teste configurado, mas nenhum teste registrado. Rode dbtest.':'Nenhum teste registrado. Crie um banco vazio, informe restore_test_db em config.php e rode dbtest.'));
+ $days=retention29();
+ $due=$days>0?(int)one("SELECT COUNT(*) AS n FROM sa_inbox WHERE status='Concluído' AND closed_at IS NOT NULL AND closed_at<=?",time()-86400*$days)['n']:0;
+ $add('retention','Retenção de pedidos',$days>0?'ok':'warn',$days>0?$days.' dias após a conclusão; '.$due.' pedido(s) concluído(s) já passou(aram) do prazo; exclusão '.(($cfg['purge_enabled']??false)===true?'habilitada pela rotina agendada (cleanup).':'desativada (purge_enabled em config.php).'):'Prazo ainda não definido pelo escritório (nada é excluído).');
  $add('secrets','Chaves do servidor',(strlen((string)($cfg['secret_key']??''))>=32)?'ok':'warn',(strlen((string)($cfg['secret_key']??''))>=32?'secret_key presente. Mantenha uma cópia fora da hospedagem.':'secret_key ausente: os autenticadores ficam sem cifra no banco.'));
  $flag=BASE.'MANUTENCAO';
  $add('maint','Atualização em andamento',is_file($flag)&&filemtime($flag)>time()-600?'warn':'ok',is_file($flag)&&filemtime($flag)>time()-600?'Há uma atualização em curso; o site mostra aviso de manutenção.':'Nenhuma.');
@@ -567,6 +571,11 @@ function tools30Clean($in){
   $out[$k]=$o;
  }
  return $out;
+}
+function retention29(){
+ global $cfg;
+ $s=setting29('retention_days','');
+ return $s!==''?max(0,(int)$s):max(0,(int)($cfg['retention_days']??0));
 }
 function stamp(){return gmdate('Y-m-d\TH:i:s\Z');}
 function uid(){return bin2hex(random_bytes(16));}

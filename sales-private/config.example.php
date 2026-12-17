@@ -26,5 +26,6 @@ return [
  'public_dir'=>'',
  'backup_dir'=>'',
  'backup_key_file'=>'',
- 'keep_backups'=>14
+ 'keep_backups'=>14,
+ 'restore_test_db'=>''
 ];

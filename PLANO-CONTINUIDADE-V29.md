@@ -117,13 +117,15 @@ Autoria, OAB, revisor, fonte e data de revisão dos artigos; e-mail de contato a
 - [x] "Como chegar" em Dados do escritório, exibido em Contato e O escritório.
 - [x] Canal de privacidade usa o e-mail de Dados do escritório quando `privacy_email` não está no config.php; texto "site oficial" trocado por "este site".
 
-### V30.2 · Operação e privacidade (travam a publicação)
+### V30.2 · Operação e privacidade *(código, testes e roteiro entregues; execução na HostGator pendente)*
 
-- [ ] Backup automático: agendar `dbbackup` no cron com destino, chave e retenção; cópia externa cifrada; **restauração testada** em banco de teste; registrar no painel a data do último backup e o teste (itens 47, 52). A rotina e os comandos já existem; falta o agendamento, o roteiro e a prova.
-- [ ] Retenção: aprovar o prazo, simular o efeito, agendar `cleanup` e mostrar o resultado em Saúde (item 46).
-- [ ] Segundo administrador e códigos de reserva guardados fora do celular; perfil Advogado e Atendimento testados com contas de teste (itens 40 a 42).
-- [ ] Recuperação de acesso assistida (item 38) e alerta de nova solicitação com envio controlado (item 34), em rodada autorizada.
-- [ ] Termos de uso simples e identificação completa no rodapé (depende de dados do escritório).
+- [x] Backup automático: rotina `dbbackup` (cifrada, verificada, com rodízio) e `backup` já existiam; agora há o **roteiro de cron e de chave** em `OPERACAO-BACKUP.md` e a linha de Saúde mostra a última execução e alerta depois de 36 horas.
+- [x] **Teste de restauração** novo (`maintenance.php dbtest`): restaura o backup mais recente em banco vazio reservado (`restore_test_db`), confere as contagens, esvazia o banco de teste, registra em Atividades e aparece em Saúde (alerta depois de 35 dias). Recusa banco igual ao do site, banco com tabelas de outro sistema, chave errada, arquivo truncado ou adulterado.
+- [x] Retenção: o titular define o prazo em Atendimento (30 a 3650 dias); Privacidade e Saúde mostram o prazo e quantos pedidos já passaram dele; a exclusão continua exigindo `purge_enabled` e o cron.
+- [x] Segundo administrador e códigos de reserva: fluxo de recuperação (perdi a senha; perdi o autenticador) testado de ponta a ponta com conta fictícia, inclusive a invalidação dos códigos usados e dos demais após a recuperação.
+- [ ] **Na HostGator:** criar pastas, chave e banco de teste; configurar o `config.php`; agendar os quatro crons; rodar `dbbackup` e `dbtest`; baixar uma cópia e abri-la em outro ambiente; convidar o segundo administrador e gerar os códigos; decidir o prazo de retenção e só então ligar `purge_enabled`.
+- [ ] Recuperação assistida e alerta de nova solicitação com **e-mail real** (item 34): depende de `notify` e `mail_from` configurados e de um envio controlado autorizado.
+- [ ] Termos de uso e identificação completa no rodapé: dependem de razão social, inscrição e redação aprovadas.
 
 ### V30.3 · Calculadora de tempo de contribuição com leitura local de CNIS
 
@@ -178,7 +180,7 @@ Ordem de execução. Os blocos A a F do plano original ficam mapeados na seção
 | **V29.9** | Conteúdo das 6 áreas: campo de conteúdo completo com fontes oficiais e trava de revisão do advogado *(estrutura entregue em código e testada localmente)*; o texto jurídico depende do advogado (roteiro em ROTEIRO-CONTEUDO-AREAS.md) | Revisão jurídica do advogado responsável |
 | **V30.0** | Ferramentas prioridade 1: prazo do benefício negado, teste de auxílio-acidente, renda per capita do BPC *(mecanismo entregue em código e testado localmente; nenhuma regra jurídica embutida, ferramentas desligadas até o advogado preencher e revisar)* | V29.9 e decisão jurídica sobre os textos |
 | **V30.1** | Correções de comportamento do painel e do site apontadas no relatório de 17/12/2026 *(entregue em código e testado localmente)* | V30.0 |
-| **V30.2** | Operação e privacidade: backup automático com restauração testada, retenção, canal de privacidade, segundo administrador | Decisões e dados do escritório |
+| **V30.2** | Operação e privacidade: backup automático com restauração testada, retenção, canal de privacidade, segundo administrador *(código, testes e roteiro entregues; execução na HostGator pendente)* | Decisões e dados do escritório |
 | **V30.3** | Calculadora de tempo de contribuição com leitura local de CNIS (protótipo do escritório) | Regras revisadas pelo advogado; PDF real de CNIS para validar a leitura |
 | **V30.4** | Home e áreas com ferramentas, "para quem é", etapa depois do WhatsApp e Segurança ampliada | V30.0 e V30.3; textos aprovados |
 | **V30.5** | Notícias semanais úteis ligadas às áreas e ferramentas (antes numerada V30.1) | V29.9 |
