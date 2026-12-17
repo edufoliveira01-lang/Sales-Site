@@ -130,7 +130,7 @@ function heading21($b){
 function landing21($tpl,$c,$menu,$posts,$pages,$active,$extra){
  preg_match_all('/<!--block:(\w+)-->([\s\S]*?)(?=<!--block:)/',$tpl,$matches);
  $templates=array_combine($matches[1],$matches[2]);$sections='';$blocks=json_decode($c['layout'],true);
- $parts=['carousel'=>slides21($c,$posts),'pageLinks'=>'','officialList'=>officialList29($c),'teamList'=>teamList29(),'officeEmail'=>officeEmail29()];
+ $parts=['carousel'=>slides21($c,$posts),'pageLinks'=>'','officialList'=>officialList29($c),'toolsLinks'=>toolsLinks30(),'teamList'=>teamList29(),'officeEmail'=>officeEmail29()];
  $links='';foreach($pages as $p)if($p['footer']==='yes')$links.='<a href="/paginas/'.esc($p['slug']).'">'.esc($p['title']).'</a>';
  if($links)$parts['pageLinks']='<div class="pageLinks"><h3>'.esc($menu['footTitle']).'</h3>'.$links.'</div>';
  foreach($blocks as $b){
@@ -225,6 +225,7 @@ function search21($areas,$posts,$pages,$blocks){
  $merged=[];foreach($entries as $e){$k=$e[0].'|'.mb_strtolower(trim((string)$e[1])).'|'.$e[3];if(isset($merged[$k])){if(!str_contains($merged[$k][2],(string)$e[2]))$merged[$k][2].=' '.$e[2];}else $merged[$k]=$e;}
  $entries=array_values($merged);
  foreach($blocks as $b)if($b['id']==='escritorio'&&$b['on']&&array_filter($b['items']??[],fn($x)=>$x['on'])){$entries[]=['Página','O escritório',$b['items'][0]['body']??'','/escritorio',''];break;}
+ foreach(toolsFlat30() as $sl=>[$k,$t])$entries[]=['Ferramenta',$t['title'],preg_split('/\n/',$t['intro'])[0]??'','/ferramentas/'.$sl,''];
  foreach($pages as $p)$entries[]=['Página',$p['title'],$p['summary'],'/paginas/'.$p['slug'],$p['body']];
  foreach($posts as $p)$entries[]=['Matéria · '.$p['category'],$p['title'],$p['summary'],'/noticias/'.$p['slug'],$p['body']];
  $r='<main id="conteudo" class="searchArea"><div class="journal"><div class="wrap"><div class="tag">Busca no site</div><h1>O que você procura?</h1><input type="search" aria-label="Buscar" id="siteQuery" maxlength="100" placeholder="Digite um assunto ou uma dúvida"><div class="suggest">';
@@ -314,6 +315,7 @@ function renderSite($s,$path,$preview=null){
  $c=channels29Apply($s['home'],$path);$posts=publicItems($s,'post-');$pages=publicItems($s,'page-');$areas=areas21($c);
  $routes=['/'=>'home','/noticias'=>'blog'];
  if(escritorioBlock21($c))$routes['/escritorio']='office';
+ if(toolsFlat30()){$routes['/ferramentas']='tools';foreach(toolsFlat30() as $sl=>$_)$routes['/ferramentas/'.$sl]='tool';}
  foreach($areas as $k=>$p)$routes['/atuacao/'.$k]='area';
  foreach($pages as $k=>$p)$routes['/paginas/'.$k]='page';
  foreach($posts as $k=>$p)$routes['/noticias/'.$k]='post';
@@ -368,6 +370,10 @@ function renderSite($s,$path,$preview=null){
  $type='Blog';$title='Notícias e orientações | Sales & Associados';$desc='Leituras sobre o INSS, documentos e segurança no atendimento.';
  $filters='<button aria-pressed="true">Todos</button>';foreach(array_unique(array_column($posts,'category')) as $category)$filters.='<button aria-pressed="false">'.esc($category).'</button>';
  $body='<main id="conteudo"><div class="journal"><div class="wrap"><div class="tag">Sales &amp; Associados</div><h1>Notícias e <em>orientações</em></h1><p>'.$desc.'</p></div></div><div class="wrap listing"><div class="tools"><div class="filters">'.$filters.'</div><label class="find"><input aria-label="Buscar no blog" type="search" placeholder="Buscar no blog"></label></div><p id="empty">Nenhuma publicação encontrada.</p><div class="cards magazine">'.cards21($posts).'</div></div></main>'.script21('filterNews');
+ }elseif($kind==='tools'){
+ $title='Ferramentas gratuitas | Sales & Associados';$desc='Cálculos feitos no seu aparelho para entender prazos e critérios de benefícios previdenciários.';$body=toolsIndex30();
+ }elseif($kind==='tool'){
+ [$tk,$tt]=toolsFlat30()[basename($path)];$title=$tt['title'].' | Sales & Associados';$desc=short21(preg_split('/\n/',$tt['intro'])[0]??'',180)?:$tt['title'];$body=toolPage30(basename($path),$tk,$tt,$c);
  }elseif($kind==='office'){
  $ob=escritorioBlock21($c);$title='O escritório | Sales & Associados';$desc=short21(trim(strip_tags($ob['items'][0]['body']??'')),180)?:'Atendimento previdenciário em Praia Grande e on-line.';$type='LegalService';$schema=$office;$body=officePage21($c,$ob,$areas);
  }elseif($kind==='area'){
@@ -429,8 +435,28 @@ function officePage21($c,$b,$areas){
  $links='';foreach($areas as $a)$links.='<a href="/atuacao/'.esc($a['slug']).'">'.esc($a['title']).' →</a>';
  return '<main id="conteudo" class="servicePage"><div class="journal"><div class="wrap"><div class="tag">'.esc($b['tag']).'</div><h1>O <em>escritório</em></h1><p>'.esc($b['heading'].' '.$b['accent']).'</p></div></div><div class="wrap serviceBody"><div>'.$text.$team.'<section>'.$where.'</section>'.($links?'<section><h2>Áreas de atuação</h2><div class="areaLinks29">'.$links.'</div></section>':'').'<p><a class="btn" target="_blank" rel="noopener" href="https://wa.me/55'.esc($c['whats']).'?text='.rawurlencode('Olá! Gostaria de orientação previdenciária.').'">Falar pelo WhatsApp</a></p></div></div></main>';
 }
+
+function toolsFlat30(){$o=[];foreach(tools30Public() as $k=>$t)$o[TOOLS30[$k]]=[$k,$t];return $o;}
+function toolSources30($t){
+ $src='';foreach(preg_split('/\R/u',trim($t['sources']??''),-1,PREG_SPLIT_NO_EMPTY) as $ln){$pp=explode('|',$ln,2);if(count($pp)===2&&preg_match('~^https://~',trim($pp[1])))$src.='<li><a target="_blank" rel="noopener noreferrer" href="'.esc(trim($pp[1])).'">'.esc(trim($pp[0])).'</a></li>';}
+ return $src?'<div class="sources26"><h3>Fontes oficiais</h3><ul>'.$src.'</ul></div>':'';
+}
+function toolsIndex30(){
+ $items='';foreach(toolsFlat30() as $slug=>[$k,$t])$items.='<a class="story" href="/ferramentas/'.esc($slug).'"><div><h3>'.esc($t['title']).'</h3><p>'.esc(short21(preg_split('/\n/',$t['intro'])[0]??'',160)).'</p><u>Abrir a ferramenta →</u></div></a>';
+ return '<main id="conteudo"><div class="journal"><div class="wrap"><div class="tag">Sales &amp; Associados</div><h1>Ferramentas <em>gratuitas</em></h1><p>Cálculos feitos no seu aparelho: nada do que você digita é enviado ao escritório.</p></div></div><div class="wrap listing"><div class="cards">'.$items.'</div></div></main>';
+}
+function toolPage30($slug,$k,$t,$c){
+ $cfg=$t;unset($cfg['on']);
+ $json=encode(['kind'=>$k,'cfg'=>$cfg,'whats'=>$c['whats']]);
+ $rd=!empty($t['reviewDate'])?'<p class="reviewed26">Regra revisada pelo escritório em '.esc(date('d/m/Y',strtotime($t['reviewDate']))).'.</p>':'';
+ return '<main id="conteudo" class="servicePage"><div class="journal"><div class="wrap"><a class="tag" href="/ferramentas">← Ferramentas</a><h1>'.esc($t['title']).'</h1></div></div><div class="wrap serviceBody"><div><div id="t30root" class="t30"><noscript>Esta ferramenta precisa de JavaScript para calcular no seu aparelho.</noscript></div><div class="note26"><strong>Importante</strong><p>'.nl2br(esc($t['disclaimer'])).'</p></div>'.$rd.toolSources30($t).'</div></div><script type="application/json" id="t30cfg">'.$json.'</script><script src="/tools30.js?v='.filemtime(BASE.'tools30.js').'"></script><script>(function(){var d=JSON.parse(document.getElementById("t30cfg").textContent);Tools30.mount({kind:d.kind,cfg:d.cfg,whats:d.whats,root:document.getElementById("t30root")})})();</script></main>';
+}
+function toolsLinks30(){
+ $l='';foreach(toolsFlat30() as $slug=>[$k,$t])$l.='<a href="/ferramentas/'.esc($slug).'">'.esc($t['title']).'</a> ';
+ return $l?'<p class="tools30links"><b>Ferramentas gratuitas:</b> '.trim($l).'</p>':'';
+}
 function routes29($s){
- $c=$s['home'];$out=[['path'=>'/','label'=>'Página inicial'],['path'=>'/noticias','label'=>'Blog (lista de matérias)']];if(escritorioBlock21($c))$out[]=['path'=>'/escritorio','label'=>'O escritório'];
+ $c=$s['home'];$out=[['path'=>'/','label'=>'Página inicial'],['path'=>'/noticias','label'=>'Blog (lista de matérias)']];if(escritorioBlock21($c))$out[]=['path'=>'/escritorio','label'=>'O escritório'];if(toolsFlat30()){$out[]=['path'=>'/ferramentas','label'=>'Ferramentas'];foreach(toolsFlat30() as $sl=>[$k,$t])$out[]=['path'=>'/ferramentas/'.$sl,'label'=>'Ferramenta: '.$t['title']];}
  foreach(areas21($c) as $k=>$a)$out[]=['path'=>'/atuacao/'.$k,'label'=>'Área: '.($a['title']??$k)];
  foreach(publicItems($s,'page-') as $k=>$p)$out[]=['path'=>'/paginas/'.$k,'label'=>'Página: '.($p['title']??$k)];
  foreach(publicItems($s,'post-') as $k=>$p)$out[]=['path'=>'/noticias/'.$k,'label'=>'Matéria: '.($p['title']??$k)];

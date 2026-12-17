@@ -18,6 +18,7 @@ check(in_array($method,['GET','POST','HEAD'],true),'Método inválido.',405);
 $post=$method==='POST';
 if($post)check(($_SERVER['HTTP_ORIGIN']??'')===$origin,'Origem inválida.',403);
 if(!$live)gate29Handle($path,$post);
+if($path==='/tools30.js'){header('Content-Type: application/javascript; charset=utf-8');header('Cache-Control: private, max-age=86400');readfile(BASE.'tools30.js');exit;}
 if($path==='/verify29.js'||$path==='/verify29.css'){header('Content-Type: '.($path==='/verify29.js'?'application/javascript':'text/css').'; charset=utf-8');header('Cache-Control: private, max-age=86400');readfile(BASE.substr($path,1));exit;}
 if($path==='/site.css'){header('Content-Type: text/css');header('Cache-Control: private, max-age=86400');readfile(BASE.'site.css');exit;}
 if(str_starts_with($path,'/api/test'))respond(['error'=>'Indisponível'],404);
