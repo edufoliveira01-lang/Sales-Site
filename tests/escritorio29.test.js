@@ -29,6 +29,22 @@ html=await home();
 ok('com OAB, a pessoa aparece com a inscrição em maiúsculas',html.includes('Bianca Alves Ferreira')&&html.includes('OAB/SP 123456')&&html.includes('Advogada'));
 ok('quem não tem OAB continua fora do site',!html.includes('Antônio Messias'));
 ok('e-mail (em minúsculas) aparece em Contato e em Canais oficiais com mailto',(html.match(/mailto:contato@exemplo-teste\.com\.br/g)||[]).length>=2);
+// página O escritório
+const es=await pub.goto(BASE+'/escritorio');const eh=await pub.content();
+ok('/escritorio abre (200) com título e identificação do local',es.status()===200&&/<h1>O <em>escritório<\/em><\/h1>/.test(eh)&&/Atendimento presencial em Praia Grande e também on-line/.test(eh));
+ok('mostra endereço, horário, telefone, WhatsApp e mapa',/Boqueirão, Praia Grande/.test(eh)&&/Horário/.test(eh)&&/tel:\+55\d{10}/.test(eh)&&/wa\.me\/55\d{11}/.test(eh)&&/google\.com\/maps/.test(eh));
+ok('mostra a advogada com OAB e o e-mail, e não mostra quem está sem OAB',eh.includes('Bianca Alves Ferreira')&&eh.includes('OAB/SP 123456')&&!eh.includes('Antônio Messias')&&/mailto:contato@exemplo-teste\.com\.br/.test(eh));
+ok('página tem canonical e dados estruturados',/rel="canonical" href="[^"]*\/escritorio"/.test(eh)&&/application\/ld\+json/.test(eh));
+const sm=await (await br.newContext({ignoreHTTPSErrors:true})).request.get(BASE+'/sitemap.xml');ok('sitemap inclui /escritorio',/\/escritorio</.test(await sm.text()));
+await pub.goto(BASE+'/');ok('seção do escritório na inicial leva à página',(await pub.locator('a[href="/escritorio"]').count())>=1);
+await pub.goto(BASE+'/buscar');ok('busca lista "O escritório"',/<h2>O escritório<\/h2>/.test(await pub.content()));
+const lk=(await call('/links29')).j;ok('/escritorio está entre as páginas conhecidas (relatório e redirecionamentos)',lk.routes.some(r=>r.path==='/escritorio'));
+// destaque fixo no lugar do carrossel
+let hm=(await call('')).j.state.home;const iv0=hm.interval;
+ok('salvar destaque fixo',(await call('/save',{item:'home',data:{...hm,interval:'fixed'}})).s===200);
+await pub.goto(BASE+'/');ok('destaque fixo: só 1 painel e sem controles de troca',(await pub.locator('.deck .pane').count())===1&&(await pub.locator('.footHero .controls').count())===0);
+hm=(await call('')).j.state.home;await call('/save',{item:'home',data:{...hm,interval:iv0}});
+await pub.goto(BASE+'/');ok('voltando ao carrossel, os painéis e controles retornam',(await pub.locator('.deck .pane').count())>=2||iv0==='fixed');
 // tela
 await p.evaluate(()=>document.querySelector('[data-nav=office29]').click());await p.waitForSelector('#of29 #of29save');
 ok('tela mostra a pessoa sem OAB como "Não aparece: falta a OAB"',/Não aparece: falta a OAB/.test(await p.textContent('#of29')));

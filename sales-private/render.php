@@ -108,8 +108,9 @@ function component21($b,$c){
  return '<div class="cb cb-'.esc($kind).' device-'.esc($b['device']).' motion-'.esc($b['motion']).'">'.preg_replace('/ id="part\d+"/','',$content).'</div>';
 }
 function slides21($c,$posts){
- $out=$dots='';$i=0;$keys=explode(',',$c['slides']);
+ $out=$dots='';$i=0;$keys=explode(',',$c['slides']);$fixed=($c['interval']??'')==='fixed';
  foreach($keys as $key){
+ if($fixed&&$i>=1)break;
  $intro=$key==='intro';$icon='';
  if($intro){[$title,$tag,$desc,$pic,$cta]=[$c['title'],$c['label'],$c['hero'],'justica','Falar pelo WhatsApp'];$url='https://wa.me/55'.$c['whats'].'?text='.rawurlencode('Olá! Gostaria de orientação previdenciária.');$icon='<svg class="ico"><use href="#whats"/></svg>';}
  elseif($key==='notice'){[$title,$tag,$desc,$pic,$cta]=[$c['noticeTitle'],'Comunicado do escritório',$c['noticeBody'],$c['noticeImage'],$c['noticeButton']];$url='#'.$c['noticeLink'];}
@@ -223,6 +224,7 @@ function search21($areas,$posts,$pages,$blocks){
  }
  $merged=[];foreach($entries as $e){$k=$e[0].'|'.mb_strtolower(trim((string)$e[1])).'|'.$e[3];if(isset($merged[$k])){if(!str_contains($merged[$k][2],(string)$e[2]))$merged[$k][2].=' '.$e[2];}else $merged[$k]=$e;}
  $entries=array_values($merged);
+ foreach($blocks as $b)if($b['id']==='escritorio'&&$b['on']&&array_filter($b['items']??[],fn($x)=>$x['on'])){$entries[]=['Página','O escritório',$b['items'][0]['body']??'','/escritorio',''];break;}
  foreach($pages as $p)$entries[]=['Página',$p['title'],$p['summary'],'/paginas/'.$p['slug'],$p['body']];
  foreach($posts as $p)$entries[]=['Matéria · '.$p['category'],$p['title'],$p['summary'],'/noticias/'.$p['slug'],$p['body']];
  $r='<main id="conteudo" class="searchArea"><div class="journal"><div class="wrap"><div class="tag">Busca no site</div><h1>O que você procura?</h1><input type="search" aria-label="Buscar" id="siteQuery" maxlength="100" placeholder="Digite um assunto ou uma dúvida"><div class="suggest">';
@@ -304,6 +306,7 @@ function renderSite($s,$path,$preview=null){
  global $origin,$live,$seed,$user,$method,$cfg;
  $c=channels29Apply($s['home'],$path);$posts=publicItems($s,'post-');$pages=publicItems($s,'page-');$areas=areas21($c);
  $routes=['/'=>'home','/noticias'=>'blog'];
+ if(escritorioBlock21($c))$routes['/escritorio']='office';
  foreach($areas as $k=>$p)$routes['/atuacao/'.$k]='area';
  foreach($pages as $k=>$p)$routes['/paginas/'.$k]='page';
  foreach($posts as $k=>$p)$routes['/noticias/'.$k]='post';
@@ -358,6 +361,8 @@ function renderSite($s,$path,$preview=null){
  $type='Blog';$title='Notícias e orientações | Sales & Associados';$desc='Leituras sobre o INSS, documentos e segurança no atendimento.';
  $filters='<button aria-pressed="true">Todos</button>';foreach(array_unique(array_column($posts,'category')) as $category)$filters.='<button aria-pressed="false">'.esc($category).'</button>';
  $body='<main id="conteudo"><div class="journal"><div class="wrap"><div class="tag">Sales &amp; Associados</div><h1>Notícias e <em>orientações</em></h1><p>'.$desc.'</p></div></div><div class="wrap listing"><div class="tools"><div class="filters">'.$filters.'</div><label class="find"><input aria-label="Buscar no blog" type="search" placeholder="Buscar no blog"></label></div><p id="empty">Nenhuma publicação encontrada.</p><div class="cards magazine">'.cards21($posts).'</div></div></main>'.script21('filterNews');
+ }elseif($kind==='office'){
+ $ob=escritorioBlock21($c);$title='O escritório | Sales & Associados';$desc=short21(trim(strip_tags($ob['items'][0]['body']??'')),180)?:'Atendimento previdenciário em Praia Grande e on-line.';$type='LegalService';$schema=$office;$body=officePage21($c,$ob,$areas);
  }elseif($kind==='area'){
  $a=$areas[$key];$title=$a['title'].' em Praia Grande | Sales & Associados';$desc=$a['body'];$type='Service';$schema=['provider'=>$office,'name'=>$a['title']];$body=service21($a,$areas,$posts,$c);
  }elseif($kind==='page'||$kind==='post'){
@@ -398,8 +403,27 @@ function renderSite($s,$path,$preview=null){
  sendHtml($head.'</head><body'.($landing?'':' class="innerPage"').'>'.$body.'</body></html>',$status,!$preview);
 }
 
+
+function escritorioBlock21($c){
+ foreach(json_decode($c['layout'],true) as $b)if($b['id']==='escritorio'&&$b['on']&&array_filter($b['items']??[],fn($x)=>$x['on']))return $b;
+ return null;
+}
+function officePage21($c,$b,$areas){
+ $fmt=fn($p)=>'('.substr($p,0,2).') '.substr($p,2,-4).'-'.substr($p,-4);
+ $text='';foreach($b['items'] as $t)if($t['on'])$text.=($t['title']?'<h3>'.esc($t['title']).'</h3>':'').rich21($t['body']);
+ $team=teamList29();
+ $em=office29Cfg()['email'];
+ $where='<h2>Onde e como atendemos</h2><p>Atendimento presencial em Praia Grande e também on-line.</p><ul class="office29">'
+  .'<li><b>Endereço</b> '.esc($c['address']).', Boqueirão, Praia Grande – SP · <a target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&amp;query='.rawurlencode($c['address'].' Boqueirão Praia Grande SP').'">Ver no mapa</a></li>'
+  .'<li><b>Horário</b> '.esc($c['hours']).'</li>'
+  .'<li><b>Telefone</b> <a href="tel:+55'.esc($c['fixed']).'">'.esc($fmt($c['fixed'])).'</a></li>'
+  .'<li><b>WhatsApp</b> <a target="_blank" rel="noopener" href="https://wa.me/55'.esc($c['whats']).'">'.esc($fmt($c['whats'])).'</a></li>'
+  .($em!==''?'<li><b>E-mail</b> <a href="mailto:'.esc($em).'">'.esc($em).'</a></li>':'').'</ul>';
+ $links='';foreach($areas as $a)$links.='<a href="/atuacao/'.esc($a['slug']).'">'.esc($a['title']).' →</a>';
+ return '<main id="conteudo" class="servicePage"><div class="journal"><div class="wrap"><div class="tag">'.esc($b['tag']).'</div><h1>O <em>escritório</em></h1><p>'.esc($b['heading'].' '.$b['accent']).'</p></div></div><div class="wrap serviceBody"><div>'.$text.$team.'<section>'.$where.'</section>'.($links?'<section><h2>Áreas de atuação</h2><div class="areaLinks29">'.$links.'</div></section>':'').'<p><a class="btn" target="_blank" rel="noopener" href="https://wa.me/55'.esc($c['whats']).'?text='.rawurlencode('Olá! Gostaria de orientação previdenciária.').'">Falar pelo WhatsApp</a></p></div></div></main>';
+}
 function routes29($s){
- $c=$s['home'];$out=[['path'=>'/','label'=>'Página inicial'],['path'=>'/noticias','label'=>'Blog (lista de matérias)']];
+ $c=$s['home'];$out=[['path'=>'/','label'=>'Página inicial'],['path'=>'/noticias','label'=>'Blog (lista de matérias)']];if(escritorioBlock21($c))$out[]=['path'=>'/escritorio','label'=>'O escritório'];
  foreach(areas21($c) as $k=>$a)$out[]=['path'=>'/atuacao/'.$k,'label'=>'Área: '.($a['title']??$k)];
  foreach(publicItems($s,'page-') as $k=>$p)$out[]=['path'=>'/paginas/'.$k,'label'=>'Página: '.($p['title']??$k)];
  foreach(publicItems($s,'post-') as $k=>$p)$out[]=['path'=>'/noticias/'.$k,'label'=>'Matéria: '.($p['title']??$k)];

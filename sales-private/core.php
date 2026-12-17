@@ -226,7 +226,7 @@ function approval29Hash($p){
 }
 
 // ---- V29.6: canais de WhatsApp por página (reaproveita sa_config; sem nova migração)
-const CH29_FIXED_RULES=['/','/noticias','/atuacao/*','/noticias/*','/paginas/*'];
+const CH29_FIXED_RULES=['/','/escritorio','/noticias','/atuacao/*','/noticias/*','/paginas/*'];
 function channels29Cfg(){
  static $c=null;if($c!==null)return $c;
  $d=['channels'=>[],'rules'=>[]];
@@ -291,7 +291,7 @@ function channels29Clean($in,$main){
 function channels29Confirm($cfg,$main){return implode('|',array_merge([$main],array_map(fn($c)=>$c['number'],$cfg['channels'])));}
 
 // ---- V29.6: redirecionamentos pelo painel e relatório de links
-const R29_STATIC=['/','/noticias','/buscar','/privacidade','/preferencias','/login','/admin','/sitemap.xml','/robots.txt','/recuperar','/conta','/ativar','/signout'];
+const R29_STATIC=['/','/escritorio','/noticias','/buscar','/privacidade','/preferencias','/login','/admin','/sitemap.xml','/robots.txt','/recuperar','/conta','/ativar','/signout'];
 function redirects29List(){
  static $l=null;if($l!==null)return $l;
  $l=[];

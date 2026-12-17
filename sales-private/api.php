@@ -44,7 +44,7 @@ function safe21($id,$d,$s,$v){
  $ink=$lum($brand['ink']);$gold=$lum($brand['gold']);
  check($ink<=.105&&$lum($brand['paper'])>=.75&&$gold>=.3&&($gold+.05)/($ink+.05)>=4.5,'Contraste insuficiente.');
  foreach(json_decode($seed['state']['home']['menu17'],true) as $k=>$val)check(isset($menu[$k])&&gettype($val)===gettype($menu[$k]));
- $validLink=fn($k)=>is_string($k)&&preg_match('~^(?:#[a-z0-9-]+|/|/(?:buscar|noticias|privacidade)|/(?:paginas|noticias|atuacao)/[a-z0-9-]{1,95}|telefone|whatsapp)$~D',$k);
+ $validLink=fn($k)=>is_string($k)&&preg_match('~^(?:#[a-z0-9-]+|/|/(?:buscar|noticias|privacidade|escritorio)|/(?:paginas|noticias|atuacao)/[a-z0-9-]{1,95}|telefone|whatsapp)$~D',$k);
  check($validLink($menu['destination'])&&count($menu['links'])<=12&&count($menu['bottom'])<=24);
  foreach(array_merge($menu['links'],$menu['bottom']) as $link){
  check(is_array($link)&&is_array($link['children']??[])&&count($link['children']??[])<=20);
@@ -64,7 +64,7 @@ function safe21($id,$d,$s,$v){
  check(text21($t['title']??'')&&text21($t['guide']??'',4000)&&preg_match('/^[a-z0-9-]{1,95}$/D',$t['slug']??'')&&!isset($seen[$t['slug']]));$seen[$t['slug']]=true;}
  }
  }
- check(!array_diff_key($seed['blockNames'],$ids)&&in_array($out['interval'],['0','7','10','15','20'],true));
+ check(!array_diff_key($seed['blockNames'],$ids)&&in_array($out['interval'],['0','7','10','15','20','fixed'],true));
  return $out;
  }
  $page=str_starts_with($id,'page-');
