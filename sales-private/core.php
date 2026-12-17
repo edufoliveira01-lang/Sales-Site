@@ -237,7 +237,7 @@ function channels29Pick($path,$cfg){
  $best='main';$score=-1;
  foreach($cfg['rules'] as $r){
   $m=$r['match'];
-  if($m===$path)$sc=100000;elseif(str_ends_with($m,'/*')&&str_starts_with($path,substr($m,0,-1)))$sc=strlen($m);else continue;
+  if($m===$path)$sc=100000;elseif(str_ends_with($m,'/*')&&str_starts_with($path,substr($m,0,-1)))$sc=strlen($m);elseif(str_starts_with($m,'contem:')&&$path!=='/'&&str_contains($path,substr($m,7)))$sc=5;else continue;
   if($sc>$score){$score=$sc;$best=$r['channel'];}
  }
  return $best;
@@ -281,7 +281,7 @@ function channels29Clean($in,$main){
  foreach($ru as $r){
   check(is_array($r),'Confira as regras.');
   $m=(string)($r['match']??'');$cid=(string)($r['channel']??'');
-  check(in_array($m,CH29_FIXED_RULES,true)||preg_match('~^/(?:atuacao|noticias|paginas)/[a-z0-9-]{1,95}$~D',$m),'Página inválida em uma regra.');
+  check(in_array($m,CH29_FIXED_RULES,true)||preg_match('~^/(?:atuacao|noticias|paginas)/[a-z0-9-]{1,95}$~D',$m)||preg_match('/^contem:[a-z0-9-]{3,30}$/D',$m),'Página inválida em uma regra.');
   check(isset($ids[$cid]),'Escolha um canal existente em cada regra.');
   check(!isset($seen[$m]),'Cada página só pode ter uma regra: '.$m);$seen[$m]=1;
   $out['rules'][]=['match'=>$m,'channel'=>$cid];

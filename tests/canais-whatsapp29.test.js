@@ -29,6 +29,19 @@ ok('áreas de atuação usam o canal de vendas em todos os links',(await wa(area
 g=(await call('/channels')).j;r=await call('/channels-save',{config:{...cfg,rules:[...cfg.rules,{match:area.path,channel:'main'}]},revision:g.revision});ok('regra de página específica salva',r.s===200);
 ok('página específica volta ao principal (mais específica vence)',(await wa(area.path)).join()===main);
 if(area2)ok('outra área continua no canal de vendas',(await wa(area2.path)).join()===V);
+// regra por palavra no endereço (ex.: páginas de contato)
+g=(await call('/channels')).j;
+r=await call('/channels-save',{config:{channels:cfg.channels,rules:[{match:'contem:contato',channel:'vendas1'}]},revision:g.revision});ok('regra "endereço contém contato" salva',r.s===200);
+ok('regra por palavra inválida é recusada',(await call('/channels-save',{config:{channels:cfg.channels,rules:[{match:'contem:A B',channel:'vendas1'}]},revision:(await call('/channels')).j.revision})).s===400);
+const tb=(await call('/channels-preview',{config:{channels:cfg.channels,rules:[{match:'contem:contato',channel:'vendas1'},{match:'/atuacao/*',channel:'main'}]}})).j.table;
+ok('na prévia, só endereços com "contato" usam o canal (nenhum da base atual)',tb.filter(x=>x.path.includes('contato')).every(x=>x.channel==='Vendas')&&tb.find(x=>x.path==='/').channel==='Principal');
+const px=(await call('/channels-preview',{config:{channels:[{id:'vendas1',name:'Vendas',number:V}],rules:[{match:'contem:contato',channel:'vendas1'}]}})).j;
+ok('página inicial nunca é afetada pela regra por palavra',px.table.find(x=>x.path==='/').channel==='Principal');
+{const w=area.path.split('/').pop().slice(0,8);g=(await call('/channels')).j;
+ await call('/channels-save',{config:{channels:cfg.channels,rules:[{match:'contem:'+w,channel:'vendas1'}]},revision:g.revision});
+ ok('página real cujo endereço contém "'+w+'" usa o canal escolhido (regra por palavra)',(await wa(area.path)).join()===V);
+ ok('página inicial continua com o número principal',(await wa('/')).join()===main)}
+g=(await call('/channels')).j;await call('/channels-save',{config:cfg,revision:g.revision});
 // verificador: todos os números são oficiais
 await pub.goto(BASE+'/');const off=await pub.evaluate(()=>document.documentElement.innerHTML.match(/official:\{[^}]*\}/)?.[0]||'');ok('verificador da página inicial reconhece o número de vendas como oficial',off.includes(V));
 // troca do principal propaga para todo o site e para os links
