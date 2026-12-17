@@ -319,24 +319,41 @@
    res(){
     const res=tempoCalc({sex:st.sex,birth:st.birth,contribTodayM:st.ct,contrib2019M:st.c19},cfg,today);
     const h=el('h2',null,'Seu resultado');card.append(h);
-    const out=el('div','t30-out t30x-out');out.setAttribute('role','status');
-    const hero=el('div','t30x-hero');
-    if(res.best){const b=res.best;hero.append(el('small',null,'Regra mais próxima'),el('h3',null,b.name),el('p','t30x-big',b.months===0?'Pelos dados informados, os requisitos já estariam cumpridos.':'Faltam cerca de '+fmtMonths(b.months)),el('p','t30x-sub',b.months===0?'Confirme os detalhes com a equipe.':'Por volta de '+toBR(b.date)+', contribuindo sem interrupção.'))}
-    else hero.append(el('small',null,'Resultado'),el('h3',null,'Nenhuma regra é alcançada nos próximos 60 anos'),el('p','t30x-sub','Pelos dados informados. Converse com a equipe para avaliar outras possibilidades.'));
-    out.append(hero);
-    if(res.acquired)out.append(el('p','t30-note','Você já tinha o tempo mínimo em '+toBR(cfg.reformDate)+'. Pode haver direito adquirido às regras anteriores: vale conversar com a equipe.'));
-    const others=res.rules.filter(rl=>!(res.best&&res.best.id===rl.id));
-    if(others.length){
-     out.append(el("h3","t30x-h3","Todas as regras"));
-     const ol=el('ol','t30-ms');
-     res.rules.forEach(rl=>{
-      const stt=rl.na?'past':rl.months===null?'past':rl.months===0?'today':'open';
-      const li=el('li','t30-m t30-'+stt+(res.best&&res.best.id===rl.id?' t30-best':''));
-      li.append(el('div','t30x-rl',null));li.firstChild.append(el('b',null,rl.name));
-      li.append(el('span','t30-left',rl.na?'Não se aplica ao seu caso':rl.months===null?'Não alcançada em 60 anos':rl.months===0?'Já cumpre':'Faltam cerca de '+fmtMonths(rl.months)));
-      ol.append(li)});
-     out.append(ol)
+    const out=el('div','t30-out t30x-out estimate32');out.setAttribute('role','status');
+    const list=el('ol','t30-ms rules32');
+    list.setAttribute('aria-label','Comparação das regras por tempo estimado');
+    const rank=r=>r.na?722:r.months??721;
+    const ordered=[...res.rules].sort((a,b)=>rank(a)-rank(b));
+    if(!res.best){
+     const empty=el('div','t30x-hero');
+     empty.append(el('h3',null,'Nenhuma regra é alcançada nos próximos 60 anos'),el('p','t30x-sub','Converse com a equipe para avaliar outras possibilidades.'));
+     out.append(empty)
     }
+    for(const rule of ordered){
+     if(rule===res.best){
+      const hero=el('li','t30x-hero t30-best');
+      const tied=ordered.some(r=>r!==rule&&r.months===rule.months);
+      hero.append(el('small',null,tied?'Uma das regras mais próximas':'Regra mais próxima'),el('h3',null,rule.name));
+      if(rule.months===0){
+       hero.append(el('p','ready32','Pelos dados informados, os requisitos já estariam cumpridos.'),el('p','t30x-sub','Confirme os detalhes com a equipe.'))
+      }else{
+       const when=el('p','t30x-sub','Previsão para ');
+       when.append(el('strong',null,toBR(rule.date)),', se continuar contribuindo sem interrupção.');
+       hero.append(el('p','time32',fmtMonths(rule.months)),el('p','remaining32','Tempo restante estimado'),when)
+      }
+      list.append(hero);
+      continue
+     }
+     const row=el('li','rule32');
+     const name=el('div','name32',rule.name);
+     const available=!rule.na&&rule.months!==null;
+     if(available&&rule.months>0)name.append(el('small',null,'Previsão para '+toBR(rule.date)));
+     const value=rule.na?'Não se aplica':!available?'Não alcançada em 60 anos':rule.months===0?'Já cumpriria os requisitos':fmtMonths(rule.months);
+     row.append(name,el('span',available?'duration32':'muted32',value));
+     list.append(row)
+    }
+    out.append(list);
+    if(res.acquired)out.append(el('p','t30-note','Você já tinha o tempo mínimo em '+toBR(cfg.reformDate)+'. Pode haver direito adquirido às regras anteriores. Vale conversar com a equipe.'));
     if(st.cnis){
      const p=st.cnis.parsed,fl=[];
      Object.keys(p.indicators).forEach(c=>fl.push(p.indicators[c]));
