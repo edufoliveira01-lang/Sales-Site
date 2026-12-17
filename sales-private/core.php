@@ -281,7 +281,7 @@ function channels29Clean($in,$main){
  foreach($ru as $r){
   check(is_array($r),'Confira as regras.');
   $m=(string)($r['match']??'');$cid=(string)($r['channel']??'');
-  check(in_array($m,CH29_FIXED_RULES,true)||preg_match('~^/(?:atuacao|noticias|paginas)/[a-z0-9-]{1,95}$~D',$m)||preg_match('/^contem:[a-z0-9-]{3,30}$/D',$m),'Página inválida em uma regra.');
+  check(in_array($m,CH29_FIXED_RULES,true)||preg_match('~^/(?:atuacao|noticias|paginas|ferramentas)/[a-z0-9-]{1,95}$~D',$m)||preg_match('/^contem:[a-z0-9-]{3,30}$/D',$m),'Página inválida em uma regra.');
   check(isset($ids[$cid]),'Escolha um canal existente em cada regra.');
   check(!isset($seen[$m]),'Cada página só pode ter uma regra: '.$m);$seen[$m]=1;
   $out['rules'][]=['match'=>$m,'channel'=>$cid];
@@ -291,7 +291,7 @@ function channels29Clean($in,$main){
 function channels29Confirm($cfg,$main){return implode('|',array_merge([$main],array_map(fn($c)=>$c['number'],$cfg['channels'])));}
 
 // ---- V29.6: redirecionamentos pelo painel e relatório de links
-const R29_STATIC=['/','/escritorio','/noticias','/buscar','/privacidade','/preferencias','/login','/admin','/sitemap.xml','/robots.txt','/recuperar','/conta','/ativar','/signout'];
+const R29_STATIC=['/','/escritorio','/ferramentas','/noticias','/buscar','/privacidade','/preferencias','/login','/admin','/sitemap.xml','/robots.txt','/recuperar','/conta','/ativar','/signout'];
 function redirects29List(){
  static $l=null;if($l!==null)return $l;
  $l=[];
@@ -337,7 +337,7 @@ function links29Scan($s,$routes){
    $u=($x[1]??'')!==''?$x[1]:((($x[2]??'')!=='')?$x[2]:($x[3]??''));if($u===''||$u[0]!=='/'||str_starts_with($u,'//'))continue;
    $path=$norm($u);$checked++;
    if(in_array($path,R29_STATIC,true)||str_starts_with($path,'/media/'))continue;
-   if(!preg_match('~^/(?:atuacao|noticias|paginas)/~',$path)&&!isset($red[$path])){$broken[]=['item'=>$id,'where'=>$label,'link'=>$u];continue;}
+   if(!preg_match('~^/(?:atuacao|noticias|paginas|ferramentas)/~',$path)&&!isset($red[$path])){$broken[]=['item'=>$id,'where'=>$label,'link'=>$u];continue;}
    if(isset($paths[$path]))continue;
    if(isset($red[$path]))$via[]=['item'=>$id,'where'=>$label,'link'=>$u,'to'=>$red[$path]];
    else $broken[]=['item'=>$id,'where'=>$label,'link'=>$u];
@@ -491,6 +491,79 @@ function office29Clean($in){
   check($oab===''||preg_match('~^(AC|AL|AP|AM|BA|CE|DF|ES|GO|MA|MT|MS|MG|PA|PB|PR|PE|PI|RJ|RN|RS|RO|RR|SC|SP|SE|TO) [0-9][0-9.]{0,12}(-?[A-Z])?$~D',$oab),'Inscrição no formato UF e número, por exemplo SP 123456: '.$name);
   $role=trim((string)($m['role']??''));check(mb_strlen($role)<=60&&!preg_match('/[\x00-\x1f\x7f<>]/u',$role),'A função pode ter até 60 caracteres.');
   $out['team'][]=['id'=>$id,'name'=>$name,'oab'=>$oab,'role'=>$role];
+ }
+ return $out;
+}
+
+// ---- V30.0: ferramentas previdenciárias configuráveis (sem regra jurídica no código)
+const TOOLS30=['prazo'=>'prazo-beneficio-negado','acidente'=>'teste-auxilio-acidente','bpc'=>'renda-per-capita-bpc'];
+const TOOLS30_EFFECTS=['ok','blocker','missing'];
+function tools30Defaults(){
+ $base=['on'=>false,'title'=>'','intro'=>'','disclaimer'=>'','reviewDate'=>'','sources'=>''];
+ return [
+  'prazo'=>$base+['milestones'=>[],'resultNote'=>''],
+  'acidente'=>$base+['questions'=>[],'results'=>['good'=>['title'=>'','text'=>''],'bad'=>['title'=>'','text'=>''],'missing'=>['title'=>'','text'=>'']]],
+  'bpc'=>$base+['minWage'=>['value'=>'','since'=>''],'fractionNum'=>1,'fractionDen'=>4,'includeNote'=>'','results'=>['under'=>['title'=>'','text'=>''],'over'=>['title'=>'','text'=>'']]],
+ ];
+}
+function tools30Cfg(){
+ static $c=null;if($c!==null)return $c;
+ $d=tools30Defaults();
+ if(has294()){try{$row=one("SELECT data FROM sa_config WHERE k='tools'");if($row){$j=json_decode($row['data'],true);if(is_array($j))foreach($d as $k=>$v)if(isset($j[$k])&&is_array($j[$k]))$d[$k]=array_replace_recursive($v,$j[$k]);}}catch(Throwable $e){}}
+ return $c=$d;
+}
+function tools30Public(){
+ $out=[];foreach(tools30Cfg() as $k=>$t)if(!empty($t['on']))$out[$k]=$t;
+ return $out;
+}
+function tools30Clean($in){
+ check(is_array($in),'Confira os dados das ferramentas.');
+ $d=tools30Defaults();$out=[];
+ $t=function($v,$max,$msg,$req=false,$multi=false){
+  $v=trim((string)$v);
+  check(mb_strlen($v)<=$max&&!preg_match($multi?'/[\x00-\x09\x0b\x0c\x0e-\x1f\x7f<>]/u':'/[\x00-\x1f\x7f<>]/u',$v),$msg);
+  check(!$req||$v!=='',$msg);return $v;};
+ foreach($d as $k=>$base){
+  $x=$in[$k]??null;check(is_array($x),'Falta a ferramenta: '.$k);
+  $o=['on'=>($x['on']??false)===true];
+  $o['title']=$t($x['title']??'',80,'Título da ferramenta: até 80 caracteres.');
+  $o['intro']=$t($x['intro']??'',1500,'Introdução: até 1.500 caracteres.',false,true);
+  $o['disclaimer']=$t($x['disclaimer']??'',600,'Aviso: até 600 caracteres.',false,true);
+  $rd=(string)($x['reviewDate']??'');check($rd===''||(preg_match('/^\d{4}-\d{2}-\d{2}$/D',$rd)&&date('Y-m-d',strtotime($rd)?:0)===$rd&&$rd<=date('Y-m-d')),'Confira a data da revisão (não pode ser futura).');
+  $o['reviewDate']=$rd;
+  $src=trim((string)($x['sources']??''));$lines=preg_split('/\R/u',$src,-1,PREG_SPLIT_NO_EMPTY);
+  check(count($lines)<=8,'Use até 8 fontes.');
+  foreach($lines as $ln){$pp=explode('|',$ln,2);check(count($pp)===2&&mb_strlen(trim($pp[0]))>=2&&mb_strlen(trim($pp[0]))<=90&&preg_match('~^https://(?:[a-z0-9-]+\.)+(?:gov|jus|leg)\.br(?:/[^\s]*)?$~i',trim($pp[1]))&&strlen(trim($pp[1]))<=300,'Fontes: uma por linha no formato Nome | https://… (gov.br, jus.br ou leg.br).');}
+  $o['sources']=implode("\n",array_map(fn($l)=>implode(' | ',array_map('trim',explode('|',$l,2))),$lines));
+  if($k==='prazo'){
+   $ms=$x['milestones']??[];check(is_array($ms)&&array_is_list($ms)&&count($ms)<=10,'Use até 10 marcos de prazo.');$o['milestones']=[];
+   foreach($ms as $m){check(is_array($m),'Confira os marcos.');
+    $n=$m['amount']??null;check(is_int($n)&&$n>=1&&$n<=1200,'O prazo de cada marco é um número inteiro de 1 a 1200.');
+    $u=(string)($m['unit']??'');check(in_array($u,['days','months','years'],true),'Escolha a unidade do prazo (dias, meses ou anos).');
+    $o['milestones'][]=['label'=>$t($m['label']??'',90,'Dê um nome ao marco (até 90 caracteres).',true),'amount'=>$n,'unit'=>$u,'note'=>$t($m['note']??'',400,'A explicação do marco pode ter até 400 caracteres.',false,true)];}
+   $o['resultNote']=$t($x['resultNote']??'',400,'Observação do resultado: até 400 caracteres.',false,true);
+   if($o['on'])check($o['milestones']&&$o['reviewDate']!==''&&$o['title']!==''&&$o['disclaimer']!=='','Para ligar a ferramenta preencha título, aviso, ao menos um marco e a data da revisão do advogado.');
+  }
+  if($k==='acidente'){
+   $qs=$x['questions']??[];check(is_array($qs)&&array_is_list($qs)&&count($qs)<=12,'Use até 12 perguntas.');$o['questions']=[];
+   foreach($qs as $q){check(is_array($q),'Confira as perguntas.');$opts=$q['options']??[];check(is_array($opts)&&array_is_list($opts)&&count($opts)>=2&&count($opts)<=6,'Cada pergunta tem de 2 a 6 respostas.');
+    $no=[];foreach($opts as $op){check(is_array($op)&&in_array($op['effect']??'',TOOLS30_EFFECTS,true),'Escolha o efeito de cada resposta.');$no[]=['label'=>$t($op['label']??'',90,'Texto da resposta: até 90 caracteres.',true),'effect'=>$op['effect']];}
+    $o['questions'][]=['text'=>$t($q['text']??'',200,'Texto da pergunta: até 200 caracteres.',true),'help'=>$t($q['help']??'',300,'Ajuda da pergunta: até 300 caracteres.',false,true),'options'=>$no];}
+   $o['results']=[];foreach(['good','bad','missing'] as $r){$rr=$x['results'][$r]??[];check(is_array($rr),'Confira os resultados.');$o['results'][$r]=['title'=>$t($rr['title']??'',90,'Título do resultado: até 90 caracteres.'),'text'=>$t($rr['text']??'',600,'Texto do resultado: até 600 caracteres.',false,true)];}
+   if($o['on']){check(count($o['questions'])>=2&&$o['reviewDate']!==''&&$o['title']!==''&&$o['disclaimer']!=='','Para ligar a ferramenta preencha título, aviso, ao menos duas perguntas e a data da revisão do advogado.');foreach($o['results'] as $r)check($r['title']!==''&&$r['text']!=='','Preencha título e texto dos três resultados.');}
+  }
+  if($k==='bpc'){
+   $mw=$x['minWage']??[];check(is_array($mw),'Confira o salário mínimo.');
+   $val=str_replace(',','.',trim((string)($mw['value']??'')));check($val===''||(preg_match('/^\d{1,5}(?:\.\d{1,2})?$/D',$val)&&(float)$val>0),'Informe o valor do salário mínimo vigente em reais (ex.: 1621,00).');
+   $since=(string)($mw['since']??'');check($since===''||(preg_match('/^\d{4}-\d{2}-\d{2}$/D',$since)&&date('Y-m-d',strtotime($since)?:0)===$since),'Confira a data de vigência do salário mínimo.');
+   $o['minWage']=['value'=>$val===''?'':number_format((float)$val,2,'.',''),'since'=>$since];
+   $fn=$x['fractionNum']??null;$fd=$x['fractionDen']??null;check(is_int($fn)&&is_int($fd)&&$fn>=1&&$fn<=10&&$fd>=1&&$fd<=100&&$fn<=$fd,'Confira a fração do salário mínimo (numerador e denominador).');
+   $o['fractionNum']=$fn;$o['fractionDen']=$fd;
+   $o['includeNote']=$t($x['includeNote']??'',900,'Explicação do que entra na conta: até 900 caracteres.',false,true);
+   $o['results']=[];foreach(['under','over'] as $r){$rr=$x['results'][$r]??[];check(is_array($rr),'Confira os resultados.');$o['results'][$r]=['title'=>$t($rr['title']??'',90,'Título do resultado: até 90 caracteres.'),'text'=>$t($rr['text']??'',600,'Texto do resultado: até 600 caracteres.',false,true)];}
+   if($o['on']){check($o['minWage']['value']!==''&&$o['minWage']['since']!==''&&$o['reviewDate']!==''&&$o['title']!==''&&$o['disclaimer']!=='','Para ligar a ferramenta preencha título, aviso, salário mínimo com data de vigência e a data da revisão do advogado.');foreach($o['results'] as $r)check($r['title']!==''&&$r['text']!=='','Preencha título e texto dos dois resultados.');}
+  }
+  $out[$k]=$o;
  }
  return $out;
 }

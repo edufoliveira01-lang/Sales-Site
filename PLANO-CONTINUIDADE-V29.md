@@ -65,7 +65,7 @@ Relatório externo somente leitura, enviado pelo responsável. Conferido contra 
 | Credibilidade: equipe, OAB, fotos | Escritório autorizou os nomes Antônio Messias Sales Júnior e Bianca Alves Ferreira; **a OAB será preenchida depois**. Dados do escritório guarda os nomes e só publica quem tem OAB. Sem fotos. Página própria `/escritorio` entregue na V29.8 | V29.8 (entregue) |
 | Conteúdo raso nas 6 áreas, checklist de 2 itens, 2 perguntas | **Estrutura entregue**: cada área ganha Conteúdo completo, Fontes oficiais (gov.br, jus.br, leg.br), data de revisão e chave "publicar"; a lista marcável e as perguntas (até 12) já aceitam o tamanho necessário. **O texto jurídico não foi escrito por mim**: depende do advogado, com roteiro em ROTEIRO-CONTEUDO-AREAS.md | V29.9 (estrutura entregue; conteúdo pendente) |
 | Notícias curtas | Calendário editorial com autor, revisão e fonte (editor e controle editorial prontos) | V30.1 |
-| Ferramentas previdenciárias (9 propostas) | Prioridade 1 em V30.0; prioridades 2 e 3 em V32.0. Cálculo local, sem CPF, senha ou documentos; linguagem condicional; fonte oficial e data da regra | V30.0 / V32.0 |
+| Ferramentas previdenciárias (9 propostas) | **Prioridade 1 entregue como mecanismo em V30.0** (menu Ferramentas, páginas `/ferramentas/…`; prazos, perguntas, valores e textos preenchidos pelo advogado); prioridades 2 e 3 em V32.0. Cálculo local, sem CPF, senha ou documentos; linguagem condicional; fonte oficial e data da regra | V30.0 / V32.0 |
 
 Ordem adotada: V29.7 → V29.8 → V29.9 → V30.0 → V30.1 → V31.0 (publicar). A publicação só ocorre com as aprovações do escritório.
 
@@ -86,7 +86,7 @@ Ordem de execução. Os blocos A a F do plano original ficam mapeados na seção
 | **V29.7** | Correções de publicação da auditoria de 16/12/2026 (endereço, horários, canais oficiais, e-mail, retenção, busca) | Dados confirmados pelo escritório |
 | **V29.8** | Credibilidade: página O escritório com equipe e OAB e destaque fixo no lugar do carrossel *(entregue em código e testado localmente)*; fotos só com autorização | Nomes, OAB e fotos autorizados pelo escritório |
 | **V29.9** | Conteúdo das 6 áreas: campo de conteúdo completo com fontes oficiais e trava de revisão do advogado *(estrutura entregue em código e testada localmente)*; o texto jurídico depende do advogado (roteiro em ROTEIRO-CONTEUDO-AREAS.md) | Revisão jurídica do advogado responsável |
-| **V30.0** | Ferramentas prioridade 1: prazo do benefício negado, teste de auxílio-acidente, renda per capita do BPC | V29.9 e decisão jurídica sobre os textos |
+| **V30.0** | Ferramentas prioridade 1: prazo do benefício negado, teste de auxílio-acidente, renda per capita do BPC *(mecanismo entregue em código e testado localmente; nenhuma regra jurídica embutida, ferramentas desligadas até o advogado preencher e revisar)* | V29.9 e decisão jurídica sobre os textos |
 | **V30.1** | Notícias semanais úteis ligadas às áreas e ferramentas | V29.9 |
 | **V31.0** | Pronto para publicar (era V30.0) | V29.x, V30.x e aprovações do escritório |
 | **V32.0** | Ferramentas prioridade 2 e 3 e integrações | Site estável após a troca |

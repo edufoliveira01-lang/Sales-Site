@@ -288,6 +288,11 @@ if($op==='/office'){
   $row=has294()?one("SELECT revision FROM sa_config WHERE k='office'"):null;
   respond(['ready'=>has294(),'office'=>office29Cfg(),'revision'=>$row?(int)$row['revision']:0,'saved'=>!!$row]);
  }
+ if($op==='/tools'){
+  check($owner,'Acesso restrito.',403);
+  $row=has294()?one("SELECT revision FROM sa_config WHERE k='tools'"):null;
+  respond(['ready'=>has294(),'tools'=>tools30Cfg(),'revision'=>$row?(int)$row['revision']:0,'slugs'=>TOOLS30]);
+ }
  if($op==='/channels'){check($owner,'Acesso restrito.',403);respond(channels29View(null));}
   if($op==='/verifier'){
   check($owner,'Acesso restrito.',403);
@@ -426,6 +431,17 @@ if($op==='/office-save'){
  check((int)($row['revision']??0)===(int)($v['revision']??-1),'Outra pessoa alterou estes dados. Atualize a tela.',409);
  dbq("REPLACE INTO sa_config(k,data,revision,updated,actor) VALUES('office',?,?,?,?)",encode($clean),(int)($row['revision']??0)+1,stamp(),$user['email']);
  eventLog('Dados públicos do escritório atualizados',count($clean['team']).' pessoa(s)');$db->commit();
+ respond(['ok'=>true,'revision'=>(int)($row['revision']??0)+1]);
+}
+if($op==='/tools-save'){
+ check($owner,'Acesso restrito.',403);check(has294(),'Aplique a migração em Saúde antes de salvar.',409);
+ limitHits('tools'.$user['code'],60,3600);
+ $db->beginTransaction();
+ $row=one("SELECT revision FROM sa_config WHERE k='tools' FOR UPDATE");
+ $clean=tools30Clean($v['tools']??null);
+ check((int)($row['revision']??0)===(int)($v['revision']??-1),'Outra pessoa alterou as ferramentas. Atualize a tela.',409);
+ dbq("REPLACE INTO sa_config(k,data,revision,updated,actor) VALUES('tools',?,?,?,?)",encode($clean),(int)($row['revision']??0)+1,stamp(),$user['email']);
+ eventLog('Ferramentas atualizadas',implode(', ',array_keys(array_filter(array_map(fn($t)=>$t['on'],$clean)))) ?: 'todas desligadas');$db->commit();
  respond(['ok'=>true,'revision'=>(int)($row['revision']??0)+1]);
 }
 if($op==='/channels-preview'){check($owner,'Acesso restrito.',403);respond(channels29View($v));}
