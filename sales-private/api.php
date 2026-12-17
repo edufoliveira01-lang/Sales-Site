@@ -58,6 +58,12 @@ function safe21($id,$d,$s,$v){
  check(text21($t['body']??'',6000));
  if($key==='areas'){
  check(is_string($t['alert26']??'')&&mb_strlen($t['alert26']??'')<=600,'Use até 600 caracteres no aviso da área.');
+ foreach(['content26'=>12000,'sources26'=>900] as $f=>$mx)check(is_string($t[$f]??'')&&mb_strlen($t[$f]??'')<=$mx,'Confira o conteúdo completo da área (limite de caracteres).');
+ $on=$t['contentOn26']??'no';check(in_array($on,['yes','no'],true),'Escolha se o conteúdo completo será publicado.');
+ $cd=$t['contentDate26']??'';check(is_string($cd)&&($cd===''||(preg_match('/^\d{4}-\d{2}-\d{2}$/D',$cd)&&date('Y-m-d',strtotime($cd)?:0)===$cd&&$cd<=date('Y-m-d'))),'Confira a data de revisão do conteúdo.');
+ if($on==='yes')check(trim($t['content26']??'')!==''&&$cd!=='','Para publicar o conteúdo completo, preencha o texto e a data da revisão feita pelo advogado.');
+ foreach(preg_split('/\R/u',trim($t['sources26']??''),-1,PREG_SPLIT_NO_EMPTY) as $ln){$pp=explode('|',$ln,2);check(count($pp)===2&&mb_strlen(trim($pp[0]))>=2&&mb_strlen(trim($pp[0]))<=90&&preg_match('~^https://(?:[a-z0-9-]+\.)+(?:gov|jus|leg)\.br(?:/[^\s]*)?$~i',trim($pp[1]))&&strlen(trim($pp[1]))<=300,'Fontes: uma por linha no formato Nome | https://… (gov.br, jus.br ou leg.br).');}
+ check(count(preg_split('/\R/u',trim($t['sources26']??''),-1,PREG_SPLIT_NO_EMPTY))<=8,'Use até 8 fontes por área.');
  $pairs=$t['faqs25']??[];
  check(is_array($pairs)&&array_is_list($pairs)&&count($pairs)<=12);
  foreach($pairs as $pair)check(text21($pair['q']??null,180)&&text21($pair['a']??null,1000),'Confira as perguntas e respostas da área.');
