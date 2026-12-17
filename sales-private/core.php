@@ -468,6 +468,32 @@ function pdf29($title,$blocks){
  $out.="trailer\n<< /Size ".(count($objs)+1)." /Root 1 0 R /Info $infoId 0 R >>\nstartxref\n$x\n%%EOF";
  return $out;
 }
+
+// ---- V29.7: dados públicos do escritório (e-mail e advogados identificados) em sa_config
+function office29Defaults(){return ['email'=>'','team'=>[['id'=>'adv1','name'=>'Antônio Messias Sales Júnior','oab'=>'','role'=>''],['id'=>'adv2','name'=>'Bianca Alves Ferreira','oab'=>'','role'=>'']]];}
+function office29Cfg(){
+ static $c=null;if($c!==null)return $c;
+ $d=office29Defaults();
+ if(has294()){try{$row=one("SELECT data FROM sa_config WHERE k='office'");if($row){$j=json_decode($row['data'],true);if(is_array($j)&&isset($j['team'])&&is_array($j['team']))$d=['email'=>(string)($j['email']??''),'team'=>array_values($j['team'])];}}catch(Throwable $e){}}
+ return $c=$d;
+}
+function office29Clean($in){
+ check(is_array($in),'Confira os dados do escritório.');
+ $email=trim((string)($in['email']??''));
+ check($email===''||(mb_strlen($email)<=120&&filter_var($email,FILTER_VALIDATE_EMAIL)),'Informe um e-mail válido (ou deixe em branco).');
+ $team=$in['team']??[];check(is_array($team)&&array_is_list($team)&&count($team)<=8,'Use até 8 pessoas.');
+ $out=['email'=>strtolower($email),'team'=>[]];$ids=[];
+ foreach($team as $m){
+  check(is_array($m),'Confira a equipe.');
+  $id=(string)($m['id']??'');check(preg_match('/^[a-z0-9]{3,12}$/D',$id)&&!isset($ids[$id]),'Identificador inválido.');$ids[$id]=1;
+  $name=trim((string)($m['name']??''));check(mb_strlen($name)>=3&&mb_strlen($name)<=80&&!preg_match('/[\x00-\x1f\x7f<>]/u',$name),'Informe o nome completo (3 a 80 caracteres).');
+  $oab=strtoupper(trim((string)($m['oab']??'')));
+  check($oab===''||preg_match('~^(AC|AL|AP|AM|BA|CE|DF|ES|GO|MA|MT|MS|MG|PA|PB|PR|PE|PI|RJ|RN|RS|RO|RR|SC|SP|SE|TO) [0-9][0-9.]{0,12}(-?[A-Z])?$~D',$oab),'Inscrição no formato UF e número, por exemplo SP 123456: '.$name);
+  $role=trim((string)($m['role']??''));check(mb_strlen($role)<=60&&!preg_match('/[\x00-\x1f\x7f<>]/u',$role),'A função pode ter até 60 caracteres.');
+  $out['team'][]=['id'=>$id,'name'=>$name,'oab'=>$oab,'role'=>$role];
+ }
+ return $out;
+}
 function stamp(){return gmdate('Y-m-d\TH:i:s\Z');}
 function uid(){return bin2hex(random_bytes(16));}
 function eventLog($action,$target=''){global $user;dbq('INSERT INTO sa_activity(stamp,actor,action,target) VALUES(?,?,?,?)',stamp(),$user['email']??'Sistema',$action,$target);}

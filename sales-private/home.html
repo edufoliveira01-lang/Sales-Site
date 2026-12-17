@@ -21,7 +21,7 @@
 {{list_atendimento}}
 </div></div></section>
 <!--block:escritorio--><section id="escritorio"><div class="wrap grid reveal"><div>{{head_escritorio}}</div>
-<div>{{list_escritorio}}</div></div></section>
+<div>{{list_escritorio}}{{teamList}}</div></div></section>
 <!--block:seguranca--><section class="dark" id="seguranca"><div class="wrap grid">
 <div class="reveal"><div class="v29-art" id="v29art"></div>
 <div class="tag">Central de segurança</div><h2>{{safetyTitle}}</h2>
@@ -29,7 +29,7 @@
 <div class="panel reveal" id="v29card"><h3>{{verifyTitle}}</h3>{{verifierJson}}</div></div></section>
 <!--block:end--></main>
 <footer id="contato" class="dark"><div class="wrap"><div class="grid reveal"><div><div class="tag">{{footerTag}}</div><h2>{{footerHeading}} <em>{{footerAccent}}</em></h2><a class="btn" target="_blank" rel="noopener" href="https://wa.me/55{{whats}}?text=Ol%C3%A1%21%20Gostaria%20de%20orienta%C3%A7%C3%A3o%20previdenci%C3%A1ria."><svg class="ico" aria-hidden="true"><use href="#whats"/></svg>{{footerButton}}</a></div>
-<div><h3>{{footerHours}}</h3><p>{{hours}}</p><p><a href="tel:+55{{fixed}}">{{fixedLabel}}</a> &nbsp; · &nbsp; <a target="_blank" rel="noopener" href="https://wa.me/55{{whats}}?text=Ol%C3%A1%21%20Gostaria%20de%20orienta%C3%A7%C3%A3o%20previdenci%C3%A1ria.">{{whatsLabel}}</a></p><p>{{address}}<br>Boqueirão, Praia Grande – SP</p><a href="https://www.google.com/maps/search/?api=1&amp;query={{map}}" target="_blank" rel="noopener">Ver no mapa</a></div></div>
+<div><h3>{{footerHours}}</h3><p>{{hours}}</p><p><a href="tel:+55{{fixed}}">{{fixedLabel}}</a> &nbsp; · &nbsp; <a target="_blank" rel="noopener" href="https://wa.me/55{{whats}}?text=Ol%C3%A1%21%20Gostaria%20de%20orienta%C3%A7%C3%A3o%20previdenci%C3%A1ria.">{{whatsLabel}}</a></p>{{officeEmail}}<p>{{address}}<br>Boqueirão, Praia Grande – SP</p><a href="https://www.google.com/maps/search/?api=1&amp;query={{map}}" target="_blank" rel="noopener">Ver no mapa</a></div></div>
 <div class="panel" id="retorno"><h3>Solicitar contato</h3><p>Escolha um assunto e a equipe receberá seu pedido. O horário de uma consulta depende de confirmação.</p>
 <form id="request" data-return="{{returnNote}}"><div hidden aria-hidden="true"><label>Deixe em branco<input name="website" autocomplete="off" tabindex="-1"></label></div><label>Primeiro nome<input name="name" maxlength="60" required autocomplete="given-name"></label><label>Seu telefone com DDD<input type="tel" name="phone" maxlength="24" autocomplete="tel" required></label>
 <label>Assunto<select name="kind"><option>Orientação previdenciária</option><option>Consulta presencial</option><option>Consulta online</option><option>Contato suspeito</option></select></label>

@@ -53,16 +53,16 @@ Relatório externo somente leitura, enviado pelo responsável. Conferido contra 
 
 | Achado | Situação | Destino |
 |---|---|---|
-| Endereço "Av. Presidente Kennedy, 1.234, sala 56" e horários diferentes do Facebook | **Não está no código**: o conteúdo padrão traz Rua Emancipador Paulo Fefin, 241, sala 1 e seg–sex 9h–12h e 13h30–17h. O texto exibido no site de teste foi editado no painel (Editar site). **Escritório confirma endereço e horário reais** e o titular corrige no painel | V29.7 (dado do escritório) |
+| Endereço "Av. Presidente Kennedy, 1.234, sala 56" e horários diferentes do Facebook | **Respondido pelo escritório em 17/12/2026**: horário oficial segunda a sexta, 9h às 17h30, sábado fechado (o padrão do sistema agora traz esse texto; no site de teste o titular ajusta em Editar site). Endereço: Rua Emancipador Paulo Fefin, 241, sala 1, Boqueirão, Praia Grande (o da Av. Presidente Kennedy deve ser removido do conteúdo salvo). **Não está no código**: o conteúdo padrão traz Rua Emancipador Paulo Fefin, 241, sala 1 e seg–sex 9h–12h e 13h30–17h. O texto exibido no site de teste foi editado no painel (Editar site). **Escritório confirma endereço e horário reais** e o titular corrige no painel | V29.7 (dado do escritório) |
 | Segurança só lista o fixo, não o WhatsApp | **Corrigido em código**: a seção lista fixo, WhatsApp principal e canais adicionais, com os números dos Canais de WhatsApp | V29.7 (entregue) |
 | Resultado duplicado "Nossa história…" na busca | **Corrigido em código**: itens da mesma seção com o mesmo título viram um resultado | V29.7 (entregue) |
 | "Continuelendo", "separarpara" | Provável artefato da extração de texto (links e rótulos sem espaço no HTML); conferir no celular e nos leitores de tela antes de alterar | V29.7 |
-| Sem e-mail público | Decisão do escritório (qual e-mail exibir); o e-mail de alerta interno não deve ser exibido | V29.7 (dado do escritório) |
+| Sem e-mail público | **Entregue em código**: e-mail público contato@saleseassociados.com.br (confirmado pelo escritório) em Dados do escritório, exibido em Contato e Canais oficiais; o e-mail de alerta interno não é exibido | V29.7 (entregue) |
 | Retenção de pedidos e exclusão automática | Rotina `cleanup` existe e está documentada; falta decisão do prazo e agendamento no cron | V29.7 / V31.0 |
 | Texto "site oficial" no endereço de teste | Conferir a redação da Privacidade para o ambiente de teste | V29.7 |
 | Termos de uso e identificação completa no rodapé | Depende de razão social, inscrição e redação aprovadas | V29.7 / V31.0 |
 | Home: carrossel com sobreposição, texto abaixo da dobra no celular, prova de credibilidade | Já havia o item de destaque fixo no lugar do carrossel (V17-04); passa a ser prioridade | V29.8 |
-| Credibilidade: equipe, OAB, fotos | Regra do projeto: sem fotos reais sem autorização e sem nomes ou inscrições inventados; só entra o que o escritório enviar | V29.8 |
+| Credibilidade: equipe, OAB, fotos | Escritório autorizou os nomes Antônio Messias Sales Júnior e Bianca Alves Ferreira; **a OAB será preenchida depois**. Dados do escritório guarda os nomes e só publica quem tem OAB. Sem fotos. Página própria O escritório segue em V29.8 | V29.8 (parte 1 entregue) |
 | Conteúdo raso nas 6 áreas, checklist de 2 itens, 2 perguntas | Conteúdo jurídico precisa de redação ou revisão do advogado; o painel já edita tudo | V29.9 |
 | Notícias curtas | Calendário editorial com autor, revisão e fonte (editor e controle editorial prontos) | V30.1 |
 | Ferramentas previdenciárias (9 propostas) | Prioridade 1 em V30.0; prioridades 2 e 3 em V32.0. Cálculo local, sem CPF, senha ou documentos; linguagem condicional; fonte oficial e data da regra | V30.0 / V32.0 |

@@ -250,7 +250,12 @@ if(!$post){
  $tests=count(array_filter($rows,fn($r)=>($r['qualification']??'')==='test'));
  respond(['ready'=>$q,'current'=>$calc($cur),'previous'=>$calc($old),'excludedTests'=>$tests,'rule'=>setting29('qualify_rule','')]);
 }
-if($op==='/channels'){check($owner,'Acesso restrito.',403);respond(channels29View(null));}
+if($op==='/office'){
+  check($owner,'Acesso restrito.',403);
+  $row=has294()?one("SELECT revision FROM sa_config WHERE k='office'"):null;
+  respond(['ready'=>has294(),'office'=>office29Cfg(),'revision'=>$row?(int)$row['revision']:0,'saved'=>!!$row]);
+ }
+ if($op==='/channels'){check($owner,'Acesso restrito.',403);respond(channels29View(null));}
   if($op==='/verifier'){
   check($owner,'Acesso restrito.',403);
   $row=has294()?one("SELECT revision,updated,actor FROM sa_config WHERE k='verifier'"):null;
@@ -377,6 +382,17 @@ if($op==='/redirects-save'){
  check((int)($row['revision']??0)===(int)($v['revision']??-1),'Outra pessoa alterou os redirecionamentos. Atualize a tela.',409);
  dbq("REPLACE INTO sa_config(k,data,revision,updated,actor) VALUES('redirects',?,?,?,?)",encode($clean),(int)($row['revision']??0)+1,stamp(),$user['email']);
  eventLog('Redirecionamentos atualizados',count($clean).' regra(s)');$db->commit();
+ respond(['ok'=>true,'revision'=>(int)($row['revision']??0)+1]);
+}
+if($op==='/office-save'){
+ check($owner,'Acesso restrito.',403);check(has294(),'Aplique a migração em Saúde antes de salvar.',409);
+ limitHits('office'.$user['code'],60,3600);
+ $db->beginTransaction();
+ $row=one("SELECT revision FROM sa_config WHERE k='office' FOR UPDATE");
+ $clean=office29Clean($v['office']??null);
+ check((int)($row['revision']??0)===(int)($v['revision']??-1),'Outra pessoa alterou estes dados. Atualize a tela.',409);
+ dbq("REPLACE INTO sa_config(k,data,revision,updated,actor) VALUES('office',?,?,?,?)",encode($clean),(int)($row['revision']??0)+1,stamp(),$user['email']);
+ eventLog('Dados públicos do escritório atualizados',count($clean['team']).' pessoa(s)');$db->commit();
  respond(['ok'=>true,'revision'=>(int)($row['revision']??0)+1]);
 }
 if($op==='/channels-preview'){check($owner,'Acesso restrito.',403);respond(channels29View($v));}

@@ -129,7 +129,7 @@ function heading21($b){
 function landing21($tpl,$c,$menu,$posts,$pages,$active,$extra){
  preg_match_all('/<!--block:(\w+)-->([\s\S]*?)(?=<!--block:)/',$tpl,$matches);
  $templates=array_combine($matches[1],$matches[2]);$sections='';$blocks=json_decode($c['layout'],true);
- $parts=['carousel'=>slides21($c,$posts),'pageLinks'=>'','officialList'=>officialList29($c)];
+ $parts=['carousel'=>slides21($c,$posts),'pageLinks'=>'','officialList'=>officialList29($c),'teamList'=>teamList29(),'officeEmail'=>officeEmail29()];
  $links='';foreach($pages as $p)if($p['footer']==='yes')$links.='<a href="/paginas/'.esc($p['slug']).'">'.esc($p['title']).'</a>';
  if($links)$parts['pageLinks']='<div class="pageLinks"><h3>'.esc($menu['footTitle']).'</h3>'.$links.'</div>';
  foreach($blocks as $b){
@@ -199,13 +199,20 @@ function reading21($p,$posts,$c,$article){
  return '<main id="conteudo" class="reading"><div class="feature"><div class="featureArt">'.art21($p['art']).'</div><div class="wrap leadText"><div class="tag">'.$tag.'</div><h1>'.esc($p['title']).'</h1><p>'.esc($p['summary']).'</p>'.$meta.'</div></div><div class="wrap readingGrid"><aside class="guide articleIndex18">'.$guide.'</aside><div class="textColumn">'.$actions.$body.'</div></div>'.$related.'</main>'.script21('readingControls');
 }
 
+
+function teamList29(){
+ $rows='';foreach(office29Cfg()['team'] as $m){if($m['oab']==='')continue;$rows.='<li><b>'.esc($m['name']).'</b>'.($m['role']!==''?' · '.esc($m['role']):'').' · OAB/'.esc($m['oab']).'</li>';}
+ return $rows?'<div class="team29"><h3>Advogados responsáveis</h3><ul>'.$rows.'</ul></div>':'';
+}
+function officeEmail29(){$e=office29Cfg()['email'];return $e!==''?'<p><a href="mailto:'.esc($e).'">'.esc($e).'</a></p>':'';}
 function officialList29($c){
  $fmt=fn($p)=>'('.substr($p,0,2).') '.substr($p,2,-4).'-'.substr($p,-4);
  $names=[];foreach(channels29Cfg()['channels'] as $ch)$names[$ch['number']]=$ch['name'];
- $items='<li><span>Telefone fixo</span> <a href="tel:+55'.esc($c['fixed']).'">'.esc($fmt($c['fixed'])).'</a></li>';
+ $em=office29Cfg()['email'];$items='<li><span>Telefone fixo</span> <a href="tel:+55'.esc($c['fixed']).'">'.esc($fmt($c['fixed'])).'</a></li>';
  $nums=array_merge([$c['whats']],$c['extra']==='Nenhum'?[]:array_filter(explode(',',$c['extra'])));
  foreach($nums as $n){if(!preg_match('/^\d{10,11}$/D',$n))continue;
   $items.='<li><span>'.esc(isset($names[$n])?'WhatsApp · '.$names[$n]:'WhatsApp oficial').'</span> <a target="_blank" rel="noopener" href="https://wa.me/55'.esc($n).'">'.esc($fmt($n)).'</a></li>';}
+ if($em!=='')$items.='<li><span>E-mail</span> <a href="mailto:'.esc($em).'">'.esc($em).'</a></li>';
  return '<div class="official29"><h3>Canais oficiais do escritório</h3><ul>'.$items.'</ul><p>Qualquer outro número que se apresente como o escritório deve ser conferido no verificador.</p></div>';
 }
 function search21($areas,$posts,$pages,$blocks){
