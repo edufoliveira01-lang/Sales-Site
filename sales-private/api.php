@@ -594,7 +594,7 @@ if($op==='/backup'){
 }
 check(in_array($op,['/save','/preview'],true),'Rota indisponível.',404);
 $id=$v['item']??'';$data=$v['data']??null;$clean=safe21($id,$data,$s,$v);
-if($op==='/preview'){$db->rollBack();$s[$id]=$clean;renderSite($s,'/',$id);}
+if($op==='/preview'){$db->rollBack();$s[$id]=$clean;$pp=$id==='home'&&is_string($v['showPost']??null)&&preg_match('~^[a-z0-9-]{1,95}$~D',$v['showPost'])?'/noticias/'.$v['showPost']:'/';renderSite($s,$pp,$id);}
 $rev=$data['rev']??null;
 check(($s[$id]['rev']??0)===$rev,'Outra versão foi salva. Atualize o painel.',409);
 try{dbq('INSERT INTO sa_revisions(item,data,stamp,actor,previous) VALUES(?,?,?,?,?)',$id,encode($clean),$now,$user['code'],$rev);}
