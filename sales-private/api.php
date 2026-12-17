@@ -207,15 +207,42 @@ if($op==='/checklist'){
  $items=json_decode(file_get_contents(BASE.'checklist.json'),true,64,JSON_THROW_ON_ERROR);
  if($post){
  check(str_starts_with($_SERVER['CONTENT_TYPE']??'','application/json'));
- $data=json_decode(file_get_contents('php://input',false,null,0,300),true);
- $id=$data['item']??'';check(is_string($id)&&isset($items[$id])&&is_bool($data['checked']??null));
+ $data=json_decode(file_get_contents('php://input',false,null,0,6000),true);
+ $id=$data['item']??'';
+ if(is_array($data)&&(isset($data['report'])||isset($data['removeReport']))){
+  check(is_string($id)&&isset($items[$id]),'Item inexistente.');check(has294(),'Aplique a migração em Saúde antes de relatar.',409);
+  limitHits('chkrep'.$user['code'],120,3600);
+  $db->beginTransaction();
+  $row=one("SELECT data,revision FROM sa_config WHERE k='checklist-reports' FOR UPDATE");$all=$row?(json_decode($row['data'],true)?:[]):[];
+  $list=$all[$id]??[];
+  if(isset($data['removeReport'])){
+   $rid=(string)$data['removeReport'];$n0=count($list);$list=array_values(array_filter($list,fn($r)=>$r['id']!==$rid));check(count($list)<$n0,'Relato não encontrado.',404);
+   eventLog('Relato do checklist removido',$id);
+  }else{
+   $r=$data['report'];check(is_array($r),'Confira o relato.');
+   $res=(string)($r['result']??'');$dev=(string)($r['device']??'');$note=trim((string)($r['note']??''));
+   check(in_array($res,['ok','problem','doubt'],true),'Escolha o resultado: funcionou, com problema ou dúvida.');
+   check(in_array($dev,['computer','phone','both','na'],true),'Escolha onde você testou.');
+   check(mb_strlen($note)<=1000&&!preg_match('/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/u',$note),'Use até 1.000 caracteres no relato.');
+   check($res==='ok'||mb_strlen($note)>=5,'Descreva o problema ou a dúvida (pelo menos 5 caracteres).');
+   check(count($list)<30,'Este item já tem 30 relatos. Remova algum antes de adicionar outro.');
+   array_unshift($list,['id'=>uid(),'result'=>$res,'device'=>$dev,'note'=>$note,'by'=>$user['email'],'at'=>stamp(),'app'=>APP_VERSION]);
+   eventLog('Relato do checklist ('.['ok'=>'funcionou','problem'=>'problema','doubt'=>'dúvida'][$res].')',$id);
+  }
+  if($list)$all[$id]=$list;else unset($all[$id]);
+  dbq("REPLACE INTO sa_config(k,data,revision,updated,actor) VALUES('checklist-reports',?,?,?,?)",encode($all),(int)($row['revision']??0)+1,stamp(),$user['email']);
+  $db->commit();
+  respond(['ok'=>true,'reports'=>(object)$all]);
+ }
+ check(is_string($id)&&isset($items[$id])&&is_bool($data['checked']??null));
  $db->beginTransaction();
  if($data['checked'])dbq('INSERT IGNORE INTO sa_checks VALUES(?,?,?)',$id,stamp(),$user['email']);
  else dbq('DELETE FROM sa_checks WHERE item=?',$id);
  eventLog($data['checked']?'Requisito conferido':'Conferência reaberta',$id);$db->commit();
  }
  $checked=[];foreach(dbq('SELECT * FROM sa_checks') as $row)if(isset($items[$row['item']]))$checked[$row['item']]=$row;
- respond(['items'=>$items,'checked'=>(object)$checked]);
+ $rep=[];if(has294()){try{$rr=one("SELECT data FROM sa_config WHERE k='checklist-reports'");if($rr)$rep=json_decode($rr['data'],true)?:[];}catch(Throwable $e){}}
+ respond(['items'=>$items,'checked'=>(object)$checked,'reports'=>(object)$rep,'ready'=>has294(),'app'=>['version'=>APP_VERSION,'schema'=>schema28()]]);
 }
 if(!$post){
  if($op==='/overview'){
