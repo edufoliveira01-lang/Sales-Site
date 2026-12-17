@@ -141,15 +141,19 @@
   const r=opts.root;r.replaceChildren();r.classList.add('t30');
   return r
  }
+ function solo(opts,title){
+  const r=shell(opts),g=el('div','t30x t30x-solo'),m=el('div','t30x-main');g.append(m);r.append(g);
+  const f=el('form','t30-form t30x-card');f.noValidate=true;f.append(el('h2',null,title));
+  const out=el('div','t30-out t30x-out');out.setAttribute('role','status');out.setAttribute('aria-live','polite');
+  m.append(f,out);return {r,f,out,m}
+ }
  function mountPrazo(opts){
-  const r=shell(opts),f=el('form','t30-form');f.noValidate=true;
+  const {r,f,out}=solo(opts,'Sua data');
   const id='t30d'+Math.random().toString(36).slice(2,7);
-  const lab=el('label',null,'Data da decisão ou da carta do INSS');lab.htmlFor=id;
+  const lab=el('label','t30x-field',null);lab.htmlFor=id;const lt=el('span',null,'Data da decisão ou da carta do INSS');
   const inp=el('input');inp.type='date';inp.id=id;inp.max=todayISO();
   const btn=el('button','btn','Calcular os prazos');btn.type='submit';
-  f.append(lab,inp,btn);
-  const out=el('div','t30-out');out.setAttribute('role','status');out.setAttribute('aria-live','polite');
-  r.append(f,out);
+  lab.append(lt,inp);f.append(lab,btn);
   f.addEventListener('submit',e=>{
    e.preventDefault();out.replaceChildren();
    const d=parseDate(inp.value),t=todayISO();
@@ -171,7 +175,7 @@
   })
  }
  function mountQuiz(opts){
-  const r=shell(opts),f=el('form','t30-form'),qs=opts.cfg.questions,ans=qs.map(()=>null);f.noValidate=true;
+  const qs=opts.cfg.questions,ans=qs.map(()=>null);const {f,out}=solo(opts,'Responda '+qs.length+(qs.length===1?' pergunta':' perguntas'));
   qs.forEach((q,i)=>{
    const fs=el('fieldset','t30-q'),lg=el('legend',null,(i+1)+'. '+q.text);fs.append(lg);
    if(q.help)fs.append(el('small',null,q.help));
@@ -179,7 +183,6 @@
    f.append(fs)
   });
   const btn=el('button','btn','Ver resultado');btn.type='submit';f.append(btn);
-  const out=el('div','t30-out');out.setAttribute('role','status');out.setAttribute('aria-live','polite');r.append(f,out);
   f.addEventListener('submit',e=>{
    e.preventDefault();out.replaceChildren();
    const res=quiz(ans,qs);
@@ -189,15 +192,14 @@
   })
  }
  function mountBpc(opts){
-  const r=shell(opts),cfg=opts.cfg,f=el('form','t30-form');f.noValidate=true;
-  if(cfg.includeNote)r.append(el('p','t30-note',cfg.includeNote));
+  const cfg=opts.cfg;const {f,out}=solo(opts,'Quem mora na casa');
+  if(cfg.includeNote)f.append(el('p','t30-note',cfg.includeNote));
   const wrap=el('div','t30-people');let n=0;
-  const row=()=>{n++;const lb=el('label',null,'Renda mensal da pessoa '+n+' (R$)'),i=el('input');i.type='text';i.inputMode='decimal';i.placeholder='0,00';i.setAttribute('autocomplete','off');lb.append(i);wrap.append(lb)};
+  const row=()=>{n++;const lb=el('label','t30x-field'),i=el('input');lb.append(el('span',null,'Renda mensal da pessoa '+n+' (R$)'));i.type='text';i.inputMode='decimal';i.placeholder='0,00';i.setAttribute('autocomplete','off');lb.append(i);wrap.append(lb)};
   row();
-  const add=el('button',null,'Adicionar pessoa da casa');add.type='button';add.addEventListener('click',()=>{if(n<12)row();if(n>=12)add.disabled=true});
+  const add=el('button','t30x-add','+ Adicionar pessoa da casa');add.type='button';add.addEventListener('click',()=>{if(n<12)row();if(n>=12)add.disabled=true});
   const btn=el('button','btn','Calcular');btn.type='submit';
   f.append(wrap,add,btn);
-  const out=el('div','t30-out');out.setAttribute('role','status');out.setAttribute('aria-live','polite');r.append(f,out);
   f.addEventListener('submit',e=>{
    e.preventDefault();out.replaceChildren();
    const vals=[...wrap.querySelectorAll('input')].map(i=>parseMoney(i.value));
