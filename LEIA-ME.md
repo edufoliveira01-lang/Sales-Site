@@ -104,7 +104,7 @@ Ao publicar ou agendar uma matéria com revisão, escolha em **Conta do revisor*
 
 ## Canais de WhatsApp por página, links e redirecionamentos (V29.6)
 
-Menu **Canais de WhatsApp** (titular): o número principal continua em Editar site e vale em todo o site, inclusive nos links `wa.me`. Cadastre até 5 canais adicionais (ex.: Vendas, Atendimento ao cliente) e regras de página ou grupo; sem regra a página usa o principal. A tabela mostra o número de cada página antes de salvar. Os números dos canais também são reconhecidos como oficiais no verificador. Menu **Links e redirecionamentos**: links internos quebrados, redirecionamentos de endereços antigos (destino precisa existir; cadeias e ciclos são recusados) e revisão de SEO por página. Ambos usam a migração 29.4. Testes: `tests/canais-whatsapp29.test.js` e `tests/links29.test.js`.
+Menu **Canais de WhatsApp** (titular): o número principal continua em Editar site e vale em todo o site, inclusive nos links `wa.me`. Cadastre até 5 canais adicionais (ex.: Vendas, Atendimento ao cliente) e regras de página ou grupo; sem regra a página usa o principal. A tabela mostra o número de cada página antes de salvar. Também há regra por palavra no endereço (ex.: `contato`): vale para qualquer página cujo endereço contenha a palavra, nunca para a página inicial; é a menos específica (página escolhida e grupo vencem). Os números dos canais também são reconhecidos como oficiais no verificador. Menu **Links e redirecionamentos**: links internos quebrados, redirecionamentos de endereços antigos (destino precisa existir; cadeias e ciclos são recusados) e revisão de SEO por página. Ambos usam a migração 29.4. Testes: `tests/canais-whatsapp29.test.js` e `tests/links29.test.js`.
 
 ## Página de entrada do ambiente de teste
 

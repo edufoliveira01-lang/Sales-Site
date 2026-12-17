@@ -69,5 +69,8 @@ Segurança passa a listar fixo, WhatsApp principal e canais adicionais (verifica
 ## V29.7 · Dados do escritório (local, parte 2)
 `tests/escritorio29.test.js` (15, com e-mail e OAB fictícios): padrão com os dois nomes sem OAB e nenhum publicado; e-mail inválido, OAB inválida, nome vazio e HTML no nome recusados; salvar; 409 em revisão antiga; com OAB a pessoa aparece com a inscrição em maiúsculas e quem não tem OAB continua oculto; e-mail com `mailto` em Contato e em Canais oficiais; tela no celular sem rolagem horizontal; restauração. `canais-whatsapp29` ajustado: a lista de Canais oficiais na Segurança mostra todos os números por desenho. Regressão: render 22, editor 49, acessibilidade 87 telas sem problema. Sem migração nova (usa `sa_config`).
 
+## V29.7 · Regra de canal por palavra no endereço (local)
+`canais-whatsapp29` ampliado para 29: regra `contem:<palavra>` salva, palavra inválida recusada (400), prévia só afeta endereços com a palavra e nunca a página inicial, e página real de área cujo endereço contém a palavra usa o canal escolhido enquanto a inicial segue no principal. Limite: a seção #contato da página inicial faz parte da página inicial e usa o número principal.
+
 ## Não testado
 Cron e `dbbackup` na HostGator, restauração do banco em outra conta, aparelhos físicos, desempenho, acessibilidade assistiva, TLS real, redirecionamento www, restauração do banco em outra conta, o formulário do instalador em navegador real (recebeu a mesma correção de cabeçalho, mas só foi exercitado por script HTTP), layout em celular, Firefox e Safari.

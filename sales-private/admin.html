@@ -2963,7 +2963,7 @@ async function channels29Admin(){
  const fmt=n=>{n=String(n||'');return n.length===11?'('+n.slice(0,2)+') '+n.slice(2,7)+'-'+n.slice(7):n};
  const chOpts=sel=>'<option value="main"'+(sel==='main'?' selected':'')+'>Principal · '+esc(fmt(data.main))+'</option>'+W.channels.map(c=>'<option value="'+esc(c.id)+'"'+(sel===c.id?' selected':'')+'>'+esc(c.name||'(sem nome)')+'</option>').join('');
  const fixed=[['/','Página inicial'],['/noticias','Blog (lista de matérias)'],['/atuacao/*','Todas as áreas de atuação'],['/noticias/*','Todas as matérias'],['/paginas/*','Todas as páginas criadas']];
- const whereOpts=sel=>'<optgroup label="Grupos">'+fixed.map(f=>'<option value="'+f[0]+'"'+(sel===f[0]?' selected':'')+'>'+f[1]+'</option>').join('')+'</optgroup><optgroup label="Uma página específica">'+data.routes.filter(r=>!['/','/noticias'].includes(r.path)).map(r=>'<option value="'+esc(r.path)+'"'+(sel===r.path?' selected':'')+'>'+esc(r.label)+'</option>').join('')+'</optgroup>';
+ const whereOpts=sel=>'<optgroup label="Grupos">'+fixed.map(f=>'<option value="'+f[0]+'"'+(sel===f[0]?' selected':'')+'>'+f[1]+'</option>').join('')+'</optgroup><optgroup label="Por palavra no endereço"><option value="contem:"'+((sel||'').startsWith('contem:')?' selected':'')+'>Páginas cujo endereço contém uma palavra…</option></optgroup><optgroup label="Uma página específica">'+data.routes.filter(r=>!['/','/noticias'].includes(r.path)).map(r=>'<option value="'+esc(r.path)+'"'+(sel===r.path?' selected':'')+'>'+esc(r.label)+'</option>').join('')+'</optgroup>';
  const draw=()=>{
   box.innerHTML=(data.ready?'':'<p class="metricNotice">Para salvar, abra Saúde e aplique a migração pendente 29.4.</p>')+
   '<section><h2>Número principal</h2><p><b>'+esc(fmt(data.main))+'</b>. É o padrão de todo o site. Para trocá-lo, use <b>Editar site › Canais oficiais</b>: a troca vale em todas as páginas, inclusive nos links de WhatsApp.</p></section>'+
@@ -2971,7 +2971,7 @@ async function channels29Admin(){
   W.channels.map((c,i)=>'<div class="ch29row"><label>Nome do canal<input data-ch="'+i+'" data-k="name" maxlength="40" value="'+esc(c.name)+'"></label><label>WhatsApp com DDD<input data-ch="'+i+'" data-k="number" inputmode="tel" maxlength="17" value="'+esc(fmt(c.number))+'"></label><button type="button" data-rmch="'+i+'">Remover canal</button></div>').join('')+
   (W.channels.length<5?'<button type="button" id="ch29add">Adicionar canal</button>':'')+'</section>'+
   '<section><h2>Em qual página cada número aparece</h2><p>A regra mais específica vence: uma página escolhida vale mais que um grupo. Sem regra, vale o número principal.</p>'+
-  W.rules.map((r,i)=>'<div class="ch29row"><label>Página ou grupo<select data-ru="'+i+'" data-k="match">'+whereOpts(r.match)+'</select></label><label>Usa o canal<select data-ru="'+i+'" data-k="channel">'+chOpts(r.channel)+'</select></label><button type="button" data-rmru="'+i+'">Remover regra</button></div>').join('')+
+  W.rules.map((r,i)=>'<div class="ch29row"><label>Página ou grupo<select data-ru="'+i+'" data-k="match">'+whereOpts(r.match)+'</select></label>'+(r.match.startsWith('contem:')?'<label>Palavra no endereço <small>(ex.: contato)</small><input data-ru="'+i+'" data-k="word" maxlength="30" value="'+esc(r.match.slice(7))+'"></label>':'')+'<label>Usa o canal<select data-ru="'+i+'" data-k="channel">'+chOpts(r.channel)+'</select></label><button type="button" data-rmru="'+i+'">Remover regra</button></div>').join('')+
   '<button type="button" id="ch29rule">Adicionar regra</button></section>'+
   '<section><h2>Resultado: número em cada página</h2><div id="ch29tab" class="ch29tab">Calculando…</div></section>'+
   '<div class="v29bar"><button type="button" id="ch29save" '+(data.ready?'':'disabled')+'>Salvar</button><span id="ch29out" role="status" aria-live="polite"></span></div>';
@@ -2984,7 +2984,8 @@ async function channels29Admin(){
  };
  const later=()=>{clearTimeout(timer);timer=setTimeout(table,300)};
  box.addEventListener('input',e=>{const t=e.target,i=t.dataset.ch;if(i!==undefined){W.channels[+i][t.dataset.k]=t.value;later()}});
- box.addEventListener('change',e=>{const t=e.target;if(t.dataset.ru!==undefined){W.rules[+t.dataset.ru][t.dataset.k]=t.value;later()}});
+ box.addEventListener('change',e=>{const t=e.target;if(t.dataset.ru===undefined)return;if(t.dataset.k==='match'&&t.value==='contem:'){W.rules[+t.dataset.ru].match='contem:contato';draw();return}if(t.dataset.k!=='word'){W.rules[+t.dataset.ru][t.dataset.k]=t.value;later()}});
+ box.addEventListener('input',e=>{const t=e.target;if(t.dataset.ru!==undefined&&t.dataset.k==='word'){W.rules[+t.dataset.ru].match='contem:'+t.value.toLowerCase().replace(/[^a-z0-9-]/g,'');later()}});
  box.addEventListener('click',async e=>{
   const t=e.target,out=$('#ch29out');
   if(t.id==='ch29add'){W.channels.push({id:'c'+Math.random().toString(36).slice(2,8),name:'',number:''});draw();return}
