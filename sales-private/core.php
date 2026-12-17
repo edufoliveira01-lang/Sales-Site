@@ -501,7 +501,8 @@ function office29Clean($in){
 }
 
 // ---- V30.0: ferramentas previdenciárias configuráveis (sem regra jurídica no código)
-const TOOLS30=['prazo'=>'prazo-beneficio-negado','acidente'=>'teste-auxilio-acidente','bpc'=>'renda-per-capita-bpc'];
+const TOOLS30=['prazo'=>'prazo-beneficio-negado','acidente'=>'teste-auxilio-acidente','bpc'=>'renda-per-capita-bpc','tempo'=>'calculadora-tempo-contribuicao'];
+const TEMPO30_FIELDS=['fullYears','ageYears','ageContribPre','ageContribPost','pointsBase','pointsCap','progBaseYears','progCapYears','pedagio100Age'];
 const TOOLS30_EFFECTS=['ok','blocker','missing'];
 function tools30Defaults(){
  $base=['on'=>false,'title'=>'','intro'=>'','disclaimer'=>'','reviewDate'=>'','sources'=>''];
@@ -509,6 +510,7 @@ function tools30Defaults(){
   'prazo'=>$base+['milestones'=>[],'resultNote'=>''],
   'acidente'=>$base+['questions'=>[],'results'=>['good'=>['title'=>'','text'=>''],'bad'=>['title'=>'','text'=>''],'missing'=>['title'=>'','text'=>'']]],
   'bpc'=>$base+['minWage'=>['value'=>'','since'=>''],'fractionNum'=>1,'fractionDen'=>4,'includeNote'=>'','results'=>['under'=>['title'=>'','text'=>''],'over'=>['title'=>'','text'=>'']]],
+ 'tempo'=>$base+['cnis'=>true,'reformDate'=>'','baseYear'=>'','pointsStep'=>'','progStepMonths'=>'','pedagio50Max'=>'','params'=>['F'=>array_fill_keys(TEMPO30_FIELDS,''),'M'=>array_fill_keys(TEMPO30_FIELDS,'')],'indicators'=>''],
  ];
 }
 function tools30Cfg(){
@@ -567,6 +569,25 @@ function tools30Clean($in){
    $o['includeNote']=$t($x['includeNote']??'',900,'Explicação do que entra na conta: até 900 caracteres.',false,true);
    $o['results']=[];foreach(['under','over'] as $r){$rr=$x['results'][$r]??[];check(is_array($rr),'Confira os resultados.');$o['results'][$r]=['title'=>$t($rr['title']??'',90,'Título do resultado: até 90 caracteres.'),'text'=>$t($rr['text']??'',600,'Texto do resultado: até 600 caracteres.',false,true)];}
    if($o['on']){check($o['minWage']['value']!==''&&$o['minWage']['since']!==''&&$o['reviewDate']!==''&&$o['title']!==''&&$o['disclaimer']!=='','Para ligar a ferramenta preencha título, aviso, salário mínimo com data de vigência e a data da revisão do advogado.');foreach($o['results'] as $r)check($r['title']!==''&&$r['text']!=='','Preencha título e texto dos dois resultados.');}
+  }
+  if($k==='tempo'){
+   $o['cnis']=($x['cnis']??true)===true;
+   $rd2=(string)($x['reformDate']??'');check($rd2===''||(preg_match('/^\d{4}-\d{2}-\d{2}$/D',$rd2)&&date('Y-m-d',strtotime($rd2)?:0)===$rd2),'Confira a data de referência da regra de transição.');$o['reformDate']=$rd2;
+   $ni=function($v,$min,$max,$msg){check($v===''||(is_int($v)&&$v>=$min&&$v<=$max),$msg);return $v;};
+   $o['baseYear']=$ni($x['baseYear']??'',1990,2100,'Ano-base: número inteiro de 1990 a 2100.');
+   $o['pointsStep']=$ni($x['pointsStep']??'',0,12,'Pontos por ano: inteiro de 0 a 12.');
+   $o['progStepMonths']=$ni($x['progStepMonths']??'',0,36,'Meses por ano da idade progressiva: inteiro de 0 a 36.');
+   $o['pedagio50Max']=$ni($x['pedagio50Max']??'',1,120,'Limite do pedágio de 50% em meses: inteiro de 1 a 120.');
+   $ranges=['fullYears'=>[1,60],'ageYears'=>[30,90],'ageContribPre'=>[0,60],'ageContribPost'=>[0,60],'pointsBase'=>[1,300],'pointsCap'=>[1,300],'progBaseYears'=>[30,90],'progCapYears'=>[30,90],'pedagio100Age'=>[30,90]];
+   $o['params']=[];$complete=$o['reformDate']!==''&&$o['baseYear']!==''&&$o['pointsStep']!==''&&$o['progStepMonths']!==''&&$o['pedagio50Max']!=='';
+   foreach(['F','M'] as $g){$pp=$x['params'][$g]??null;check(is_array($pp),'Faltam os parâmetros do grupo '.$g.'.');$o['params'][$g]=[];
+    foreach($ranges as $f=>[$a,$b]){$o['params'][$g][$f]=$ni($pp[$f]??'',$a,$b,'Parâmetro '.$f.' ('.$g.'): inteiro de '.$a.' a '.$b.'.');if($o['params'][$g][$f]==='')$complete=false;}
+    check($o['params'][$g]['pointsCap']===''||$o['params'][$g]['pointsBase']===''||$o['params'][$g]['pointsCap']>=$o['params'][$g]['pointsBase'],'O teto de pontos não pode ser menor que o ponto inicial ('.$g.').');
+    check($o['params'][$g]['progCapYears']===''||$o['params'][$g]['progBaseYears']===''||$o['params'][$g]['progCapYears']>=$o['params'][$g]['progBaseYears'],'O teto da idade progressiva não pode ser menor que a inicial ('.$g.').');}
+   $ind=trim((string)($x['indicators']??''));$il=preg_split('/\R/u',$ind,-1,PREG_SPLIT_NO_EMPTY);check(count($il)<=40,'Use até 40 indicadores.');
+   foreach($il as $ln){$pp=explode('|',$ln,2);check(count($pp)===2&&preg_match('/^[A-Z0-9-]{2,22}$/D',trim($pp[0]))&&mb_strlen(trim($pp[1]))>=3&&mb_strlen(trim($pp[1]))<=300&&!preg_match('/[<>\x00-\x1f]/u',$ln),'Indicadores: uma linha por indicador no formato CODIGO | explicação (código em maiúsculas, até 22 caracteres).');}
+   $o['indicators']=implode("\n",array_map(fn($l)=>implode(' | ',array_map('trim',explode('|',$l,2))),$il));
+   if($o['on'])check($complete&&$o['reviewDate']!==''&&$o['title']!==''&&$o['disclaimer']!=='','Para ligar a ferramenta preencha título, aviso, data da revisão do advogado e TODOS os parâmetros das regras (os dois grupos).');
   }
   $out[$k]=$o;
  }

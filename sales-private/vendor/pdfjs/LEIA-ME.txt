@@ -1,0 +1,1 @@
+pdf.js 3.11.174 (Apache-2.0), Mozilla. Hospedado no próprio site para a leitura local do CNIS; nada é enviado a terceiros.

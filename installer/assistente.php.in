@@ -97,7 +97,12 @@ function run28($origin,$secret,&$htSize){
  umask(0077);
  need(mkdir($private,0700),'Não foi possível reservar a pasta privada.');
  $GLOBALS['dirs28'][]=$private;
- foreach($files as $path=>$data)if(str_starts_with($path,'sales-private/'))put28($private.'/'.basename($path),base64_decode($data,true),0600);
+ foreach($files as $path=>$data)if(str_starts_with($path,'sales-private/')){
+  $rel=substr($path,14);need(preg_match('~^[A-Za-z0-9._/-]+$~D',$rel)&&!str_contains($rel,'..'),'Nome de arquivo inválido no pacote.');
+  $dest=$private.'/'.$rel;$sub=dirname($dest);
+  $acc=$private;foreach(array_filter(explode('/',dirname($rel)),fn($x)=>$x!=='.'&&$x!=='') as $seg){$acc.='/'.$seg;if(!is_dir($acc)){need(mkdir($acc,0700),'Não foi possível criar uma subpasta privada.');$GLOBALS['dirs28'][]=$acc;}}
+  put28($dest,base64_decode($data,true),0600);
+ }
  $cfg=require $private.'/config.example.php';
  $cfg=array_replace($cfg,compact('origin','dsn','user'));
  $cfg['password']=$pass;$cfg['admin']=$email;$cfg['public_dir']=__DIR__;$cfg['secret_key']=bin2hex(random_bytes(32));

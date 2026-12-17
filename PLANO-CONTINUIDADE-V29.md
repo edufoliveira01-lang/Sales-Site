@@ -128,17 +128,18 @@ Autoria, OAB, revisor, fonte e data de revisão dos artigos; e-mail de contato a
 - [ ] Recuperação assistida e alerta de nova solicitação com **e-mail real** (item 34): depende de `notify` e `mail_from` configurados e de um envio controlado autorizado.
 - [ ] Termos de uso e identificação completa no rodapé: dependem de razão social, inscrição e redação aprovadas.
 
-### V30.3 · Calculadora de tempo de contribuição com leitura local de CNIS
+### V30.3 · Calculadora de tempo de contribuição com leitura local de CNIS *(mecanismo entregue em código e testado localmente; regras e CNIS real pendentes)*
 
-Protótipo recebido: calculadora das regras da EC 103/2019 (idade, pontos, idade mínima progressiva, pedágios de 50% e 100%) e leitura do PDF do CNIS com pdf.js, glossário de indicadores, avisos antifraude e WhatsApp sem dados. Para entrar no site:
+Entregue: quarta ferramenta do menu **Ferramentas** (`/ferramentas/calculadora-tempo-contribuicao`), com a mesma trava das outras: desligada, sem regra, só liga com título, aviso, data de revisão do advogado e **todos** os parâmetros preenchidos. Todos os números das regras (anos de contribuição, idades, pontos, idade progressiva, pedágios, data de referência, limites e indicadores do CNIS) são digitados e revisados pelo advogado; o código só tem as fórmulas. O botão **Carregar proposta de regras do protótipo (para revisão)** preenche os campos com os números do protótipo do escritório, sem ligar nada.
 
-- [ ] **Hospedar o leitor de PDF no próprio site.** O protótipo carrega o pdf.js do cdnjs, o que a política de segurança do site bloqueia e quebraria a promessa de nada sair do aparelho; incluir `pdf.min.js` e o worker (licença Apache-2.0) como arquivos do pacote, com cache e sem chamadas externas.
-- [ ] Encaixar como tipo de ferramenta no menu Ferramentas, com a mesma trava: desligada até o advogado revisar. As **regras e valores do protótipo entram como proposta carregável ("Carregar regras sugeridas")**, nunca publicadas sozinhas; tabelas por ano (pontos, idade progressiva) e exigências ficam editáveis, com data de vigência e fonte oficial.
-- [ ] Validar a leitura com **PDF real de CNIS, feita pelo escritório localmente**; nenhum dado real vai para repositório, prompt ou servidor. Eu testo com PDFs fictícios gerados (vínculos sobrepostos, sem data de saída, indicadores, muitas páginas, PDF com senha ou sem texto).
-- [ ] Mostrar sempre o que foi lido e o que não foi; recusa clara quando o formato não for reconhecido.
-- [ ] Acessibilidade e celular: soltar arquivo e botão "Escolher o PDF"; teclado; leitor de tela.
-- [ ] Botão de WhatsApp leva só os tempos e a regra mais próxima, sem CPF, datas pessoais ou documento (conferir no teste de rede).
-- [ ] Ligar a ferramenta à página Aposentadorias e a um artigo de apoio ("Como ler o CNIS").
+- [x] **Leitor de PDF hospedado no próprio site** (pdf.js 3.11.174, Apache-2.0, em `sales-private/vendor/pdfjs/`, com licença), carregado só quando o visitante usa o CNIS, sem `eval` e sem chamar domínio externo; o instalador passou a criar subpastas privadas (testado com instalação nova).
+- [x] Leitura **100% no aparelho**: nada é enviado, nada fica guardado, aviso explícito na tela, sem pedir CPF, senha ou documentos; mostra o que foi lido (vínculos, sobreposições fundidas, vínculo sem data de fim, carência aproximada, indicadores traduzidos, indicadores desconhecidos) e o que **não** foi lido (salários, especial, rural, fora do CNIS).
+- [x] Falhas tratadas com mensagem clara: não é PDF, PDF danificado ou com senha, PDF sem vínculos reconhecíveis (não finge precisão).
+- [x] Calculadora das cinco regras com a data estimada de cada uma, regra mais próxima destacada, direito adquirido sinalizado; WhatsApp leva só o tempo e a regra (sem nascimento nem datas do CNIS).
+- [x] Melhorias sobre o protótipo: agrupamento do texto do PDF por linha com tolerância, indicadores por palavra inteira (o protótipo marcava "PEND" dentro de "IREM-INDPEND"), datas inválidas recusadas.
+- [ ] **Advogado revisa as regras e os textos** (o protótipo traz citações legais e números que não foram validados aqui).
+- [ ] **Validar a leitura com um PDF real de CNIS**, feita pelo escritório localmente; o parser foi testado só com PDFs fictícios. Se o formato real diferir, ajustar o leitor.
+- [ ] Ligar a ferramenta à página Aposentadorias e a um artigo de apoio (V30.4 e V30.5).
 
 ### V30.4 · Home e áreas com ferramentas e acabamento
 
@@ -182,7 +183,7 @@ Ordem de execução. Os blocos A a F do plano original ficam mapeados na seção
 | **V30.0** | Ferramentas prioridade 1: prazo do benefício negado, teste de auxílio-acidente, renda per capita do BPC *(mecanismo entregue em código e testado localmente; nenhuma regra jurídica embutida, ferramentas desligadas até o advogado preencher e revisar)* | V29.9 e decisão jurídica sobre os textos |
 | **V30.1** | Correções de comportamento do painel e do site apontadas no relatório de 17/12/2026 *(entregue em código e testado localmente)* | V30.0 |
 | **V30.2** | Operação e privacidade: backup automático com restauração testada, retenção, canal de privacidade, segundo administrador *(código, testes e roteiro entregues; execução na HostGator pendente)* | Decisões e dados do escritório |
-| **V30.3** | Calculadora de tempo de contribuição com leitura local de CNIS (protótipo do escritório) | Regras revisadas pelo advogado; PDF real de CNIS para validar a leitura |
+| **V30.3** | Calculadora de tempo de contribuição com leitura local de CNIS (protótipo do escritório) *(mecanismo entregue em código e testado localmente; regras e CNIS real pendentes)* | Regras revisadas pelo advogado; PDF real de CNIS para validar a leitura |
 | **V30.4** | Home e áreas com ferramentas, "para quem é", etapa depois do WhatsApp e Segurança ampliada | V30.0 e V30.3; textos aprovados |
 | **V30.5** | Notícias semanais úteis ligadas às áreas e ferramentas (antes numerada V30.1) | V29.9 |
 | **V31.0** | Pronto para publicar | V29.x, V30.x e aprovações do escritório |
