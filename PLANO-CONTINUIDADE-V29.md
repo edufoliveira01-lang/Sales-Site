@@ -69,6 +69,96 @@ Relatório externo somente leitura, enviado pelo responsável. Conferido contra 
 
 Ordem adotada: V29.7 → V29.8 → V29.9 → V30.0 → V30.1 → V31.0 (publicar). A publicação só ocorre com as aprovações do escritório.
 
+## Relatório completo de 17/12/2026: o que já foi feito e o que resta
+
+O relatório do escritório (63 itens testados em PC e celular: 17 conferidos, 30 com problema, 16 dúvidas) e o protótipo da calculadora foram conferidos contra o código. O relatório observou o sistema na versão 29.6; as entregas V29.7 a V30.0 chegaram depois. Esta seção **elimina o que já está feito** e organiza o que resta.
+
+### Já resolvido em código (retestar no ambiente de teste e fechar os relatos)
+
+| Achado do relatório | Entrega | O que falta |
+|---|---|---|
+| Resultado duplicado na busca | V29.7 | Nada |
+| Seção Segurança sem WhatsApp oficial; lista de canais | V29.7 | Nada (lista usa os Canais de WhatsApp) |
+| Versões menores das imagens (item 13) | V29.6, migração 29.6 | Retestar após a migração; usar o botão para imagens antigas |
+| Cache público e cabeçalhos (item 14) | V29.6 | Retestar; a falha "Failed to fetch" de Saúde no celular segue em V30.1 |
+| Links quebrados, redirecionamentos e mapa de URLs (itens 17, 54) | V29.6 | Conferência real depende da lista de endereços antigos |
+| Revisão de SEO por matéria (item 15, parte) | V29.6 | Alerta de título longo dentro do editor (V30.1) |
+| Destaque fixo no lugar do carrossel (item 6) | V29.8 | Ligar em Destaques e conferir o celular |
+| Página O escritório, e-mail público, advogados identificados (itens 4, 11, 49, parte) | V29.7 e V29.8 | OAB e e-mail entram no painel; fotos seguem excluídas |
+| Revisor ligado a conta ativa e aprovação da versão exata (item 11, parte) | V29.5 | Preencher autoria e revisão nos artigos |
+| Conteúdo das áreas: campo completo, fontes oficiais e data de revisão (itens 18, 19, 30, parte) | V29.9 | O texto jurídico, que é do advogado |
+| Ferramentas de prazo, auxílio-acidente e renda do BPC (itens 62 e 63, parte) | V30.0, mecanismo | Regras e textos do advogado |
+| WhatsApp comercial e de atendimento por página (item 25 de canais) | V29.6 e V29.7 | Cadastrar o canal e a regra no painel |
+| Qualificação do contato e indicadores com "Sem dados" (itens 21 a 23, parte) | V29.6 | Critério do escritório; seção de audiência segue pendente |
+| Acesso ao endereço de teste com página própria (não estava no relatório) | V29.6 | Desligar a Privacidade de diretório do cPanel |
+| Verificador reativo e editável, relatos do checklist, relatório do checklist | V29.4 e V29.9.1 | Nada |
+| Endereço e horário do Contato (corrigidos em 16/12) | Dado no painel | **Atenção:** o relatório registra "9h às 12h e das 13h30 às 17h", mas o escritório confirmou **segunda a sexta, 9h às 17h30, sábado fechado**; ajustar em Editar site |
+
+### Dados que só o escritório tem (nenhum código resolve)
+
+Autoria, OAB, revisor, fonte e data de revisão dos artigos; e-mail de contato a publicar (o do Facebook não está confirmado, o confirmado é contato@saleseassociados.com.br); redes sociais e frase institucional do rodapé; frase de prazo de retorno; transporte e estacionamento; OAB dos advogados; razão social e inscrição para o rodapé; texto jurídico das áreas e das ferramentas; salário mínimo vigente e regras para o BPC; critério de contato qualificado; prazo de retenção; canal de privacidade.
+
+### V30.1 · Correções de comportamento (lista de quem desenvolve)
+
+- [ ] Descartar rascunho local não remove o rascunho (item 2).
+- [ ] Editor aberto bloqueia a navegação pelo menu sem aviso claro; trocar por pergunta "descartar ou salvar rascunho?" (item 2).
+- [ ] Aba Lixeira mostra a mensagem de Arquivados (item 10).
+- [ ] Saúde responde "Failed to fetch" no celular (item 14): medir o tempo das verificações e tornar a resposta incremental ou com tempo limite.
+- [ ] Título de busca longo sem alerta dentro do editor; duplicidade de título (item 15).
+- [ ] Prévia do aviso jurídico mostra a Home, não o fim de uma matéria (item 12).
+- [ ] Espaços em links da Home ("Continuelendo", "separarpara"): conferir no HTML e no leitor de tela.
+- [ ] Carrossel: sobreposição de textos e texto abaixo da dobra no celular; com o destaque fixo já disponível, tornar o fixo o padrão sugerido e corrigir a transição.
+- [ ] Prévia em três telas cortada em janela estreita.
+- [ ] Menu Notícias aponta para a seção da Home em vez de `/noticias`.
+- [ ] Segurança e Central de segurança abrem a mesma tela: renomear ou separar de Equipe/Minha conta/Saúde.
+- [ ] Indicadores da Visão geral inconsistentes entre leituras: reproduzir com dados e fixar a fonte do número.
+- [ ] Barra de formatação do editor rola de lado no celular (limitação de layout; avaliar quebrar em duas linhas).
+- [ ] Seção de audiência (origem, páginas de entrada, dispositivos) com consentimento (item 22).
+- [ ] "Como chegar" (transporte e estacionamento) em Dados do escritório, exibido em Contato e O escritório (item 29).
+- [ ] Canal de privacidade: usar o e-mail de Dados do escritório na página de Privacidade e corrigir "site oficial" no ambiente de teste (item 45).
+
+### V30.2 · Operação e privacidade (travam a publicação)
+
+- [ ] Backup automático: agendar `dbbackup` no cron com destino, chave e retenção; cópia externa cifrada; **restauração testada** em banco de teste; registrar no painel a data do último backup e o teste (itens 47, 52). A rotina e os comandos já existem; falta o agendamento, o roteiro e a prova.
+- [ ] Retenção: aprovar o prazo, simular o efeito, agendar `cleanup` e mostrar o resultado em Saúde (item 46).
+- [ ] Segundo administrador e códigos de reserva guardados fora do celular; perfil Advogado e Atendimento testados com contas de teste (itens 40 a 42).
+- [ ] Recuperação de acesso assistida (item 38) e alerta de nova solicitação com envio controlado (item 34), em rodada autorizada.
+- [ ] Termos de uso simples e identificação completa no rodapé (depende de dados do escritório).
+
+### V30.3 · Calculadora de tempo de contribuição com leitura local de CNIS
+
+Protótipo recebido: calculadora das regras da EC 103/2019 (idade, pontos, idade mínima progressiva, pedágios de 50% e 100%) e leitura do PDF do CNIS com pdf.js, glossário de indicadores, avisos antifraude e WhatsApp sem dados. Para entrar no site:
+
+- [ ] **Hospedar o leitor de PDF no próprio site.** O protótipo carrega o pdf.js do cdnjs, o que a política de segurança do site bloqueia e quebraria a promessa de nada sair do aparelho; incluir `pdf.min.js` e o worker (licença Apache-2.0) como arquivos do pacote, com cache e sem chamadas externas.
+- [ ] Encaixar como tipo de ferramenta no menu Ferramentas, com a mesma trava: desligada até o advogado revisar. As **regras e valores do protótipo entram como proposta carregável ("Carregar regras sugeridas")**, nunca publicadas sozinhas; tabelas por ano (pontos, idade progressiva) e exigências ficam editáveis, com data de vigência e fonte oficial.
+- [ ] Validar a leitura com **PDF real de CNIS, feita pelo escritório localmente**; nenhum dado real vai para repositório, prompt ou servidor. Eu testo com PDFs fictícios gerados (vínculos sobrepostos, sem data de saída, indicadores, muitas páginas, PDF com senha ou sem texto).
+- [ ] Mostrar sempre o que foi lido e o que não foi; recusa clara quando o formato não for reconhecido.
+- [ ] Acessibilidade e celular: soltar arquivo e botão "Escolher o PDF"; teclado; leitor de tela.
+- [ ] Botão de WhatsApp leva só os tempos e a regra mais próxima, sem CPF, datas pessoais ou documento (conferir no teste de rede).
+- [ ] Ligar a ferramenta à página Aposentadorias e a um artigo de apoio ("Como ler o CNIS").
+
+### V30.4 · Home e áreas com ferramentas e acabamento
+
+- [ ] Bloco "Ferramentas gratuitas" na Home logo depois das áreas (hoje só há links no rodapé de Contato).
+- [ ] Cada área aponta para a sua ferramenta (Aposentadorias: tempo de contribuição; Benefício negado: prazo; BPC: renda; Auxílio-acidente: teste).
+- [ ] Nos cartões de área, uma linha "para quem é" e uma "sinal de que vale analisar" (texto aprovado).
+- [ ] Atendimento em 3 etapas explica o que acontece depois do primeiro WhatsApp e o tempo de retorno (texto do escritório).
+- [ ] Segurança: o que o escritório nunca pede, o que fazer se já pagou ou passou dados e relato com print (textos aprovados pelo advogado; hoje só o padrão do verificador).
+- [ ] WhatsApp flutuante: decidir ligar para o tráfego de celular.
+- [ ] Padronizar os campos do formulário (com ou sem e-mail) em Home e áreas.
+
+### V30.5 · Notícias semanais
+
+Calendário editorial (um artigo útil por semana, 600 a 1.000 palavras) com autor, revisão, fonte e chamada para a área ou ferramenta; escrita do escritório, apoio técnico do editor e do controle editorial já prontos.
+
+### Decisões do escritório que continuam abertas
+
+Medição e privacidade (somente estatística própria ou Google Analytics e Search Console; Meta Pixel e API de Conversões); ferramentas opcionais de comportamento; Perfil da Empresa no Google; anúncios; chat de pré-atendimento (avaliar se o WhatsApp já resolve); fotos e vídeos (confirmar a exclusão); segundo administrador; autorização, janela e reversão da publicação.
+
+### Rodada autorizada (itens que só fecham com permissão)
+
+Já testados localmente com contas e dados fictícios: duplicar, arquivar, restaurar e excluir artigo; redirecionamento; perfis de advogado e atendimento; destaque fixo. **Seguem para o servidor real, com autorização e reversão:** submenu e omissão de destino fora do ar; envio de agendamento e alerta; recuperação de acesso; Google Agenda e conexão entre canais; leitura de CNIS real; cron e restauração do banco na HostGator.
+
 ## 2. Sequência de versões
 
 Ordem de execução. Os blocos A a F do plano original ficam mapeados na seção 4.
@@ -87,9 +177,13 @@ Ordem de execução. Os blocos A a F do plano original ficam mapeados na seção
 | **V29.8** | Credibilidade: página O escritório com equipe e OAB e destaque fixo no lugar do carrossel *(entregue em código e testado localmente)*; fotos só com autorização | Nomes, OAB e fotos autorizados pelo escritório |
 | **V29.9** | Conteúdo das 6 áreas: campo de conteúdo completo com fontes oficiais e trava de revisão do advogado *(estrutura entregue em código e testada localmente)*; o texto jurídico depende do advogado (roteiro em ROTEIRO-CONTEUDO-AREAS.md) | Revisão jurídica do advogado responsável |
 | **V30.0** | Ferramentas prioridade 1: prazo do benefício negado, teste de auxílio-acidente, renda per capita do BPC *(mecanismo entregue em código e testado localmente; nenhuma regra jurídica embutida, ferramentas desligadas até o advogado preencher e revisar)* | V29.9 e decisão jurídica sobre os textos |
-| **V30.1** | Notícias semanais úteis ligadas às áreas e ferramentas | V29.9 |
-| **V31.0** | Pronto para publicar (era V30.0) | V29.x, V30.x e aprovações do escritório |
-| **V32.0** | Ferramentas prioridade 2 e 3 e integrações | Site estável após a troca |
+| **V30.1** | Correções de comportamento do painel e do site apontadas no relatório de 17/12/2026 | V30.0 |
+| **V30.2** | Operação e privacidade: backup automático com restauração testada, retenção, canal de privacidade, segundo administrador | Decisões e dados do escritório |
+| **V30.3** | Calculadora de tempo de contribuição com leitura local de CNIS (protótipo do escritório) | Regras revisadas pelo advogado; PDF real de CNIS para validar a leitura |
+| **V30.4** | Home e áreas com ferramentas, "para quem é", etapa depois do WhatsApp e Segurança ampliada | V30.0 e V30.3; textos aprovados |
+| **V30.5** | Notícias semanais úteis ligadas às áreas e ferramentas (antes numerada V30.1) | V29.9 |
+| **V31.0** | Pronto para publicar | V29.x, V30.x e aprovações do escritório |
+| **V32.0** | Ferramentas prioridade 2 e 3 (sem a calculadora de tempo, que passou para V30.3) e integrações | Site estável após a troca |
 | **V33+** | Chat e simuladores | Decisão jurídica e piloto sem IA |
 
 ### V28.2 · Consolidação e saúde do sistema (sem funcionalidade nova para o visitante)
