@@ -66,5 +66,8 @@ Migração 29.4 para 29.6 aplicada pelo botão (TOTP e confirmação de backup):
 ## V29.7 · Correções da auditoria (local, parte 1)
 Segurança passa a listar fixo, WhatsApp principal e canais adicionais (verificado no HTML); busca une itens da seção com o mesmo título (1 resultado "Nossa história" em vez de 2); render 22 sem falhas. Endereço e horário divergentes: confirmados como conteúdo do painel, não do código.
 
+## V29.7 · Dados do escritório (local, parte 2)
+`tests/escritorio29.test.js` (15, com e-mail e OAB fictícios): padrão com os dois nomes sem OAB e nenhum publicado; e-mail inválido, OAB inválida, nome vazio e HTML no nome recusados; salvar; 409 em revisão antiga; com OAB a pessoa aparece com a inscrição em maiúsculas e quem não tem OAB continua oculto; e-mail com `mailto` em Contato e em Canais oficiais; tela no celular sem rolagem horizontal; restauração. `canais-whatsapp29` ajustado: a lista de Canais oficiais na Segurança mostra todos os números por desenho. Regressão: render 22, editor 49, acessibilidade 87 telas sem problema. Sem migração nova (usa `sa_config`).
+
 ## Não testado
 Cron e `dbbackup` na HostGator, restauração do banco em outra conta, aparelhos físicos, desempenho, acessibilidade assistiva, TLS real, redirecionamento www, restauração do banco em outra conta, o formulário do instalador em navegador real (recebeu a mesma correção de cabeçalho, mas só foi exercitado por script HTTP), layout em celular, Firefox e Safari.

@@ -118,6 +118,10 @@ Em **Atendimento › Acesso ao endereço de teste** o titular define um código 
 - **Indicadores:** em **Atendimento**, escreva o critério de contato qualificado; em cada pedido, marque Qualificado, Não qualificado ou Teste/equipe. O painel compara 30 dias com os 30 anteriores e mostra "Sem dados" quando não há base.
 - **Mapa de URLs:** em **Links e redirecionamentos**, cole `antigo;novo` por linha. Testes: `tests/variantes29`, `cache29`, `indicadores29`, `links29`.
 
+## Dados do escritório (V29.7)
+
+Menu **Dados do escritório** (titular): e-mail público (Contato e Canais oficiais) e advogados identificados. Cada pessoa **só aparece no site quando a OAB estiver preenchida** (UF e número); sem ela o nome fica guardado e não é publicado. Não há fotos. Horário e endereço continuam em Editar site (padrão novo: segunda a sexta, das 9h às 17h30; sábado fechado). Teste: `tests/escritorio29.test.js`.
+
 ## Medição no ambiente de teste (V29.2.1)
 
 Para validar as ferramentas de verdade antes da troca de domínio, a **medição** (visitas, cliques em WhatsApp, telefone e mapa, triagem, campanhas UTM e pedidos por origem) pode ficar ligada em um endereço de teste. Ela é independente da **indexação**, que continua bloqueada fora do domínio oficial (`noindex`, sem sitemap). Liga-se em **Atendimento > Medição de visitas neste endereço de teste** ou com `'measure'=>true` no `config.php`. Regras que continuam valendo: só conta visitante que aceitou as estatísticas, não conta quem está logado no painel (teste em outra janela, sem login), nem robôs, nem endereços com `?teste`. Para testar campanhas, cadastre o código em `campaigns` no `config.php` (exemplo `'campaigns'=>['meta/cpc/c01']`) e abra o site com `?utm_source=meta&utm_medium=cpc&utm_campaign=c01`. O selo do cabeçalho mostra "Homologação · medição ativa" (para esconder só o selo, `'staging_badge'=>false` no `config.php`; não é recomendado, pois o selo lembra que o endereço não é o oficial). Antes da publicação, confira se os números de teste devem ser descartados.

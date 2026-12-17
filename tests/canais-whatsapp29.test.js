@@ -10,7 +10,7 @@ const p=await (await br.newContext({ignoreHTTPSErrors:true})).newPage();const er
 await p.goto(BASE+'/login');await p.fill('[name=email]',EMAIL);await p.fill('[name=password]',PASSWORD);await p.fill('[name=otp]',totp(SECRET));await p.click('button');await p.waitForSelector('aside');
 const call=(u,b)=>p.evaluate(async([u,b])=>{const r=await fetch('/api/admin'+u,b?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)}:{});return {s:r.status,j:await r.json().catch(()=>({}))}},[u,b]);
 const pub=await (await br.newContext({ignoreHTTPSErrors:true})).newPage();
-const wa=async path=>{await pub.goto(BASE+path);const html=await pub.content();return [...new Set([...html.matchAll(/wa\.me\/55(\d{10,11})/g)].map(m=>m[1]))]};
+const wa=async path=>{await pub.goto(BASE+path);const hrefs=await pub.evaluate(()=>[...document.querySelectorAll('a[href*="wa.me/55"]')].filter(a=>!a.closest('.official29')).map(a=>a.getAttribute('href')));return [...new Set(hrefs.map(h=>(h.match(/wa\.me\/55(\d{10,11})/)||[])[1]))]};
 let g=(await call('/channels')).j;ok('tela lê a configuração (principal e tabela de páginas)',g.ready&&/^\d{11}$/.test(g.main)&&g.table.length>=2);
 const main=g.main;const area=g.routes.find(r=>r.path.startsWith('/atuacao/'));const area2=g.routes.filter(r=>r.path.startsWith('/atuacao/'))[1];
 await call('/channels-save',{config:{channels:[],rules:[]},revision:g.revision,confirm:main});g=(await call('/channels')).j;
@@ -35,7 +35,7 @@ await pub.goto(BASE+'/');const off=await pub.evaluate(()=>document.documentEleme
 let home=(await call('')).j.state.home;const o={whats:home.whats,fixed:home.fixed,extra:home.extra};const N='13977776666';
 r=await call('/save',{item:'home',data:{...home,whats:N},confirmChannels:N+'|'+o.fixed+'|'+o.extra});ok('troca do principal (com confirmação) salva',r.s===200);
 const homeHtml=await (async()=>{await pub.goto(BASE+'/');return pub.content()})();
-ok('todos os links de WhatsApp da inicial usam o novo principal',(await wa('/')).join()===N&&!homeHtml.includes(o.whats.slice(2)+'-')&&!homeHtml.includes(o.whats));
+ok('todos os links de WhatsApp da inicial (fora da lista de canais oficiais) usam o novo principal',(await wa('/')).join()===N);
 ok('página com regra de vendas continua no canal de vendas',area2?(await wa(area2.path)).join()===V:true);
 // limpeza
 home=(await call('')).j.state.home;await call('/save',{item:'home',data:{...home,...o},confirmChannels:o.whats+'|'+o.fixed+'|'+o.extra});
