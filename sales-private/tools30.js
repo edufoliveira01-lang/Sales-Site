@@ -139,7 +139,6 @@
  }
  function shell(opts){
   const r=opts.root;r.replaceChildren();r.classList.add('t30');
-  if(opts.cfg.intro){opts.cfg.intro.split(/\n+/).forEach(p=>r.append(el('p','t30-intro',p)))}
   return r
  }
  function mountPrazo(opts){
@@ -216,21 +215,64 @@
   if(root.pdfjsLib)return Promise.resolve(root.pdfjsLib);
   return new Promise((ok,fail)=>{const s=document.createElement('script');s.src='/vendor/pdfjs/pdf.min.js';s.onload=()=>{root.pdfjsLib.GlobalWorkerOptions.workerSrc='/vendor/pdfjs/pdf.worker.min.js';ok(root.pdfjsLib)};s.onerror=()=>fail(new Error('pdf'));document.head.append(s)})
  }
+
  function mountTempo(opts){
   const r=shell(opts),cfg=opts.cfg,ind=indMap(cfg.indicators);let cnis=null;
-  const today=todayISO();
-  const rid=Math.random().toString(36).slice(2,7);
-  const num=(id,label,max)=>{const l=el('label',null,label);const i=el('input');i.type='number';i.min='0';i.max=String(max);i.inputMode='numeric';i.id=id;l.append(i);return [l,i]};
-  // --- leitura do CNIS
-  const cb=el('section','t30-cnis');
+  const today=todayISO(),rid=Math.random().toString(36).slice(2,7);
+  const grid=el('div','t30x'),main=el('div','t30x-main'),side=el('aside','t30x-side');grid.append(main,side);r.append(grid);
+  const unit=(id,label,max,suffix)=>{const w=el('label','t30x-unit'),i=el('input');i.type='number';i.min='0';i.max=String(max);i.inputMode='numeric';i.id=id;i.setAttribute('aria-label',label);const sp=el('span',null,suffix);w.append(i,sp);return [w,i]};
+  const setYM=(a,m,total)=>{a.value=String(Math.floor(total/12));m.value=String(total%12)};
+  const readYM=(a,m)=>{const x=a.value===''?null:+a.value,y=m.value===''?0:+m.value;return x===null||!Number.isInteger(x)||!Number.isInteger(y)||x<0||y<0||y>11?null:x*12+y};
+  // ---------- formulário (coluna principal)
+  const form=el('form','t30-form t30x-card');form.noValidate=true;
+  form.append(el('h2',null,'Seus dados'));
+  const sx=el('fieldset','t30x-seg');sx.append(el('legend',null,'Sexo, para aplicar as regras de cada grupo'));
+  const segs=el('div','t30x-segs');
+  [['F','Mulher'],['M','Homem']].forEach(([v,t])=>{const lb=el('label','t30x-pill'),rd=el('input');rd.type='radio';rd.name='sx'+rid;rd.value=v;lb.append(rd,el('span',null,t));segs.append(lb)});sx.append(segs);form.append(sx);
+  const bl=el('label','t30x-field',null),bi=el('input');bi.type='date';bi.max=today;bl.append(el('span',null,'Data de nascimento'),bi);form.append(bl);
+  const g1=el('div','t30x-group');g1.append(el('b',null,'Tempo de contribuição até hoje'));const r1=el('div','t30x-row');const [hAw,hA]=unit('a'+rid,'Anos de contribuição até hoje',80,'anos'),[hMw,hM]=unit('b'+rid,'Meses de contribuição até hoje',11,'meses');r1.append(hAw,hMw);g1.append(r1);form.append(g1);
+  const g2=el('div','t30x-group');g2.append(el('b',null,'Tempo de contribuição até '+toBR(cfg.reformDate)));const r2=el('div','t30x-row');const [rAw,rA]=unit('c'+rid,'Anos de contribuição até a data de referência',80,'anos'),[rMw,rM]=unit('d'+rid,'Meses de contribuição até a data de referência',11,'meses');r2.append(rAw,rMw);g2.append(r2,el('small',null,'Se você ainda não contribuía nessa data, deixe 0 e 0.'));form.append(g2);
+  const go=el('button','btn','Calcular quanto falta');go.type='submit';form.append(go);
+  const out=el('div','t30-out t30x-out');out.setAttribute('role','status');out.setAttribute('aria-live','polite');
+  main.append(form,out);
+  form.addEventListener('submit',e=>{
+   e.preventDefault();out.replaceChildren();
+   const err=t=>{out.append(el('p','t30-err',t))};
+   const sex=(form.querySelector('input[type=radio]:checked')||{}).value;
+   if(!sex){err('Escolha o grupo (mulher ou homem).');return}
+   if(!parseDate(bi.value)||bi.value>today||ageMonths(bi.value,today)>120*12){err('Informe uma data de nascimento válida.');return}
+   const ct=readYM(hA,hM),c19=readYM(rA,rM);
+   if(ct===null||c19===null){err('Informe os tempos de contribuição (anos de 0 a 80 e meses de 0 a 11).');return}
+   if(c19>ct){err('O tempo até '+toBR(cfg.reformDate)+' não pode ser maior que o tempo até hoje.');return}
+   const res=tempoCalc({sex,birth:bi.value,contribTodayM:ct,contrib2019M:c19},cfg,today);
+   const hero=el('div','t30x-hero');
+   if(res.best){const b=res.best;hero.append(el('small',null,'Regra mais próxima'),el('h3',null,b.name),el('p','t30x-big',b.months===0?'Pelos dados informados, os requisitos já estariam cumpridos.':'Faltam cerca de '+fmtMonths(b.months)),el('p','t30x-sub',b.months===0?'Confirme os detalhes com a equipe.':'Por volta de '+toBR(b.date)+', contribuindo sem interrupção.'))}
+   else hero.append(el('small',null,'Resultado'),el('h3',null,'Nenhuma regra é alcançada nos próximos 60 anos'),el('p','t30x-sub','Pelos dados informados e mantendo a contribuição. Converse com a equipe para avaliar outras possibilidades.'));
+   out.append(hero);
+   const top=el('div','t30-stats t30x-chips');[[fmtMonths(res.ageToday),'Idade hoje'],[fmtMonths(ct),'Contribuição hoje'],[res.ptsToday.toFixed(1).replace('.',','),'Pontos hoje (idade + tempo)']].forEach(([v,l])=>{const d=el('div','t30-stat');d.append(el('b',null,v),el('span',null,l));top.append(d)});out.append(top);
+   if(res.acquired)out.append(el('p','t30-note','Você já tinha o tempo mínimo em '+toBR(cfg.reformDate)+'. Pode haver direito adquirido às regras anteriores: vale conversar com a equipe.'));
+   out.append(el('h3','t30x-h3','Cada regra, uma a uma'));
+   const ol=el('ol','t30-ms');
+   res.rules.forEach(rl=>{
+    const st=rl.na?'past':rl.months===null?'past':rl.months===0?'today':'open';
+    const li=el('li','t30-m t30-'+st+(res.best&&res.best.id===rl.id?' t30-best':''));
+    const left=el('div','t30x-rl');left.append(el('b',null,rl.name),el('small',null,rl.req));
+    li.append(left,el('span','t30-left',rl.na?rl.naReason:rl.months===null?'Não alcançada em 60 anos':rl.months===0?'Já cumpre':'Faltam cerca de '+fmtMonths(rl.months)+' (≈ '+toBR(rl.date)+')'));
+    ol.append(li)});
+   out.append(ol);
+   out.append(el('p','t30-note','Estimativa informativa: o INSS confere vínculos, carência e pendências. Pode haver regra mais vantajosa, direito adquirido ou tempo especial, rural, de professor ou de servidor que esta ferramenta não calcula, e o valor do benefício não é estimado.'));
+   cta(out,opts,'tempo de contribuição '+fmtMonths(ct)+'; '+(res.best?'regra mais próxima: '+res.best.name:'nenhuma regra alcançada em 60 anos'))
+  });
+  // ---------- leitura do CNIS (coluna lateral)
   if(cfg.cnis){
-   cb.append(el('h3',null,'Leia o seu CNIS (opcional)'));
+   const cb=el('div','t30-cnis t30x-card');
+   const hd=el('div','t30x-hd');hd.append(el('h2',null,'Ler o meu CNIS'),el('span','t30x-opt','opcional'));cb.append(hd);
    cb.append(el('p','t30-safe','A leitura acontece no seu aparelho: o arquivo não é enviado a nenhum servidor, nada fica guardado e, ao fechar a página, tudo some. Nunca peçaremos CPF, senha do gov.br, documentos ou dados bancários. Use apenas o PDF que você mesmo baixou do Meu INSS.'));
    const drop=el('div','t30-drop');drop.setAttribute('tabindex','-1');
-   const pick=el('button','btn',"Escolher o PDF do CNIS");pick.type='button';
+   const pick=el('button','btn','Escolher o PDF do CNIS');pick.type='button';
    const fi=el('input');fi.type='file';fi.accept='application/pdf,.pdf';fi.hidden=true;
    const ex=el('button',null,'Ver com um exemplo fictício');ex.type='button';
-   drop.append(el('p','t30-dz','Arraste o PDF para cá ou escolha o arquivo.'),pick,ex,fi);cb.append(drop);
+   drop.append(el('p','t30-dz','Arraste o PDF para cá'),pick,ex,fi);cb.append(drop);
    const msg=el('p','t30-msg');msg.setAttribute('role','status');msg.setAttribute('aria-live','polite');cb.append(msg);
    const res=el('div','t30-cnis-res');cb.append(res);
    const say=(t,err)=>{msg.textContent=t;msg.className='t30-msg'+(err?' t30-err':'')};
@@ -240,23 +282,23 @@
     say('');
     const merged=mergePeriods(parsed.periods,null),m19=mergePeriods(parsed.periods,cfg.reformDate);
     const mt=daysToMonths(totalDays(merged)),m2=daysToMonths(totalDays(m19)),car=carencia(merged);cnis={mt,m2};
-    const grid=el('div','t30-stats');[[fmtMonths(mt),'Tempo total lido'],[fmtMonths(m2),'Até '+toBR(cfg.reformDate)],[car+' meses','Carência aproximada'],[String(parsed.periods.length),'Vínculos identificados']].forEach(([v,l])=>{const d=el('div','t30-stat');d.append(el('b',null,v),el('span',null,l));grid.append(d)});res.append(grid);
+    const gr=el('div','t30-stats');[[fmtMonths(mt),'Tempo total lido'],[fmtMonths(m2),'Até '+toBR(cfg.reformDate)],[car+' meses','Carência aproximada'],[String(parsed.periods.length),'Vínculos identificados']].forEach(([v,l])=>{const d=el('div','t30-stat');d.append(el('b',null,v),el('span',null,l));gr.append(d)});res.append(gr);
     const ov=parsed.periods.length-merged.length,op=parsed.periods.filter(p=>p.open).length;
     res.append(el('p','t30-note','Leitura de '+meta.pages+(meta.pages===1?' página':' páginas')+(ov>0?' · '+ov+(ov===1?' sobreposição fundida':' sobreposições fundidas')+' (cada dia contado uma vez)':' · sem sobreposições')+(op?' · '+op+(op===1?' vínculo sem data de fim, contado até hoje':' vínculos sem data de fim, contados até hoje'):'')+'.'));
-    res.append(el('h4',null,'Períodos identificados'));
-    const ul=el('ul','t30-periods');parsed.periods.forEach(p=>{const li=el('li');li.append(el('b',null,p.origem));li.append(document.createTextNode(' · '+toBR(p.start)+' a '+(p.open?'hoje (sem data de fim)':toBR(p.end))+' · '+fmtMonths(daysToMonths(daysBetween(p.start,p.end)+1))));ul.append(li)});res.append(ul);
-    res.append(el('h4',null,'Pontos de atenção no extrato'));
+    const use=el('button','btn','Usar estes tempos na calculadora');use.type='button';use.addEventListener('click',()=>{setYM(hA,hM,mt);setYM(rA,rM,m2);form.scrollIntoView({block:'center',behavior:'smooth'});say('Tempos do CNIS preenchidos. Informe o sexo e a data de nascimento e calcule.')});
+    res.append(use);
+    res.append(el('h3','t30x-h3','Períodos identificados'));
+    const ul=el('ul','t30-periods');parsed.periods.forEach(p=>{const li=el('li');li.append(el('b',null,p.origem),el('span',null,toBR(p.start)+' a '+(p.open?'hoje (sem data de fim)':toBR(p.end))+' · '+fmtMonths(daysToMonths(daysBetween(p.start,p.end)+1))));ul.append(li)});res.append(ul);
+    res.append(el('h3','t30x-h3','Pontos de atenção no extrato'));
     const fl=el('ul','t30-flags');
-    Object.keys(parsed.indicators).forEach(c=>{const li=el('li');li.append(el('code',null,c),document.createTextNode(' '+parsed.indicators[c]));fl.append(li)});
-    parsed.unknown.forEach(c=>{const li=el('li');li.append(el('code',null,c),document.createTextNode(' Indicador encontrado no extrato, sem tradução aqui. Confira a legenda do próprio CNIS ou converse com a equipe.'));fl.append(li)});
-    if(op){const li=el('li');li.append(el('code',null,'ABERTO'),document.createTextNode(' Há vínculo sem data de saída. Se você já saiu desse emprego, o INSS pode exigir comprovação do fim do vínculo.'));fl.append(li)}
+    Object.keys(parsed.indicators).forEach(c=>{const li=el('li');li.append(el('code',null,c),el('span',null,parsed.indicators[c]));fl.append(li)});
+    parsed.unknown.forEach(c=>{const li=el('li');li.append(el('code',null,c),el('span',null,'Indicador encontrado no extrato, sem tradução aqui. Confira a legenda do próprio CNIS ou converse com a equipe.'));fl.append(li)});
+    if(op){const li=el('li');li.append(el('code',null,'ABERTO'),el('span',null,'Há vínculo sem data de saída. Se você já saiu desse emprego, o INSS pode exigir comprovação do fim do vínculo.'));fl.append(li)}
     if(!fl.children.length)fl.append(el('li',null,'Nenhum indicador conhecido foi encontrado no texto lido. Isso não significa que o CNIS esteja perfeito: salários e períodos fora do extrato não aparecem.'));
     res.append(fl);
-    res.append(el('h4',null,'O que esta leitura não alcançou'));
-    const nf=el('ul','t30-flags');['Salários mês a mês: o valor do benefício não é estimado.','Tempo especial, rural ou de professor não é identificado a partir do CNIS.','Trabalho sem registro, carnês não lançados e períodos de outro regime não aparecem e podem aumentar o seu tempo.'].forEach(t=>nf.append(el('li',null,t)));res.append(nf);
-    const use=el('button','btn','Usar estes tempos na calculadora');use.type='button';use.addEventListener('click',()=>{setYM(hA,hM,mt);setYM(rA,rM,m2);form.scrollIntoView({block:'center'});say('Tempos do CNIS preenchidos. Informe o sexo e a data de nascimento e calcule.')});
-    const clr=el('button',null,'Apagar esta leitura');clr.type='button';clr.addEventListener('click',()=>{cnis=null;res.replaceChildren();fi.value='';say('Leitura apagada.')});
-    res.append(use,clr)
+    res.append(el('h3','t30x-h3','O que esta leitura não alcançou'));
+    const nf=el('ul','t30-flags t30x-plain');['Salários mês a mês: o valor do benefício não é estimado.','Tempo especial, rural ou de professor não é identificado a partir do CNIS.','Trabalho sem registro, carnês não lançados e períodos de outro regime não aparecem e podem aumentar o seu tempo.'].forEach(t=>nf.append(el('li',null,t)));res.append(nf);
+    const clr=el('button',null,'Apagar esta leitura');clr.type='button';clr.addEventListener('click',()=>{cnis=null;res.replaceChildren();fi.value='';say('Leitura apagada.')});res.append(clr)
    };
    const handle=file=>{
     if(!file)return;
@@ -272,45 +314,9 @@
    ['dragenter','dragover'].forEach(n=>drop.addEventListener(n,e=>{e.preventDefault();drop.classList.add('drag')}));
    ['dragleave','drop'].forEach(n=>drop.addEventListener(n,e=>{e.preventDefault();drop.classList.remove('drag')}));
    drop.addEventListener('drop',e=>handle(e.dataTransfer&&e.dataTransfer.files&&e.dataTransfer.files[0]));
-   ex.addEventListener('click',()=>{const t=today.split('-').reverse().join('/');show(parseCnis(['EXTRATO PREVIDENCIARIO - CNIS (EXEMPLO FICTICIO)','1 123.45678.90-1 INDUSTRIA ALFA LTDA Empregado 01/03/1989 31/07/1998 PEXT','2 123.45678.90-1 COMERCIO BETA S.A. Empregado 01/09/1998 30/06/2010','3 123.45678.90-1 CONTRIBUINTE INDIVIDUAL Contribuinte Individual 01/01/2008 31/12/2009 IREC-LC123','4 123.45678.90-1 TRANSPORTES GAMA LTDA Empregado 01/08/2010 '+t+' PSC-MEN-SM-EC103 IREM-INDPEND'],today,ind),{pages:1});say('Exemplo fictício: pessoa inventada, com sobreposição proposital. Nenhum dado real foi usado.')})
-   r.append(cb)
-  }
-  // --- calculadora
-  const form=el('form','t30-form');form.noValidate=true;
-  form.append(el('h3',null,'Calculadora'));
-  const sx=el('fieldset');sx.append(el('legend',null,'Sexo, para aplicar as regras de cada grupo'));
-  [['F','Mulher'],['M','Homem']].forEach(([v,t])=>{const lb=el('label','t30-opt'),rd=el('input');rd.type='radio';rd.name='sx'+rid;rd.value=v;lb.append(rd,document.createTextNode(' '+t));sx.append(lb)});form.append(sx);
-  const bl=el('label',null,'Data de nascimento'),bi=el('input');bi.type='date';bi.max=today;bl.append(bi);form.append(bl);
-  const [hAl,hA]=num('a'+rid,'Tempo de contribuição hoje: anos',80),[hMl,hM]=num('b'+rid,'meses',11),[rAl,rA]=num('c'+rid,'Tempo até '+toBR(cfg.reformDate)+': anos',80),[rMl,rM]=num('d'+rid,'meses',11);
-  const g1=el('div','t30-g2');g1.append(hAl,hMl);const g2=el('div','t30-g2');g2.append(rAl,rMl);form.append(g1,g2);
-  form.append(el('small',null,'Se não contribuía em '+toBR(cfg.reformDate)+', deixe 0 e 0.'));
-  const go=el('button','btn','Calcular');go.type='submit';form.append(go);
-  const out=el('div','t30-out');out.setAttribute('role','status');out.setAttribute('aria-live','polite');
-  const setYM=(a,m,total)=>{a.value=String(Math.floor(total/12));m.value=String(total%12)};
-  const readYM=(a,m)=>{const x=a.value===''?null:+a.value,y=m.value===''?0:+m.value;return x===null||!Number.isInteger(x)||!Number.isInteger(y)||x<0||y<0||y>11?null:x*12+y};
-  r.append(form,out);
-  form.addEventListener('submit',e=>{
-   e.preventDefault();out.replaceChildren();
-   const sex=(form.querySelector('input[type=radio]:checked')||{}).value;
-   if(!sex){out.append(el('p','t30-err','Escolha o grupo (mulher ou homem).'));return}
-   if(!parseDate(bi.value)||bi.value>today||ageMonths(bi.value,today)>120*12){out.append(el('p','t30-err','Informe uma data de nascimento válida.'));return}
-   const ct=readYM(hA,hM),c19=readYM(rA,rM);
-   if(ct===null||c19===null){out.append(el('p','t30-err','Informe os tempos de contribuição (anos de 0 a 80 e meses de 0 a 11).'));return}
-   if(c19>ct){out.append(el('p','t30-err','O tempo até '+toBR(cfg.reformDate)+' não pode ser maior que o tempo de hoje.'));return}
-   const res=tempoCalc({sex,birth:bi.value,contribTodayM:ct,contrib2019M:c19},cfg,today);
-   const top=el('div','t30-stats');[[fmtMonths(res.ageToday),'Idade hoje'],[fmtMonths(ct),'Contribuição hoje'],[res.ptsToday.toFixed(1).replace('.',','),'Pontos hoje (idade + tempo)']].forEach(([v,l])=>{const d=el('div','t30-stat');d.append(el('b',null,v),el('span',null,l));top.append(d)});out.append(top);
-   if(res.acquired)out.append(el('p','t30-note','Você já tinha o tempo mínimo em '+toBR(cfg.reformDate)+'. Pode haver direito adquirido às regras anteriores: vale conversar com a equipe.'));
-   const ol=el('ol','t30-ms');
-   res.rules.forEach(rl=>{
-    const li=el('li','t30-m t30-'+(rl.na?'past':rl.months===null?'past':rl.months===0?'today':'open')+(res.best&&res.best.id===rl.id?' t30-best':''));
-    li.append(el('b',null,rl.name));li.append(el('small',null,rl.req));
-    li.append(el('span','t30-left',rl.na?rl.naReason:rl.months===null?'Não é alcançada nos próximos 60 anos mantendo a contribuição.':rl.months===0?'Pelos dados informados, os requisitos já estariam cumpridos.':'Faltam cerca de '+fmtMonths(rl.months)+' (por volta de '+toBR(rl.date)+'), contribuindo sem interrupção.'));
-    ol.append(li)});
-   out.append(ol);
-   out.append(el('p','t30-note','Estimativa informativa: o INSS confere vínculos, carência e pendências. Pode haver regra mais vantajosa, direito adquirido ou tempo especial, rural, de professor ou de servidor que esta ferramenta não calcula, e o valor do benefício não é estimado.'));
-   const bestTxt=res.best?'regra mais próxima: '+res.best.name:'nenhuma regra alcançada em 60 anos';
-   cta(out,opts,'tempo de contribuição '+fmtMonths(ct)+'; '+bestTxt)
-  })
+   ex.addEventListener('click',()=>{const t=today.split('-').reverse().join('/');show(parseCnis(['EXTRATO PREVIDENCIARIO - CNIS (EXEMPLO FICTICIO)','1 123.45678.90-1 INDUSTRIA ALFA LTDA Empregado 01/03/1989 31/07/1998 PEXT','2 123.45678.90-1 COMERCIO BETA S.A. Empregado 01/09/1998 30/06/2010','3 123.45678.90-1 CONTRIBUINTE INDIVIDUAL Contribuinte Individual 01/01/2008 31/12/2009 IREC-LC123','4 123.45678.90-1 TRANSPORTES GAMA LTDA Empregado 01/08/2010 '+t+' PSC-MEN-SM-EC103 IREM-INDPEND'],today,ind),{pages:1});say('Exemplo fictício: pessoa inventada, com sobreposição proposital. Nenhum dado real foi usado.')});
+   side.append(cb)
+  }else grid.classList.add('t30x-solo')
  }
  function mount(opts){return {prazo:mountPrazo,acidente:mountQuiz,bpc:mountBpc,tempo:mountTempo}[opts.kind](opts)}
 

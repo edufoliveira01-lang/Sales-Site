@@ -65,8 +65,8 @@ await pub.locator('#t30root .t30-people input').nth(1).fill('');await pub.click(
 ok('nada é enviado: nenhuma requisição POST nem para outro domínio durante o uso',!reqs.some(q=>q.startsWith('POST'))&&reqs.every(q=>q.includes(new URL(BASE).host)||q.startsWith('GET data:')));
 ok('páginas sem erros de JavaScript e sem rolagem horizontal no celular',perr.length===0&&await pub.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
 // painel
-await p.evaluate(()=>document.querySelector('[data-nav=tools30]').click());await p.waitForSelector('#tl30 .n29card');
-ok('tela Ferramentas segue o padrão do sistema: 4 cartões com situação e botões, sem blocos que se abrem ao clicar',(await p.locator('#tl30 .n29card').count())===4&&(await p.locator('#tl30 details,#tl30 summary').count())===0&&(await p.locator('#tl30 .badge27').count())>=4);
+await p.evaluate(()=>document.querySelector('[data-nav=tools30]').click());await p.waitForSelector('#tl30 .n29card:not(.home30)');
+ok('tela Ferramentas segue o padrão do sistema: 4 cartões com situação e botões, sem blocos que se abrem ao clicar',(await p.locator('#tl30 .n29card:not(.home30)').count())===4&&(await p.locator('#tl30 details,#tl30 summary').count())===0&&(await p.locator('#tl30 .badge27').count())>=4);
 await p.setViewportSize({width:390,height:844});await p.waitForTimeout(300);ok('painel no celular: sem rolagem horizontal',await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));await p.setViewportSize({width:1280,height:1000});
 // desligar uma ferramenta tira a página do ar
 g=(await call('/tools')).j;const off=JSON.parse(JSON.stringify(g.tools));off.bpc.on=false;ok('desligar uma ferramenta',(await save(off,g.revision)).s===200);
@@ -74,8 +74,8 @@ const gone=await (await br.newContext({ignoreHTTPSErrors:true})).request.get(BAS
 // fluxo pelo painel: aprovar, tirar do ar, ajustar e atualização do pacote
 g=(await call('/tools')).j;await save(D,g.revision);
 p.on('dialog',d=>d.accept());
-await p.evaluate(()=>document.querySelector('[data-nav=tools30]').click());await p.waitForSelector('#tl30 .n29card');
-const card=k=>p.locator('#tl30 .n29card').nth(['prazo','acidente','bpc','tempo'].indexOf(k));
+await p.evaluate(()=>document.querySelector('[data-nav=tools30]').click());await p.waitForSelector('#tl30 .n29card:not(.home30)');
+const card=k=>p.locator('#tl30 .n29card:not(.home30)').nth(['prazo','acidente','bpc','tempo'].indexOf(k));
 await card('prazo').locator('button:has-text("Aprovar e colocar no ar")').click();await p.waitForTimeout(800);
 let sv=(await call('/tools')).j.tools.prazo;ok('"Aprovar e colocar no ar" liga a ferramenta com a data de hoje, sem digitar nada',sv.on===true&&sv.reviewDate===today);
 ok('a página pública aparece com o conteúdo do sistema',(await (await br.newContext({ignoreHTTPSErrors:true})).request.get(BASE+'/ferramentas/prazo-beneficio-negado')).status()===200);
@@ -87,12 +87,21 @@ ok('alteração manual é salva',(await call('/tools')).j.tools.prazo.milestones
 await p.click('button:has-text("Voltar às regras do sistema")');await p.waitForTimeout(300);ok('"Voltar às regras do sistema" restaura o texto original na tela',(await p.inputValue('[data-p="prazo.milestones.0.label"]'))===D.prazo.milestones[0].label);
 // atualização do pacote: uma ferramenta salva com versão antiga
 g=(await call('/tools')).j;const old=JSON.parse(JSON.stringify(g.tools));old.bpc.packVersion=0;old.bpc.title='BPC com regra antiga (teste)';await save(old,g.revision);
-await p.evaluate(()=>document.querySelector('[data-nav=tools30]').click());await p.waitForSelector('#tl30 .n29card');
+await p.evaluate(()=>document.querySelector('[data-nav=tools30]').click());await p.waitForSelector('#tl30 .n29card:not(.home30)');
 ok('versão antiga do pacote mostra "Atualização disponível" e as novidades',/Atualização disponível/.test(await card('bpc').textContent())&&/Novidades da versão/.test(await card('bpc').textContent()));
 await card('bpc').locator('button:has-text("Atualizar sem ligar")').click();await p.waitForTimeout(800);
 sv=(await call('/tools')).j;ok('atualizar traz o conteúdo novo do sistema, na versão atual e fora do ar',sv.tools.bpc.packVersion===sv.pack.version&&sv.tools.bpc.title===D.bpc.title&&sv.tools.bpc.on===false&&Object.keys(sv.updates).length===0);
 // limpeza: tudo desligado e vazio
 g=(await call('/tools')).j;await save(D,g.revision);g=(await call('/tools')).j;
+// bloco da Home: texto editável
+ok('/tools-home recusa HTML no título',(await call('/tools-home',{title:'<b>x</b>',text:''})).s===400);
+ok('/tools-home recusa texto longo',(await call('/tools-home',{title:'ok',text:'a'.repeat(161)})).s===400);
+g=(await call('/tools')).j;const D2=JSON.parse(JSON.stringify(g.defaults));for(const k of Object.keys(D2)){D2[k].on=true;D2[k].reviewDate=today}await save(D2,g.revision);
+ok('/tools-home grava título e texto',(await call('/tools-home',{title:'Calculadoras (TESTE)',text:'Texto simples de teste.'})).s===200&&(await call('/tools')).j.home.title==='Calculadoras (TESTE)');
+const hm=await (await br.newContext({ignoreHTTPSErrors:true})).newPage();await hm.goto(BASE+'/');
+ok('Home mostra o título e o texto editados, em faixa simples',/Calculadoras \(TESTE\)/.test(await hm.textContent('#ferramentas h2'))&&/Texto simples de teste/.test(await hm.textContent('#ferramentas p'))&&(await hm.locator('#ferramentas .toolChip30').count())===4);
+ok('/tools-home vazio volta ao padrão',(await call('/tools-home',{title:'',text:''})).s===200);await hm.reload();ok('Home volta ao título padrão',/Ferramentas gratuitas/.test(await hm.textContent('#ferramentas h2')));
+g=(await call('/tools')).j;await save(g.defaults,g.revision);g=(await call('/tools')).j;
 ok('limpeza: tudo desligado',['prazo','acidente','bpc','tempo'].every(k=>g.tools[k].on===false));
 const off2=await (await br.newContext({ignoreHTTPSErrors:true})).request.get(BASE+'/ferramentas');ok('sem ferramentas no ar, /ferramentas responde 404',off2.status()===404);
 ok('sem erros de JavaScript no painel',errs.length===0);

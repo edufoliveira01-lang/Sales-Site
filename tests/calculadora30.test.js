@@ -48,7 +48,7 @@ ok('exemplo: 4 vínculos e sobreposição fundida',st[3]==='4'&&/1 sobreposiçã
 ok('exemplo: indicadores conhecidos traduzidos',/PEXT/.test(await pub.textContent('.t30-flags'))&&/IREM-INDPEND/.test(await pub.textContent('.t30-flags')));
 await pub.click('button:has-text("Usar estes tempos")');
 ok('"Usar estes tempos" preenche anos e meses',(await pub.locator('.t30-form input[type=number]').evaluateAll(a=>a.map(i=>i.value))).every(v=>v!==''));
-await pub.check('input[type=radio][value=M]');await pub.fill('.t30-form input[type=date]','1967-05-20');await pub.click('.t30-form button[type=submit]');await pub.waitForSelector('.t30-ms');
+await pub.check('input[type=radio][value=M]',{force:true});await pub.fill('.t30-form input[type=date]','1967-05-20');await pub.click('.t30-form button[type=submit]');await pub.waitForSelector('.t30-ms');
 ok('resultado mostra as 5 regras e destaca a mais próxima',(await pub.locator('.t30-ms > li').count())===5&&(await pub.locator('.t30-best').count())===1);
 const wa=decodeURIComponent(await pub.getAttribute('.t30-cta','href'));
 ok('WhatsApp leva só o tempo e a regra, sem data de nascimento nem datas do CNIS',/tempo de contribuição/.test(wa)&&!/1967|20\/05|1989|1998/.test(wa));
@@ -75,9 +75,9 @@ ok('celular: sem rolagem horizontal',await pub.evaluate(()=>document.documentEle
 g=(await call('/tools')).j;const off=JSON.parse(JSON.stringify(g.tools));off.tempo.cnis=false;await save(off,g.revision);
 await pub.goto(BASE+'/ferramentas/calculadora-tempo-contribuicao');await pub.waitForSelector('.t30-form');ok('com a leitura de CNIS desligada, só a calculadora aparece',(await pub.locator('.t30-cnis').count())===0);
 // painel
-await p.evaluate(()=>document.querySelector('[data-nav=tools30]').click());await p.waitForSelector('#tl30 .n29card');
-ok('tela Ferramentas: cartão da calculadora com resumo das regras e botão de ajuste',/Mulher: 30 anos/.test(await p.textContent('#tl30 .n29card:nth-of-type(4)'))||/Mulher: 30 anos/.test(await p.textContent('#tl30')));
-await p.locator('#tl30 .n29card').nth(3).locator('button:has-text("Ajustar")').click();await p.waitForSelector('[data-p="tempo.params.M.pointsBase"]');ok('ajuste mostra todos os números das regras à vista, sem blocos escondidos',(await p.locator('#tl30 details').count())===0&&(await p.locator('[data-p^="tempo.params"]').count())===18);
+await p.evaluate(()=>document.querySelector('[data-nav=tools30]').click());await p.waitForSelector('#tl30 .n29card:not(.home30)');
+ok('tela Ferramentas: cartão da calculadora com resumo das regras e botão de ajuste',/Mulher: 30 anos/.test(await p.textContent('#tl30 .n29card:not(.home30):nth-of-type(4)'))||/Mulher: 30 anos/.test(await p.textContent('#tl30')));
+await p.locator('#tl30 .n29card:not(.home30)').nth(3).locator('button:has-text("Ajustar")').click();await p.waitForSelector('[data-p="tempo.params.M.pointsBase"]');ok('ajuste mostra todos os números das regras à vista, sem blocos escondidos',(await p.locator('#tl30 details').count())===0&&(await p.locator('[data-p^="tempo.params"]').count())===18);
 // limpeza
 g=(await call('/tools')).j;await save(D,g.revision);g=(await call('/tools')).j;
 ok('limpeza: tudo desligado',['prazo','acidente','bpc','tempo'].every(k=>g.tools[k].on===false));

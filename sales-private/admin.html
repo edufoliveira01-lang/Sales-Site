@@ -3104,6 +3104,7 @@ async function tools30Admin(){
  const save=async()=>{const r=await api('/tools-save',{tools:W,revision});revision=r.revision;data.tools=JSON.parse(JSON.stringify(W))};
  const list=()=>{
   box.innerHTML=(data.ready?'':'<p class="metricNotice">Para salvar, abra Saúde e aplique a migração pendente 29.4.</p>')+
+  '<section class="n29card home30"><h2>Bloco na Home</h2><p class="n29desc">A faixa simples que aparece na Home, depois das áreas, quando há ferramentas no ar. Deixe em branco para usar o texto padrão.</p><div class="v29g"><label>Título <small>(até 60)</small><input id="th30t" maxlength="60" value="'+esc(data.home.title)+'" placeholder="Ferramentas gratuitas"></label><label>Texto <small>(até 160)</small><input id="th30x" maxlength="160" value="'+esc(data.home.text)+'" placeholder="Cálculos no seu aparelho: nada do que você digita é enviado."></label></div><div class="n29act"><button type="button" data-act="tl-home">Salvar bloco da Home</button></div></section>'+
   ['prazo','acidente','bpc','tempo'].map(k=>{const t=W[k],up=data.updates[k],st=live(k)?'No ar':'Rascunho do sistema',tone=live(k)?'live':'draft';
    return '<section class="n29card"><div class="n29top"><span class="badge27 '+tone+'">'+st+'</span>'+(up?'<span class="badge27 planned">Atualização disponível · versão '+up.to+'</span>':'')+'</div><h2>'+esc(t.title)+'</h2><p class="n29desc">'+esc(sum(k))+'</p><p class="n29meta">'+(live(k)?'Aprovada pelo titular em '+brd(t.reviewDate)+' · Regras do sistema, versão '+t.packVersion:'Ainda não aprovada: o visitante não vê esta ferramenta.')+'</p>'+
    (up?'<p class="metricNotice"><b>Novidades da versão '+up.to+':</b> '+esc(up.changes.join(' '))+'</p>':'')+
@@ -3130,6 +3131,7 @@ async function tools30Admin(){
   if(t.add){const L=get(t.add);L.push(blank[t.add]?blank[t.add]():{label:'',effect:'ok'});edit(view);return}
   if(t.rm){const [p,i]=t.rm.split(':');if(!confirm('Remover?'))return;get(p).splice(+i,1);edit(view);return}
   if(a==='tl-back'){view=null;list();return}
+  if(a==='tl-home'){try{await api('/tools-home',{title:$('#th30t').value,text:$('#th30x').value});data.home={title:$('#th30t').value.trim(),text:$('#th30x').value.trim()};out('Bloco da Home salvo.')}catch(err){out(err.message)}return}
   if(a==='tl-reset'){if(!confirm('Descartar as suas alterações e voltar às regras e textos do sistema?'))return;W[view]={...JSON.parse(JSON.stringify(data.defaults[view])),on:W[view].on,reviewDate:W[view].reviewDate};edit(view);return}
   if(b.id==='tl30save'){
    if(live(view)&&!confirm('Esta ferramenta está no ar. Você confirma que o advogado revisou estas mudanças?'))return;
