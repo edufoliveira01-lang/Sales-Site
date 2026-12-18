@@ -205,6 +205,64 @@ if($path!=='/api/contact'){
  $mine30=in_array($op,['/ping','/account','/account-end','/account-codes','/account-password','/account-totp-start','/account-totp-confirm'],true);
  check($owner||$mine30||in_array($op,$role==='editor'?['','/save','/preview','/media','/history']:['','/inbox'],true),'Acesso restrito.',403);
 }else check($post,'Método inválido.',405);
+// V31.0: prontidão para publicar. Só lê e resume: nada muda o site, o DNS ou o config.php.
+const READY31_MANUAL=[
+ 'dominio'=>['Domínio principal e www decididos','Escolher entre saleseassociados.com.br e www (o outro redireciona) e confirmar com quem cuida do DNS.'],
+ 'mx'=>['E-mail do domínio preservado','Conferir com a hospedagem que a troca não mexe nas caixas de e-mail (registros MX) antes de mudar o DNS.'],
+ 'textos'=>['Textos profissionais aprovados','O advogado responsável leu áreas, perguntas, ferramentas e artigos publicados.'],
+ 'rodape'=>['Identificação completa e termos de uso','Razão social, inscrição da sociedade e termos de uso aprovados para o rodapé.'],
+ 'ensaio'=>['Troca e volta ensaiadas numa cópia','Seguir o ROTEIRO-PUBLICACAO.md numa cópia, cronometrar e anotar o resultado.'],
+ 'autorizacao'=>['Autorização expressa do titular','Data e janela da troca combinadas. Só depois disso o responsável técnico muda live, origin e DNS.'],
+];
+function ready31Manual(){if(!has294())return [];$r=one("SELECT data FROM sa_config WHERE k='ready31'");$j=$r?json_decode($r['data'],true):[];return is_array($j)?$j:[];}
+function ready31(){
+ global $cfg,$live;
+ $s=state();$h=$s['home'];$out=[];
+ $add=function($group,$id,$label,$status,$detail,$go='')use(&$out){$out[]=['group'=>$group,'id'=>$id,'label'=>$label,'status'=>$status,'detail'=>$detail,'go'=>$go];};
+ $G1='Conteúdo e dados do escritório';$G2='Operação e segurança';$G3='Decisões do escritório';
+ $add($G1,'whats','WhatsApp principal',$h['whats']==='13997052730'?'ok':'warn',$h['whats']==='13997052730'?'(13) 99705-2730 em todo o site.':'O principal está diferente de (13) 99705-2730. Confira em Canais oficiais.','security');
+ $txt=json_encode($s,JSON_UNESCAPED_UNICODE);$stray=array_values(array_filter(['Presidente Kennedy','1.234, sala 56'],fn($x)=>str_contains($txt,$x)));
+ $hoursOk=str_contains($h['hours'],'17h30')&&stripos($h['hours'],'sábado fechado')!==false;
+ $add($G1,'endereco','Endereço e horário',$stray||!$hoursOk||trim($h['address'])===''?'warn':'ok',$stray?'Ainda há texto antigo no site: "'.implode('", "',$stray).'". Procure em Editar site e nas páginas.':($hoursOk?$h['address'].' · '.$h['hours']:'O horário no site ("'.$h['hours'].'") difere do confirmado pelo escritório: segunda a sexta, das 9h às 17h30; sábado fechado. Ajuste em Editar site › Local e horário.'),'home');
+ $of=office29Cfg();$team=$of['team']??[];$withOab=array_values(array_filter($team,fn($m)=>trim($m['oab']??'')!==''));$without=array_values(array_filter($team,fn($m)=>trim($m['oab']??'')===''));
+ $add($G1,'email','E-mail público',($of['email']??'')!==''?'ok':'warn',($of['email']??'')!==''?$of['email']:'Sem e-mail público em Dados do escritório.','office29');
+ $add($G1,'equipe','Advogados com OAB',$withOab?($without?'warn':'ok'):'office',$withOab?count($withOab).' publicado(s)'.($without?'; sem OAB (não aparecem): '.implode(', ',array_map(fn($m)=>$m['name'],$without)):'.'):'Nenhum advogado com OAB: a página O escritório fica sem equipe. Falta a inscrição'.($without?' de '.implode(', ',array_map(fn($m)=>$m['name'],$without)):'').'.','office29');
+ $areas=areas21($h);$full=array_filter($areas,fn($t)=>($t['contentOn26']??'no')==='yes'&&trim($t['content26']??'')!=='');
+ $add($G1,'areas','Conteúdo completo das áreas',count($full)===count($areas)&&$areas?'ok':'office',count($full).' de '.count($areas).' áreas com conteúdo revisado publicado. O texto jurídico vem do advogado (ROTEIRO-CONTEUDO-AREAS.md).','layout');
+ $tl=tools30Cfg();$on=array_filter($tl,fn($t)=>!empty($t['on'])&&!empty($t['reviewDate']));
+ $add($G1,'ferramentas','Ferramentas revisadas',count($on)===count($tl)?'ok':'office',count($on).' de '.count($tl).' no ar com revisão do escritório. As regras do sistema são proposta até o advogado aprovar.','tools30');
+ $posts=array_filter($s,fn($p,$k)=>str_starts_with($k,'post-')&&online($p),ARRAY_FILTER_USE_BOTH);
+ $test=array_filter($posts,fn($p)=>preg_match('/\b(teste|test|lorem)\b/iu',$p['title'].' '.$p['slug']));
+ $add($G1,'artigos','Artigos publicados',$test?'warn':(count($posts)>=4?'ok':'office'),count($posts).' no ar'.($test?'. Parecem de teste: '.implode('; ',array_map(fn($p)=>$p['title'],array_slice($test,0,4))).'. Arquive ou mande para a lixeira.':'. Meta: um artigo útil por semana (Publicações › Calendário).'),'posts');
+ $add($G1,'privacidade','Aviso de privacidade',mb_strlen(trim($h['privacy']??''))>=300?'ok':'warn',mb_strlen(trim($h['privacy']??''))>=300?'Texto presente; confira se está aprovado.':'Texto curto ou ausente em Editar site › Privacidade.','home');
+ $hl=health28();$by=[];foreach($hl['checks'] as $c)$by[$c['id']]=$c;
+ foreach(['dbbackup'=>'Backup do banco','backup'=>'Backup de conteúdo','restore'=>'Teste de restauração','retention'=>'Retenção de pedidos','mail'=>'Alerta de novos pedidos'] as $id=>$label)if(isset($by[$id]))$add($G2,$id,$label,$by[$id]['status']==='ok'?'ok':'warn',$by[$id]['detail'],'health');
+ $add($G2,'schema','Banco atualizado',$hl['migration']?'warn':'ok',$hl['migration']?'Migração pendente: aplique em Saúde.':'Sem migração pendente.','health');
+ $admins=dbq("SELECT role FROM sa_users WHERE role IN ('owner','reserve') AND pass IS NOT NULL")->fetchAll();
+ $add($G2,'admins','Segundo administrador',count($admins)>=2?'ok':'warn',count($admins)>=2?'Titular e administrador de emergência ativos.':'Só há um administrador. Convide o administrador de emergência em Equipe.','team');
+ $own=one("SELECT code FROM sa_users WHERE role='owner' AND pass IS NOT NULL ORDER BY stamp LIMIT 1");$codes=$own?(int)one('SELECT COUNT(*) AS n FROM sa_recovery WHERE account=?',$own['code'])['n']:0;
+ $add($G2,'codigos','Códigos de reserva do titular',$codes?'ok':'warn',$codes?$codes.' códigos guardados.':'O titular ainda não gerou códigos de reserva (Minha conta).','account30');
+ $add($G2,'https','Endereço seguro',str_starts_with($cfg['origin'],'https://')?'ok':'warn','Origem atual: '.$cfg['origin'].($live?' (produção).':' (homologação; a produção só é ligada na troca autorizada).'),'');
+ $m=ready31Manual();
+ foreach(READY31_MANUAL as $id=>[$label,$hint]){$d=$m[$id]??null;$add($G3,$id,$label,$d?'ok':'office',$d?'Decidido em '.date('d/m/Y',strtotime($d['when'])).' por '.$d['by'].($d['note']!==''?': '.$d['note']:'.'):$hint,'');}
+ $n=['ok'=>0,'warn'=>0,'office'=>0];foreach($out as $i)$n[$i['status']]++;
+ return ['items'=>$out,'counts'=>$n,'ready'=>$n['warn']===0&&$n['office']===0,'generated'=>stamp(),'manualKeys'=>array_keys(READY31_MANUAL),'canSave'=>has294()];
+}
+if($op==='/prontidao'){
+ check($owner,'Acesso restrito.',403);
+ if($post){
+  check(has294(),'Aplique as migrações em Saúde antes.',409);
+  $in=json_decode(file_get_contents('php://input',false,null,0,4000),true);check(is_array($in));
+  $id=(string)($in['id']??'');check(isset(READY31_MANUAL[$id]),'Item inválido.');
+  $note=trim((string)($in['note']??''));check(mb_strlen($note)<=300&&!preg_match('/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f<>]/u',$note),'Anotação: até 300 caracteres, sem os sinais < e >.');
+  limitHits('ready31'.$user['code'],40,900);
+  $m=ready31Manual();
+  if(!empty($in['undo']))unset($m[$id]);else $m[$id]=['when'=>stamp(),'by'=>$user['email'],'note'=>$note];
+  dbq("INSERT INTO sa_config(k,data,revision,updated,actor) VALUES('ready31',?,1,?,?) ON DUPLICATE KEY UPDATE data=VALUES(data),revision=revision+1,updated=VALUES(updated),actor=VALUES(actor)",encode($m),stamp(),$user['email']);
+  eventLog(!empty($in['undo'])?'Decisão de publicação reaberta':'Decisão de publicação registrada',READY31_MANUAL[$id][0]);
+ }
+ respond(ready31());
+}
 // V30.8: Minha conta dentro do painel (vale para todos os perfis).
 function acctKey30(){global $cfg;return hash('sha256','acct30|'.($cfg['secret_key']??'').'|'.($cfg['password']??''),true);}
 if($op==='/ping')respond(['ok'=>true]);

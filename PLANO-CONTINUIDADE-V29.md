@@ -193,7 +193,7 @@ Ordem de execução. Os blocos A a F do plano original ficam mapeados na seção
 | **V30.4** | Home e áreas com ferramentas *(ferramentas na Home, no menu e nas áreas e novo visual do "Prepare seu contato" entregues em 17/12/2026; faixa simples e editável na Home e nova página da calculadora em largura total, com cartão de CNIS ao lado; em 17/12/2026 a calculadora passou a ser em 3 etapas: de onde vem o tempo, confirmar dados, resultado simples)*, "para quem é", etapa depois do WhatsApp e Segurança ampliada | V30.0 e V30.3; textos aprovados |
 | **V30.8** | Acesso ao painel: login em 2 passos (senha, depois código), ativação e troca de celular por QR code, sessão de 12 h ou 30 dias ("manter conectado") que não cai ao sair da página, Minha conta dentro do painel e na foto do perfil *(entregue em 18/12/2026 e testado localmente; migração 30.8 a aplicar em Saúde)* | — |
 | **V30.5** | Notícias semanais úteis ligadas às áreas e ferramentas (antes numerada V30.1) *(18/12/2026: "Próximo passo" automático no fim do artigo (área e ferramenta da mesma categoria), ritmo semanal de 8 semanas no Calendário, 4 pautas novas ligadas às ferramentas, roteiro de escrita nos rascunhos do calendário e trava que impede publicar com trechos do roteiro; testado localmente. Os textos dos artigos seguem com o escritório)* | V29.9 |
-| **V31.0** | Pronto para publicar | V29.x, V30.x e aprovações do escritório |
+| **V31.0** | Pronto para publicar *(18/12/2026: tela Prontidão para publicar no painel, que confere sozinha conteúdo, dados do escritório, operação e segurança e registra as decisões do escritório; ROTEIRO-PUBLICACAO.md com troca e volta; testado localmente. A troca em si depende das decisões e da autorização expressa do titular)* | V29.x, V30.x e aprovações do escritório |
 | **V32.0** | Ferramentas prioridade 2 e 3 (sem a calculadora de tempo, que passou para V30.3) e integrações | Site estável após a troca |
 | **V33+** | Chat e simuladores | Decisão jurídica e piloto sem IA |
 
@@ -345,6 +345,8 @@ Checklist
 - [ ] Autorização expressa do titular. Só então: `live`, `origin`, Search Console.
 
 Aceite: um roteiro de troca e volta ensaiado em cópia, assinado pelo titular e pelo responsável técnico.
+
+**Entregue em 18/12/2026 (tests/prontidao31.test.js):** tela **Prontidão para publicar** (Administrador) com três grupos: conteúdo e dados do escritório (WhatsApp (13) 99705-2730, endereço e horário confirmados, texto antigo do endereço, e-mail público, advogados com OAB, áreas, ferramentas, artigos de teste no ar, privacidade), operação e segurança (backups, restauração, retenção, alerta, migração, segundo administrador, códigos de reserva, HTTPS) e decisões do escritório (domínio e www, e-mail do domínio, textos aprovados, identificação e termos, ensaio, autorização), cada uma registrada com data, autor e anotação. Botão Abrir leva à tela de correção; relatório imprimível. O roteiro de troca e volta está em ROTEIRO-PUBLICACAO.md. Nada nessa tela muda o site no ar, o DNS ou o config.php.
 
 ### V31.0 e seguintes
 
