@@ -89,6 +89,7 @@ function safe21($id,$d,$s,$v){
  foreach(lines21($d['body']??'') as $line)if(str_starts_with($line,'[[imagem:')){
  check(++$count<=12&&preg_match('~^\[\[imagem:([a-z0-9-]+)\|([^|\[\]]{1,180})\]\]$~uD',$line,$img)&&cover21($img[1])&&trim($img[2])!=='','Confira as imagens e descrições. Use até 12 imagens.');
  }
+ if(in_array($d['status']??'',['Publicado','Agendado'],true))check(!preg_match('/\[(?:Escreva aqui|Pauta):/u',(string)($d['body']??'')),'Substitua os trechos entre colchetes do roteiro ([Escreva aqui…] e [Pauta…]) antes de publicar ou agendar.');
  $source=$d['source23']??'';$review=$d['review23']??'';
  check(is_string($source)&&($source===''||(strlen($source)<=500&&filter_var($source,FILTER_VALIDATE_URL)&&preg_match('~^https://(?:[a-z0-9-]+\.)+(?:gov|jus|leg)\.br(?:/|$)~i',$source))),'Use um link HTTPS oficial gov.br, jus.br ou leg.br.');
  check(is_string($review)&&($review===''||(preg_match('/^\d{4}-\d{2}-\d{2}$/D',$review)&&date('Y-m-d',strtotime($review)?:0)===$review&&$review<=date('Y-m-d'))),'Confira a data da revisão.');

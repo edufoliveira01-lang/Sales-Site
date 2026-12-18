@@ -1111,3 +1111,11 @@ body .endbar{border-top:2px solid var(--gold)}
 .t30 .t30x-out .actions38 .back38{background:transparent;border:0;min-height:44px;font-weight:600}
 .t30 .t30x-out .actions38 .back38:hover{text-decoration:underline}
 @media(prefers-reduced-motion:no-preference){.t30 .consult39{animation:arrive38 .42s .12s both}}
+/* V30.5: próximo passo no fim do artigo */
+.next30{margin:34px 0 8px;padding:clamp(20px,3vw,30px);background:#fff;border:1px solid #dce4ef;border-left:5px solid var(--gold);border-radius:18px;box-shadow:0 12px 36px #11294c0a}
+.next30 h2{font:normal clamp(1.35rem,2.4vw,1.7rem)/1.2 var(--face17);margin:6px 0 16px;color:var(--ink)}
+.next30-opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px}
+.next30-opts a{display:flex;align-items:center;gap:14px;padding:14px 16px;border:1px solid #d3dcee;border-radius:14px;background:#f8faff;color:var(--ink);text-decoration:none;transition:border-color .15s,background .15s}
+.next30-opts a:hover,.next30-opts a:focus-visible{border-color:var(--gold);background:#fff9ef}
+.next30-opts span:not(.symbol31){display:grid;gap:2px;flex:1;min-width:0}.next30-opts small{font:700 .7rem/1.2 var(--copy17);letter-spacing:.14em;text-transform:uppercase;color:#8a6a33}.next30-opts b{font:700 1rem/1.35 var(--copy17)}
+.next30-opts i{font-style:normal;color:var(--gold);font-size:1.2rem}.next30 .symbol31{flex:none;float:none;margin:0}
