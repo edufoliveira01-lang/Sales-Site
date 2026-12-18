@@ -21,7 +21,7 @@ const rc=await get(ck.request,'/');ok('com consentimento aceito a resposta conti
 for(const u of ['/admin','/login','/api/admin','/sitemap.xml','/robots.txt']){const x=await get(A,u);ok(u+': sem cache público (privado/no-store) e sem ETag',!x.h.etag&&!/public|max-age=[1-9]/.test(x.h['cache-control']||'')&&/no-store|no-cache/.test(x.h['cache-control']||''))}
 // logado: nunca em cache
 const ctx=await br.newContext({ignoreHTTPSErrors:true});const p=await ctx.newPage();
-await p.goto(BASE+'/login');await p.fill('[name=email]',EMAIL);await p.fill('[name=password]',PASSWORD);await p.fill('[name=otp]',totp(SECRET));await p.click('button');await p.waitForSelector('aside');
+await p.goto(BASE+'/login');await p.fill('[name=email]',EMAIL);await p.fill('[name=password]',PASSWORD);await p.click('button.go');await p.waitForSelector('[name=otp]');await p.fill('[name=otp]',totp(SECRET));await p.waitForSelector('aside');
 const lg=await get(ctx.request,'/');ok('com sessão: página inicial sem ETag e com no-store',!lg.h.etag&&/no-store/.test(lg.h['cache-control']||''));
 const ad=await get(ctx.request,'/admin');ok('com sessão: /admin com no-store',/no-store/.test(ad.h['cache-control']||'')&&!ad.h.etag);
 const api=await get(ctx.request,'/api/admin');ok('com sessão: API com no-store',/no-store/.test(api.h['cache-control']||''));

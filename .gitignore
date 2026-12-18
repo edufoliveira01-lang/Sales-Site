@@ -3,3 +3,4 @@ sales-private/config.php
 sales-private/migracao.sales
 *.sales
 CHAVE.txt
+sales-private/sessoes/

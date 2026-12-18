@@ -4,7 +4,7 @@ from pathlib import Path
 root=Path(__file__).resolve().parent.parent
 paths=[*sorted((root/'public_html/media').glob('*.webp'))]
 paths += [root/'public_html'/n for n in ['.htaccess','index.php']]
-paths += [root/'sales-private'/n for n in """.htaccess accounts.php admin.html api.php app.php auth.php checklist.json commonNav.js config.example.php contact23.js core.php events.php filterNews.js findContent.js home.html import.php maintenance.php nav17.js preferences.js privacy.php readingControls.js render.php schema.sql seed.json site.css notices29.js verify29.js verify29.css tools30.js vendor/pdfjs/pdf.min.js vendor/pdfjs/pdf.worker.min.js vendor/pdfjs/LICENSE.txt vendor/pdfjs/LEIA-ME.txt""".split()]
+paths += [root/'sales-private'/n for n in """.htaccess accounts.php admin.html api.php app.php auth.php checklist.json commonNav.js config.example.php contact23.js core.php events.php filterNews.js findContent.js home.html import.php maintenance.php nav17.js preferences.js privacy.php readingControls.js render.php schema.sql seed.json site.css notices29.js verify29.js verify29.css tools30.js vendor/pdfjs/pdf.min.js vendor/pdfjs/pdf.worker.min.js vendor/pdfjs/LICENSE.txt vendor/pdfjs/LEIA-ME.txt vendor/qrcode/qrcode.js vendor/qrcode/LEIA-ME.txt""".split()]
 missing=[p.relative_to(root).as_posix() for p in paths if not p.is_file() or p.is_symlink()]
 assert not missing,'Arquivos ausentes (confira os ocultos, como .htaccess): '+', '.join(missing)
 assert len(paths)>=39

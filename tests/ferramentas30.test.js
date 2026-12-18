@@ -7,7 +7,7 @@ if(!BASE||!EMAIL||!PASSWORD||!SECRET){console.error('Defina BASE, EMAIL, PASSWOR
 (async()=>{const br=await chromium.launch({args:['--ignore-certificate-errors','--proxy-server=direct://','--proxy-bypass-list=*']});
 const R=[];const ok=(n,v)=>R.push((v?'OK     ':'FALHOU ')+n);
 const ctx=await br.newContext({ignoreHTTPSErrors:true,viewport:{width:1280,height:1000}});const p=await ctx.newPage();const errs=[];p.on('pageerror',e=>errs.push(e.message));
-await p.goto(BASE+'/login');await p.fill('[name=email]',EMAIL);await p.fill('[name=password]',PASSWORD);await p.fill('[name=otp]',totp(SECRET));await p.click('button');await p.waitForSelector('aside');
+await p.goto(BASE+'/login');await p.fill('[name=email]',EMAIL);await p.fill('[name=password]',PASSWORD);await p.click('button.go');await p.waitForSelector('[name=otp]');await p.fill('[name=otp]',totp(SECRET));await p.waitForSelector('aside');
 const call=(u,b)=>p.evaluate(async([u,b])=>{const r=await fetch('/api/admin'+u,b?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)}:{});return {s:r.status,j:await r.json().catch(()=>({}))}},[u,b]);
 let g=(await call('/tools')).j;const D=JSON.parse(JSON.stringify(g.defaults));
 ok('padrão: as quatro ferramentas vêm do sistema, desligadas e sem data de revisão',['prazo','acidente','bpc','tempo'].every(k=>D[k].on===false&&D[k].reviewDate===''&&D[k].title!==''&&D[k].packVersion>=1)&&D.prazo.milestones.length>=1&&D.acidente.questions.length>=2&&D.bpc.minWage.value!=='');

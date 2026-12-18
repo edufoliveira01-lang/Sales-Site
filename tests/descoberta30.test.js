@@ -7,7 +7,7 @@ if(!BASE||!EMAIL||!PASSWORD||!SECRET){console.error('Defina BASE, EMAIL, PASSWOR
 (async()=>{const br=await chromium.launch({args:['--ignore-certificate-errors','--proxy-server=direct://','--proxy-bypass-list=*']});
 const R=[];const ok=(n,v)=>R.push((v?'OK     ':'FALHOU ')+n);
 const a=await (await br.newContext({ignoreHTTPSErrors:true})).newPage();
-await a.goto(BASE+'/login');await a.fill('[name=email]',EMAIL);await a.fill('[name=password]',PASSWORD);await a.fill('[name=otp]',totp(SECRET));await a.click('button');await a.waitForSelector('aside');
+await a.goto(BASE+'/login');await a.fill('[name=email]',EMAIL);await a.fill('[name=password]',PASSWORD);await a.click('button.go');await a.waitForSelector('[name=otp]');await a.fill('[name=otp]',totp(SECRET));await a.waitForSelector('aside');
 const call=(u,b)=>a.evaluate(async([u,b])=>{const r=await fetch('/api/admin'+u,b?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)}:{});return {s:r.status,j:await r.json().catch(()=>({}))}},[u,b]);
 const today=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Sao_Paulo'}).format(new Date());
 const open=async()=>{const g=(await call('/tools')).j;const t=JSON.parse(JSON.stringify(g.defaults));for(const k of Object.keys(t)){t[k].on=true;t[k].reviewDate=today}return (await call('/tools-save',{tools:t,revision:g.revision})).s};
