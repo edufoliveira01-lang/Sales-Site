@@ -173,6 +173,15 @@ function landing21($tpl,$c,$menu,$posts,$pages,$active,$extra){
  return $tpl;
 }
 function script21($key){return '<script>'.file_get_contents(BASE.$key.'.js').'</script>';}
+function nextStep30($p,$c){
+ // V30.5: fim do artigo leva, sem configuração, à área e à ferramenta da mesma categoria.
+ $area=null;foreach(areas21($c) as $t)if(($t['topic']??'')===($p['category']??'')){$area=$t;break;}
+ $tool='';
+ if($area){$map=['aposentadorias'=>'tempo','auxilio-acidente'=>'acidente','bpc-loas'=>'bpc','beneficio-negado-ou-suspenso'=>'prazo'];$k=$map[$area['slug']]??null;
+  if($k)foreach(toolsFlat30() as $slug=>[$kk,$t])if($kk===$k){$tool='<a class="next30-tool" href="/ferramentas/'.esc($slug).'"><span class="symbol31">'.toolIcon31($k).'</span><span><small>Ferramenta gratuita</small><b>'.esc($t['title']).'</b></span><i aria-hidden="true">→</i></a>';break;}}
+ if(!$area&&!$tool)return '';
+ return '<aside class="next30" aria-label="Próximo passo"><div class="tag">Próximo passo</div><h2>Quer olhar para o seu caso?</h2><div class="next30-opts">'.$tool.($area?'<a class="next30-area" href="/atuacao/'.esc($area['slug']).'"><span><small>Área de atuação</small><b>'.esc($area['title']).'</b></span><i aria-hidden="true">→</i></a>':'').'</div></aside>';
+}
 function reading21($p,$posts,$c,$article){
  $links='';$body='';$related='';
  if(isset($p['blocks']))foreach($p['blocks'] as $b)$body.=component21($b,$c);
@@ -195,6 +204,7 @@ function reading21($p,$posts,$c,$article){
  if($credits)$body.='<div class="credits26">'.$credits.'</div>';
  if(($c['seoNoticeOn26']??'no')==='yes')$body.='<div class="note26"><strong>Sobre este conteúdo</strong><p>'.esc($c['seoNotice26']).'</p></div>';
  $body.='<div class="signature">Sales &amp; Associados Advocacia</div>';
+ $body.=nextStep30($p,$c);
  }
  $body.=$article&&$p['art']==='escudo'?'<a class="btn" href="/#seguranca">Verificar contato</a>':'<a class="btn" href="/#contato">Falar com o escritório</a>';
  return '<main id="conteudo" class="reading"><div class="feature"><div class="featureArt">'.art21($p['art']).'</div><div class="wrap leadText"><div class="tag">'.$tag.'</div><h1>'.esc($p['title']).'</h1><p>'.esc($p['summary']).'</p>'.$meta.'</div></div><div class="wrap readingGrid"><aside class="guide articleIndex18">'.$guide.'</aside><div class="textColumn">'.$actions.$body.'</div></div>'.$related.'</main>'.script21('readingControls');

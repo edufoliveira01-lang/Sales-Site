@@ -159,6 +159,8 @@ Entregue: quarta ferramenta do menu **Ferramentas** (`/ferramentas/calculadora-t
 
 Calendário editorial (um artigo útil por semana, 600 a 1.000 palavras) com autor, revisão, fonte e chamada para a área ou ferramenta; escrita do escritório, apoio técnico do editor e do controle editorial já prontos.
 
+**Entregue em 18/12/2026 (código e testes locais, tests/noticias30.test.js):** bloco "Próximo passo" no fim de cada artigo, ligado sem configuração à área da mesma categoria e à ferramenta dessa área quando estiver no ar; faixa "Ritmo semanal" no Calendário com as próximas 8 semanas (artigo publicado ou agendado, só rascunho, pauta sugerida ou sem artigo); pautas semanais de janeiro a março de 2027, quatro delas ligadas às ferramentas; rascunho criado pelo calendário já vem com roteiro (para quem é, o que diz a regra, o que fazer agora, quando procurar o escritório), e o painel recusa publicar ou agendar enquanto houver trechos [Escreva aqui…] ou [Pauta…]. **Pendente:** os textos, com autoria, revisão e fonte oficial, são do escritório.
+
 ### Decisões do escritório que continuam abertas
 
 Medição e privacidade (somente estatística própria ou Google Analytics e Search Console; Meta Pixel e API de Conversões); ferramentas opcionais de comportamento; Perfil da Empresa no Google; anúncios; chat de pré-atendimento (avaliar se o WhatsApp já resolve); fotos e vídeos (confirmar a exclusão); segundo administrador; autorização, janela e reversão da publicação.
@@ -190,7 +192,7 @@ Ordem de execução. Os blocos A a F do plano original ficam mapeados na seção
 | **V30.3** | Calculadora de tempo de contribuição com leitura local de CNIS (protótipo do escritório) *(mecanismo entregue em código e testado localmente; regras e CNIS real pendentes)* | Regras revisadas pelo advogado; PDF real de CNIS para validar a leitura |
 | **V30.4** | Home e áreas com ferramentas *(ferramentas na Home, no menu e nas áreas e novo visual do "Prepare seu contato" entregues em 17/12/2026; faixa simples e editável na Home e nova página da calculadora em largura total, com cartão de CNIS ao lado; em 17/12/2026 a calculadora passou a ser em 3 etapas: de onde vem o tempo, confirmar dados, resultado simples)*, "para quem é", etapa depois do WhatsApp e Segurança ampliada | V30.0 e V30.3; textos aprovados |
 | **V30.8** | Acesso ao painel: login em 2 passos (senha, depois código), ativação e troca de celular por QR code, sessão de 12 h ou 30 dias ("manter conectado") que não cai ao sair da página, Minha conta dentro do painel e na foto do perfil *(entregue em 18/12/2026 e testado localmente; migração 30.8 a aplicar em Saúde)* | — |
-| **V30.5** | Notícias semanais úteis ligadas às áreas e ferramentas (antes numerada V30.1) | V29.9 |
+| **V30.5** | Notícias semanais úteis ligadas às áreas e ferramentas (antes numerada V30.1) *(18/12/2026: "Próximo passo" automático no fim do artigo (área e ferramenta da mesma categoria), ritmo semanal de 8 semanas no Calendário, 4 pautas novas ligadas às ferramentas, roteiro de escrita nos rascunhos do calendário e trava que impede publicar com trechos do roteiro; testado localmente. Os textos dos artigos seguem com o escritório)* | V29.9 |
 | **V31.0** | Pronto para publicar | V29.x, V30.x e aprovações do escritório |
 | **V32.0** | Ferramentas prioridade 2 e 3 (sem a calculadora de tempo, que passou para V30.3) e integrações | Site estável após a troca |
 | **V33+** | Chat e simuladores | Decisão jurídica e piloto sem IA |
