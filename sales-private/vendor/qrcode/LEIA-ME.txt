@@ -1,0 +1,1 @@
+qrcode-generator 2.0.4 (MIT), Kazuhiko Arase. Hospedado no próprio site para mostrar o QR code do autenticador na ativação e em Minha conta; nada é enviado a terceiros. A licença MIT está no cabeçalho do arquivo qrcode.js.

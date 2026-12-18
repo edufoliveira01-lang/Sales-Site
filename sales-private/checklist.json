@@ -256,7 +256,7 @@
     "pages": "2, 10",
     "status": "Implementado",
     "title": "Login obrigatório e segundo fator",
-    "action": "Testar senha, autenticador, expiração e limites de tentativas. Sem rota de teste aberta. V28.1: segredo do autenticador cifrado no banco (secret_key), sair por POST e limite de login por e-mail+IP."
+    "action": "Testar senha, autenticador, expiração e limites de tentativas. Sem rota de teste aberta. V28.1: segredo do autenticador cifrado no banco (secret_key), sair por POST e limite de login por e-mail+IP. V30.8: login em 2 passos (senha, depois código), ativação e troca de celular por QR code; testado em tests/conta30.test.js (28 verificações)."
   },
   "V22-02": {
     "version": "V22",
@@ -270,7 +270,7 @@
     "pages": "10",
     "status": "Implementado",
     "title": "Sessões e dispositivos",
-    "action": "Conferir horários, navegador, sistema e encerramento de outras sessões."
+    "action": "Conferir horários, navegador, sistema e encerramento de outras sessões. V30.8: sessão de 12 h (2 h sem uso) ou 30 dias com \"manter conectado\" (7 dias sem uso), cookie persistente e pasta de sessões privada; aparelhos e desconexão em Minha conta dentro do painel."
   },
   "V22-04": {
     "version": "V22",

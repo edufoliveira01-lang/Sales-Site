@@ -9,7 +9,7 @@ if(!BASE||!EMAIL||!PASSWORD||!SECRET){console.error('Defina BASE, EMAIL, PASSWOR
 const base={title:'T',kind:'attention',format:'popup',heading:'Comunicado de teste',body:'Corpo do **comunicado** com [link](/noticias).',buttonLabel:'',buttonTarget:'none',buttonValue:'',start:null,end:null,delayMode:'load',delayValue:0,duration:0,freq:'always',days:1,pages:'all',paths:[],device:'all',weekdays:[],hourFrom:'',hourTo:'',priority:3};
 (async()=>{const br=await chromium.launch({args:['--ignore-certificate-errors','--proxy-server=direct://','--proxy-bypass-list=*']});
 const adm=await (await br.newContext({ignoreHTTPSErrors:true,viewport:{width:1280,height:900}})).newPage();
-await adm.goto(BASE+'/login');await adm.fill('[name=email]',EMAIL);await adm.fill('[name=password]',PASSWORD);await adm.fill('[name=otp]',totp(SECRET));await adm.click('button');await adm.waitForSelector('aside');
+await adm.goto(BASE+'/login');await adm.fill('[name=email]',EMAIL);await adm.fill('[name=password]',PASSWORD);await adm.click('button.go');await adm.waitForSelector('[name=otp]');await adm.fill('[name=otp]',totp(SECRET));await adm.waitForSelector('aside');
 const make=async o=>adm.evaluate(async d=>{const r=await fetch('/api/admin/notice-save',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:'',revision:0,enabled:true,data:d})});return (await r.json()).id},{...base,...o});
 const wipe=async()=>adm.evaluate(async()=>{const l=await (await fetch('/api/admin/notices')).json();for(const i of l.items)await fetch('/api/admin/notice-delete',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:i.id})})});
 const R=[];const ok=(n,v)=>{R.push((v?'OK     ':'FALHOU ')+n);};

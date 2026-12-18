@@ -6,14 +6,21 @@ function device22(){
  foreach(['Edg/'=>'Edge','Firefox/'=>'Firefox','CriOS/'=>'Chrome','Chrome/'=>'Chrome','Safari/'=>'Safari'] as $k=>$s)if(str_contains($agent,$k)){$browser=$s;break;}
  return $browser.' · '.$os;
 }
-function session22($code){
+function session22($code,$keep=false){
  global $db;
  if(isset($_SESSION['ref']))dbq('DELETE FROM sa_sessions WHERE id=?',$_SESSION['ref']);
  session_regenerate_id(true);
- $ref=uid();
- dbq('INSERT INTO sa_sessions VALUES(?,?,?,?,?)',$ref,$code,device22(),time(),time());
+ $ref=uid();$keep=$keep&&has308();
+ if(has308())dbq('INSERT INTO sa_sessions(id,account,device,started,seen,keep) VALUES(?,?,?,?,?,?)',$ref,$code,device22(),time(),time(),$keep?1:0);
+ else dbq('INSERT INTO sa_sessions(id,account,device,started,seen) VALUES(?,?,?,?,?)',$ref,$code,device22(),time(),time());
  dbq('UPDATE sa_users SET last_login=? WHERE code=?',stamp(),$code);
- $_SESSION=['uid'=>$code,'start'=>time(),'until'=>time()+1800,'ref'=>$ref];
+ $_SESSION=['uid'=>$code,'start'=>time(),'ref'=>$ref];
+ // V30.8: o cookie vale até o fim do prazo da sessão, então fechar a aba ou o navegador não desconecta.
+ setcookie('sales22',session_id(),['expires'=>time()+sessionLimits30($keep)[1],'path'=>'/','secure'=>true,'httponly'=>true,'samesite'=>'Lax']);
+}
+function activeSessions30($account){
+ $q='SELECT id,device,started,seen'.(has308()?',keep':',0 AS keep').' FROM sa_sessions WHERE account=? ORDER BY seen DESC';
+ return array_values(array_filter(dbq($q,$account)->fetchAll(),function($r){[$i,$m]=sessionLimits30((int)$r['keep']===1);return $r['seen']>time()-$i&&$r['started']>time()-$m;}));
 }
 function otp22($r,$provided){
  if(!is_string($provided)||!preg_match('/^\d{6}$/D',$provided))return 0;
@@ -47,41 +54,4 @@ function recover22(){
  $db->rollBack();$error='<p role="alert">Confira os dados, use um código de reserva válido e, se necessário, aguarde o próximo código do aplicativo.</p>';
  }
  accountView22('Recuperar acesso','<a href="/login">Voltar ao login</a><section><h2>Confirme sua identidade</h2><p>Use um dos códigos que guardou em Minha conta. Ao continuar, ele será consumido. Você vai cadastrar uma nova senha e uma nova chave no aplicativo autenticador.</p>'.$error.'<form method="post"><label>E-mail<input type="email" name="email" autocomplete="username" required></label><label>O que você perdeu?<select name="mode"><option value="password">Senha · ainda tenho o autenticador</option><option value="device">Autenticador · ainda sei a senha</option></select></label><label>Código de reserva<input type="password" name="backup" required autocomplete="off"></label><label>Código atual do aplicativo ou, se perdeu o aparelho, senha atual<input type="password" name="factor" required autocomplete="off"></label><button>Continuar</button></form></section><p>Sem os códigos ou sem os dois fatores, procure o responsável pela administração da hospedagem.</p>');
-}
-function myAccount22(){
- global $user,$post,$db;
- check($user,'Entre novamente no painel.',403);
- $me=$user['code'];$here=$_SESSION['ref'];$msg='';
- if($post){
- $op=$_POST['action']??'';
- if($op==='codes'){
- limitHits('codes'.$me,6,900);
- $db->beginTransaction();
- $r=one('SELECT * FROM sa_users WHERE code=? FOR UPDATE',$me);
- if(!$r||!password_verify($_POST['password']??'',$r['pass'])||!one('SELECT id FROM sa_sessions WHERE id=? AND account=?',$here,$me)){
- $db->rollBack();$msg='<p role="alert">Confira a senha e sua sessão.</p>';
- }else{
- dbq('UPDATE sa_users SET generation=generation+1 WHERE code=?',$me);
- dbq('DELETE FROM sa_recovery WHERE account=?',$me);
- $codes='';
- for($i=0;$i<8;$i++){
- $token=bin2hex(random_bytes(12));dbq('INSERT INTO sa_recovery VALUES(?,?)',$me,hash('sha256',$token));
- $codes.='<code>'.implode('-',str_split($token,6)).'</code>';
- }
- eventLog('Códigos de reserva renovados');$db->commit();
- accountView22('Guarde seus códigos','<section><p>Cada código funciona uma única vez. Guarde-os em local privado, separado da senha e do celular. A lista anterior perdeu a validade. Esta é a única exibição.</p>'.$codes.'</section><a href="/conta">Já guardei os códigos</a>');
- }
- }elseif($op==='end'){
- $id=$_POST['id']??'';
- if($id==='others')dbq('DELETE FROM sa_sessions WHERE account=? AND id<>?',$me,$here);
- else dbq('DELETE FROM sa_sessions WHERE account=? AND id=? AND id<>?',$me,$id,$here);
- eventLog('Sessões encerradas');header('Location: /conta',true,303);exit;
- }
- }
- $count=one('SELECT COUNT(*) AS n FROM sa_recovery WHERE account=?',$me)['n'];
- $list='';
- foreach(dbq('SELECT * FROM sa_sessions WHERE account=? AND seen>? AND started>? ORDER BY seen DESC',$me,time()-1800,time()-28800) as $r){
- $list.='<article><b>'.esc($r['device']).'</b><br>Última atividade em '.date('d/m/Y H:i',$r['seen']).($here===$r['id']?' <strong class="current"> · Este dispositivo</strong>':'<form method="post"><input type="hidden" name="action" value="end"><button name="id" value="'.esc($r['id']).'">Encerrar sessão</button></form>').'</article>';
- }
- accountView22('Minha conta','<a href="/admin">Voltar ao painel</a><section><h2>Códigos de reserva</h2><p>'.esc($user['email']).'</p><p>'.($count?$count.' códigos disponíveis. Uma nova lista invalida a anterior.':'Gere seus códigos para recuperar a senha ou substituir o autenticador se perder o celular.').'</p>'.$msg.'<form method="post"><label>Confirme sua senha<input type="password" name="password" required autocomplete="current-password"></label><button name="action" value="codes">Gerar nova lista de códigos</button></form></section><section><h2>Sessões ativas</h2><p>Horário de Brasília. Navegador e sistema são aproximados.</p>'.$list.'<form method="post"><input type="hidden" name="action" value="end"><button name="id" value="others">Encerrar todas as outras sessões</button></form></section><p><small>Sistema V'.APP_VERSION.'</small></p>');
 }

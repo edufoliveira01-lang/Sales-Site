@@ -200,7 +200,8 @@ $cutoff=time()-86400*$days;
 $number=$days>0?one("SELECT COUNT(*) AS n FROM sa_inbox WHERE $where",$cutoff)['n']:0;
 echo "Pedidos elegíveis para exclusão: $number\n";
 if($op==='review')exit;
-dbq('DELETE FROM sa_sessions WHERE seen<=? OR started<=?',time()-1800,time()-28800);
+if(has308())dbq('DELETE FROM sa_sessions WHERE (keep=0 AND (seen<=? OR started<=?)) OR seen<=? OR started<=?',time()-7200,time()-43200,time()-7*86400,time()-30*86400);
+else dbq('DELETE FROM sa_sessions WHERE seen<=? OR started<=?',time()-7200,time()-43200);
 dbq('DELETE FROM sa_limits WHERE until_at<=?',time());
 if(($cfg['purge_enabled']??false)===true&&$days>0){
  $db->beginTransaction();

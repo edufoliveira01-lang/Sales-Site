@@ -7,7 +7,7 @@ if(!BASE||!EMAIL||!PASSWORD||!SECRET){console.error('Defina BASE, EMAIL, PASSWOR
 (async()=>{const br=await chromium.launch({args:['--ignore-certificate-errors','--proxy-server=direct://','--proxy-bypass-list=*']});
 const R=[];const ok=(n,v)=>R.push((v?'OK     ':'FALHOU ')+n);
 const p=await (await br.newContext({ignoreHTTPSErrors:true})).newPage();
-await p.goto(BASE+'/login');await p.fill('[name=email]',EMAIL);await p.fill('[name=password]',PASSWORD);await p.fill('[name=otp]',totp(SECRET));await p.click('button');await p.waitForSelector('aside');
+await p.goto(BASE+'/login');await p.fill('[name=email]',EMAIL);await p.fill('[name=password]',PASSWORD);await p.click('button.go');await p.waitForSelector('[name=otp]');await p.fill('[name=otp]',totp(SECRET));await p.waitForSelector('aside');
 const call=(u,b)=>p.evaluate(async([u,b])=>{const r=await fetch('/api/admin'+u,b?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)}:{});return {s:r.status,j:await r.json().catch(()=>({}))}},[u,b]);
 const up=await p.evaluate(async()=>{const cv=document.createElement('canvas');cv.width=1440;cv.height=720;const g=cv.getContext('2d');const gr=g.createLinearGradient(0,0,1440,720);gr.addColorStop(0,'#0b2349');gr.addColorStop(1,'#bd8d45');g.fillStyle=gr;g.fillRect(0,0,1440,720);g.fillStyle='#fff';g.font='80px Arial';g.fillText('Teste de variantes',100,380);
  const blob=await new Promise(r=>cv.toBlob(r,'image/webp',0.9));const r=await fetch('/api/admin/media?nome=Teste%20variantes',{method:'POST',headers:{'Content-Type':'image/webp'},body:blob});return {s:r.status,j:await r.json()}});

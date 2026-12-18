@@ -9,8 +9,8 @@ if(!BASE||!EMAIL||!PASSWORD||!SECRET){console.error('Defina BASE, EMAIL, PASSWOR
 (async()=>{const br=await chromium.launch({args:['--ignore-certificate-errors','--proxy-server=direct://','--proxy-bypass-list=*']});
 const ctx=await br.newContext({ignoreHTTPSErrors:true,viewport:{width:1280,height:900}});const p=await ctx.newPage();let errs=[];p.on('pageerror',e=>errs.push(e.message));p.on('dialog',d=>d.accept());
 await p.goto(BASE+'/login');
-await p.fill('[name=email]',EMAIL);await p.fill('[name=password]',PASSWORD);await p.fill('[name=otp]',totp(SECRET));
-await p.click('button');await p.waitForSelector('aside');
+await p.fill('[name=email]',EMAIL);await p.fill('[name=password]',PASSWORD);await p.click('button.go');await p.waitForSelector('[name=otp]');await p.fill('[name=otp]',totp(SECRET));
+await p.waitForSelector('aside');
 const navs=await p.$$eval('aside [data-nav]',els=>els.map(e=>e.dataset.nav));
 const bad=[];let n=0;
 for(const from of navs){await p.click('aside [data-nav="'+from+'"]');await p.waitForTimeout(250);

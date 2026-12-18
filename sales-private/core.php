@@ -21,8 +21,8 @@ function secretOpen($stored){
  if($plain===false)throw new RuntimeException('Segredo do autenticador ilegível. Confira secret_key.');
  return $plain;
 }
-const APP_VERSION='29.6';
-const EXPECTED_SCHEMA='29.6';
+const APP_VERSION='30.8';
+const EXPECTED_SCHEMA='30.8';
 // ---- Migrações versionadas e idempotentes (cada passo confere se já existe).
 const MIGRATIONS28=[
  '29.0'=>[
@@ -48,6 +48,9 @@ const MIGRATIONS28=[
   ['table','sa_variants','sa_variants',"CREATE TABLE sa_variants(id CHAR(37) NOT NULL,w SMALLINT UNSIGNED NOT NULL,mime VARCHAR(20) NOT NULL,content MEDIUMBLOB NOT NULL,PRIMARY KEY(id,w)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4"],
   ['col','sa_inbox','qualification',"ALTER TABLE sa_inbox ADD COLUMN qualification VARCHAR(12) NULL"],
  ],
+ '30.8'=>[
+  ['col','sa_sessions','keep',"ALTER TABLE sa_sessions ADD COLUMN keep TINYINT NOT NULL DEFAULT 0"],
+ ],
 ];
 function schema28(){
  static $v=false;if($v!==false)return $v;
@@ -59,6 +62,7 @@ function has291(){return version_compare(schema28(),'29.1','>=');}
 function has292(){return version_compare(schema28(),'29.2','>=');}
 function has293(){return version_compare(schema28(),'29.3','>=');}
 function has296(){return version_compare(schema28(),'29.6','>=');}
+function has308(){return version_compare(schema28(),'30.8','>=');}
 function has294(){return version_compare(schema28(),'29.4','>=');}
 function setting29($k,$default=''){
  static $cache=null;

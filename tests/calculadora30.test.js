@@ -14,7 +14,7 @@ function pdf(lines){ // PDF mínimo, 1 página, texto Helvetica
 (async()=>{const br=await chromium.launch({args:['--ignore-certificate-errors','--proxy-server=direct://','--proxy-bypass-list=*']});
 const R=[];const ok=(n,v)=>R.push((v?'OK     ':'FALHOU ')+n);
 const ctx=await br.newContext({ignoreHTTPSErrors:true,viewport:{width:1280,height:1000}});const p=await ctx.newPage();const errs=[];p.on('pageerror',e=>errs.push(e.message));
-await p.goto(BASE+'/login');await p.fill('[name=email]',EMAIL);await p.fill('[name=password]',PASSWORD);await p.fill('[name=otp]',totp(SECRET));await p.click('button');await p.waitForSelector('aside');
+await p.goto(BASE+'/login');await p.fill('[name=email]',EMAIL);await p.fill('[name=password]',PASSWORD);await p.click('button.go');await p.waitForSelector('[name=otp]');await p.fill('[name=otp]',totp(SECRET));await p.waitForSelector('aside');
 const call=(u,b)=>p.evaluate(async([u,b])=>{const r=await fetch('/api/admin'+u,b?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)}:{});return {s:r.status,j:await r.json().catch(()=>({}))}},[u,b]);
 let g=(await call('/tools')).j;const D=JSON.parse(JSON.stringify(g.defaults));
 if(process.env.DEPURAR)console.log('DBG',D.tempo.on,JSON.stringify(D.tempo.params)===JSON.stringify(T.SUGGESTED.params),D.tempo.reformDate,T.SUGGESTED.reformDate,D.tempo.indicators===T.SUGGESTED.indicators,D.tempo.cnis,Object.keys(D.tempo).join(','));ok('padrão: calculadora desligada, com os números do protótipo vindos do pacote do sistema e leitura de CNIS permitida',D.tempo.on===false&&JSON.stringify(D.tempo.params)===JSON.stringify(T.SUGGESTED.params)&&D.tempo.reformDate===T.SUGGESTED.reformDate&&D.tempo.indicators===T.SUGGESTED.indicators&&D.tempo.cnis===true);

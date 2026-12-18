@@ -30,7 +30,7 @@ echo "$LIST" | grep -qx "public_html" && { echo "ERRO: destino é a raiz da cont
 
 echo "2/6 Preparando o pacote"
 cp -R "$ROOT/sales-private/." "$STAGE/"
-rm -f "$STAGE/config.php" "$STAGE/.htaccess" "$STAGE/migracao.sales" "$STAGE"/*.sales "$STAGE/MANUTENCAO"
+rm -f "$STAGE/config.php" "$STAGE/.htaccess" "$STAGE/migracao.sales" "$STAGE"/*.sales "$STAGE/MANUTENCAO"; rm -rf "$STAGE/sessoes"
 SHA="${GITHUB_SHA:-$(git -C "$ROOT" rev-parse HEAD 2>/dev/null || echo local)}"
 printf 'commit=%s\nenviado=%s\n' "$SHA" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" > "$STAGE/VERSAO.txt"
 COUNT="$(find "$STAGE" -type f | wc -l)"; echo "   $COUNT arquivos"

@@ -199,9 +199,70 @@ if(preg_match('~^/media/(foto-[a-f0-9]{32})\.webp$~D',$path,$m)){
 }
 $op=substr($path,10);
 if($path!=='/api/contact'){
+ if(str_starts_with($path,'/api/admin')&&!$user)respond(['error'=>'Sua sessão terminou. Entre de novo para continuar.','session'=>false],401);
  check(str_starts_with($path,'/api/admin')&&$user,'Acesso restrito.',403);
- check($owner||in_array($op,$role==='editor'?['','/save','/preview','/media','/history']:['','/inbox'],true),'Acesso restrito.',403);
+ $mine30=in_array($op,['/ping','/account','/account-end','/account-codes','/account-password','/account-totp-start','/account-totp-confirm'],true);
+ check($owner||$mine30||in_array($op,$role==='editor'?['','/save','/preview','/media','/history']:['','/inbox'],true),'Acesso restrito.',403);
 }else check($post,'Método inválido.',405);
+// V30.8: Minha conta dentro do painel (vale para todos os perfis).
+function acctKey30(){global $cfg;return hash('sha256','acct30|'.($cfg['secret_key']??'').'|'.($cfg['password']??''),true);}
+if($op==='/ping')respond(['ok'=>true]);
+if($mine30){
+ $me=$user['code'];$here=$_SESSION['ref']??'';
+ $in=[];
+ if($post){check(str_starts_with($_SERVER['CONTENT_TYPE']??'','application/json'));$in=json_decode(file_get_contents('php://input',false,null,0,4000),true);check(is_array($in));}
+ $acct=fn()=>one('SELECT * FROM sa_users WHERE code=?',$me);
+ if($op==='/account'){
+  $r=$acct();
+  respond(['email'=>$r['email'],'role'=>$r['role'],'lastLogin'=>$r['last_login'],'codes'=>(int)one('SELECT COUNT(*) AS n FROM sa_recovery WHERE account=?',$me)['n'],'keepAvailable'=>has308(),
+   'sessions'=>array_map(fn($x)=>['id'=>$x['id'],'device'=>$x['device'],'started'=>(int)$x['started'],'seen'=>(int)$x['seen'],'keep'=>(int)$x['keep']===1,'current'=>$x['id']===$here,'ends'=>min((int)$x['seen']+sessionLimits30((int)$x['keep']===1)[0],(int)$x['started']+sessionLimits30((int)$x['keep']===1)[1])],activeSessions30($me))]);
+ }
+ check($post,'Método inválido.',405);
+ if($op==='/account-end'){
+  $id=(string)($in['id']??'');
+  if($id==='others')dbq('DELETE FROM sa_sessions WHERE account=? AND id<>?',$me,$here);
+  else{check(preg_match('/^[0-9a-f]{32}$/D',$id)&&$id!==$here,'Escolha outro aparelho.');dbq('DELETE FROM sa_sessions WHERE account=? AND id=?',$me,$id);}
+  eventLog('Sessões encerradas');respond(['ok'=>true]);
+ }
+ limitHits('account'.$me,12,900);
+ $r=$acct();
+ if($op==='/account-totp-confirm'){
+  $sec=(string)($in['secret']??'');$exp=(int)($in['exp']??0);
+  check(preg_match('/^[A-Z2-7]{32}$/D',$sec)&&$exp>time()&&hash_equals(hash_hmac('sha256',$me.'|'.$sec.'|'.$exp,acctKey30()),(string)($in['ticket']??'')),'O tempo para configurar acabou. Recomece a troca.',403);
+  $code=(string)($in['otp']??'');$step=intdiv(time(),30);$ok=0;
+  if(preg_match('/^\d{6}$/D',$code))foreach([$step-1,$step,$step+1] as $n)if(hash_equals(totp($sec,$n),$code))$ok=$n;
+  check($ok,'Código incorreto. Confira se leu o QR code novo e se a hora do celular está automática.');
+  dbq('UPDATE sa_users SET secret=?,last_step=GREATEST(last_step,?) WHERE code=?',secretSeal($sec),$ok,$me);
+  eventLog('Autenticador trocado');respond(['ok'=>true]);
+ }
+ check(is_string($in['password']??null)&&password_verify($in['password'],$r['pass']),'A senha atual não confere.',403);
+ if($op==='/account-codes'){
+  $db->beginTransaction();
+  dbq('UPDATE sa_users SET generation=generation+1 WHERE code=?',$me);
+  dbq('DELETE FROM sa_recovery WHERE account=?',$me);
+  $codes=[];
+  for($i=0;$i<8;$i++){$t=bin2hex(random_bytes(12));dbq('INSERT INTO sa_recovery VALUES(?,?)',$me,hash('sha256',$t));$codes[]=implode('-',str_split($t,6));}
+  eventLog('Códigos de reserva renovados');$db->commit();respond(['codes'=>$codes]);
+ }
+ $valid=otp22($r,$in['otp']??'');
+ check($valid,'O código do aplicativo não confere. Aguarde o próximo e tente de novo.',403);
+ dbq('UPDATE sa_users SET last_step=? WHERE code=? AND last_step<?',$valid,$me,$valid);
+ if($op==='/account-password'){
+  $np=$in['newPassword']??'';
+  check(is_string($np)&&strlen($np)>=12&&strlen($np)<=72,'Use de 12 a 72 caracteres na nova senha.');
+  check(!password_verify($np,$r['pass']),'A nova senha deve ser diferente da atual.');
+  $db->beginTransaction();
+  dbq('UPDATE sa_users SET pass=? WHERE code=?',password_hash($np,PASSWORD_DEFAULT),$me);
+  $n=dbq('DELETE FROM sa_sessions WHERE account=? AND id<>?',$me,$here)->rowCount();
+  eventLog('Senha trocada');$db->commit();respond(['ok'=>true,'ended'=>$n]);
+ }
+ if($op==='/account-totp-start'){
+  $sec='';for($i=0;$i<32;$i++)$sec.='ABCDEFGHIJKLMNOPQRSTUVWXYZ234567'[random_int(0,31)];
+  $exp=time()+900;
+  respond(['secret'=>$sec,'exp'=>$exp,'ticket'=>hash_hmac('sha256',$me.'|'.$sec.'|'.$exp,acctKey30()),
+   'uri'=>'otpauth://totp/'.rawurlencode('Sales & Associados:'.$r['email']).'?secret='.$sec.'&issuer='.rawurlencode('Sales & Associados').'&digits=6&period=30']);
+ }
+}
 if($op==='/checklist'){
  check($owner,'Acesso restrito.',403);
  $items=json_decode(file_get_contents(BASE.'checklist.json'),true,64,JSON_THROW_ON_ERROR);
@@ -316,7 +377,7 @@ if($op==='/office'){
  check($op==='','Rota indisponível.',404);
  $out=$owner?$s:['home'=>['logo'=>$s['home']['logo']]];
  if($role==='editor')foreach($s as $id=>$p)if(in_array($p['status']??'',['Rascunho','Em revisão'],true))$out[$id]=$p;
- respond(['agents'=>$role==='editor'?[]:dbq("SELECT code,email FROM sa_users WHERE pass IS NOT NULL AND role IN ('owner','reserve','lawyer','service') ORDER BY email")->fetchAll(),'role'=>$owner?'owner':$role,'staging'=>!$live&&($cfg['staging_badge']??true)!==false,'measure'=>measureOn(),'primary'=>$role==='owner','qualifyRule'=>setting29('qualify_rule',''),'code'=>$user['code'],'state'=>$out,'categories'=>$seed['categories'],'library'=>in_array($role,['service','lawyer'])?[]:library21(),'inbox'=>$role==='editor'?[]:dbq('SELECT * FROM sa_inbox ORDER BY stamp DESC')->fetchAll()]+($owner?['info22'=>($live?'Domínio oficial':'Homologação · indexação bloqueada').' · '.(empty($cfg['privacy_email'])?'Canal de privacidade por telefone':'E-mail de privacidade configurado').' · '.(empty($cfg['retention_days'])?'Prazo de retenção pendente':((int)$cfg['retention_days']).' dias após a conclusão').' · '.(empty($cfg['purge_enabled'])?'Exclusão automática desativada':'Exclusão habilitada via tarefa agendada').' · '.(empty($cfg['backup_dir'])?'Backup automático sem configuração':'Última cópia automática registrada em '.(one("SELECT stamp FROM sa_activity WHERE action='Backup automático verificado' ORDER BY id DESC LIMIT 1")['stamp']??'nenhuma execução')),'services'=>array_keys(areas21($s['home'])),'blockNames'=>$seed['blockNames'],'defaults'=>$seed['state']['home']]:[]));
+ respond(['agents'=>$role==='editor'?[]:dbq("SELECT code,email FROM sa_users WHERE pass IS NOT NULL AND role IN ('owner','reserve','lawyer','service') ORDER BY email")->fetchAll(),'role'=>$owner?'owner':$role,'realRole'=>$role,'staging'=>!$live&&($cfg['staging_badge']??true)!==false,'measure'=>measureOn(),'primary'=>$role==='owner','qualifyRule'=>setting29('qualify_rule',''),'code'=>$user['code'],'email'=>$user['email'],'state'=>$out,'categories'=>$seed['categories'],'library'=>in_array($role,['service','lawyer'])?[]:library21(),'inbox'=>$role==='editor'?[]:dbq('SELECT * FROM sa_inbox ORDER BY stamp DESC')->fetchAll()]+($owner?['info22'=>($live?'Domínio oficial':'Homologação · indexação bloqueada').' · '.(empty($cfg['privacy_email'])?'Canal de privacidade por telefone':'E-mail de privacidade configurado').' · '.(empty($cfg['retention_days'])?'Prazo de retenção pendente':((int)$cfg['retention_days']).' dias após a conclusão').' · '.(empty($cfg['purge_enabled'])?'Exclusão automática desativada':'Exclusão habilitada via tarefa agendada').' · '.(empty($cfg['backup_dir'])?'Backup automático sem configuração':'Última cópia automática registrada em '.(one("SELECT stamp FROM sa_activity WHERE action='Backup automático verificado' ORDER BY id DESC LIMIT 1")['stamp']??'nenhuma execução')),'services'=>array_keys(areas21($s['home'])),'blockNames'=>$seed['blockNames'],'defaults'=>$seed['state']['home']]:[]));
 }
 if($op==='/media'){
  $name=trim($_GET['nome']??'');$raw=file_get_contents('php://input',false,null,0,1250001);
